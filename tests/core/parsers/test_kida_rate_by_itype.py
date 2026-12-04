@@ -76,3 +76,15 @@ def test_rate_follows_itype(coefficients, kida_id, itype, a, c):
     assert coefficients[kida_id] == pytest.approx(
         _nautilus(itype, a, c), rel=1e-12, abs=0
     )
+
+
+def test_other_formulas_keep_their_meaning(tmp_path):
+    """Only formulas 1 and 2 defer to ITYPE: formula 7 (rate from the .jfunc, as in
+    networks/GOW) stays a 0.0 placeholder whatever the ITYPE and alpha."""
+    line = "H          CR                     H+         e-                                            5.000e-01  0.000e+00  0.000e+00 2.00e+00 0.00e+00 logn  1  -9999   9999  7     1 1  1"
+    path = tmp_path / "custom.dat"
+    path.write_text(line + "\n", encoding="utf-8")
+
+    (reaction,) = Network(str(path), funcfile=False).reactions
+
+    assert float(reaction.rate.coefficient) == pytest.approx(0.0, abs=0)

@@ -123,19 +123,24 @@ class KidaReaction:
         (3) rows, and by ``formula`` only for the two-body rows (``itype`` 4-8):
         ``ode_solver.f90`` lines 1090 (1), 1518 (2), 1540 (3) and 1112-1256
         (formulas 3-5).  The file's formula column disagrees with ``itype`` on
-        some rows (e.g. CRP rows with formula 2, photo); ``itype`` wins.
+        some rows (CRP rows with formula 2, photo; Photon rows with formula 1),
+        so for KIDA's cosmic-ray and photo formulas (1, 2) ``itype`` wins.  Any
+        other formula keeps its meaning: 3-5 are the two-body laws, and 7 (a
+        rate given by ``chemRateCoeff<N>`` in the ``.jfunc`` file, as in
+        ``networks/GOW``) or an unknown one is a ``0.0`` placeholder.
 
         ``crate`` is the H2 cosmic-ray ionisation rate, so a CRP row is
         ``alpha * zeta * n(H2) / (n_H / 2)`` (Wakelam et al. 2012, eq. 7).
         """
-        if itype == 1:
-            return f"{ka:.2e} * crate"
-        if itype == 2:
-            return f"{ka:.2e} * crate * 2.0 * n_H2 / n_H_nuc"
-        if itype == 3:
-            return f"{ka:.2e} * chi * exp(-{kc:.2e} * av)"
+        cosmic_ray = f"{ka:.2e} * crate"
+        crp = f"{ka:.2e} * crate * 2.0 * n_H2 / n_H_nuc"
+        photo = f"{ka:.2e} * chi * exp(-{kc:.2e} * av)"
+        if formula in (1, 2) and itype in (1, 2, 3):
+            return {1: cosmic_ray, 2: crp, 3: photo}[itype]
 
         formulas = {
+            1: cosmic_ray,
+            2: photo,
             3: f"{ka:.2e}"
             + (f" * (tgas / 300) ** ({kb:.2e})" if kb != 0.0 else "")
             + (f" * exp(-{kc:.2f} / tgas)" if kc != 0.0 else ""),

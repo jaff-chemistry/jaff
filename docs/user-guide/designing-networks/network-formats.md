@@ -18,7 +18,7 @@ JAFF can currently parse five file formats that are standard in the astrochemica
 
 | Format      | Origin                                     | Paper                                                               |
 | ----------- | ------------------------------------------ | ------------------------------------------------------------------- |
-| **KIDA**    | Kinetic Database for Astrochemistry        | [A&A 689, A63 (2024)](https://doi.org/10.1051/0004-6361/202450606)  |
+| [**KIDA**](formats/kida.md) | Kinetic Database for Astrochemistry | [A&A 689, A63 (2024)](https://doi.org/10.1051/0004-6361/202450606)  |
 | **UDFA**    | UMIST Database for Astrochemistry (Rate22) | [A&A 682, A109 (2024)](https://doi.org/10.1051/0004-6361/202346908) |
 | **PRIZMO**  | Protoplanetary disk photochemistry code    | [MNRAS 494, 4471 (2020)](https://doi.org/10.1093/mnras/staa971)     |
 | **KROME**   | Astrophysical chemistry & microphysics lib | [MNRAS 439, 2386 (2014)](https://doi.org/10.1093/mnras/stu114)      |
@@ -59,68 +59,10 @@ Format-specific shorthand variables (e.g. `t32`, `te`, `invtgas` from KROME file
 
 ## KIDA Format
 
-**Source:** [kida.astrochem-tools.org/](https://kida.astrochem-tools.org/)
-
-KIDA (Kinetic Database for Astrochemistry) distributes networks as **fixed-width** files: each field occupies a fixed character range, not just a whitespace gap. Each data line encodes one reaction with its Arrhenius parameters, uncertainty estimate, formula index, and temperature range.
-
-<!-- prettier-ignore -->
-!!! warning "Columns are fixed-width, not just whitespace-separated"
-    The reactant and product blocks are read by character position. Reactants
-    occupy the first 34 columns and products the next 57; species names are
-    padded with spaces to fit. Keep the column alignment of an existing KIDA
-    file intact — adding or dropping spaces shifts the fields and misreads the
-    reaction.
-
-### Column layout
-
-```text
-R1 R2 R3 | P1 P2 P3 P4 P5 | α  β  γ  F  g  err  itype  Tmin  Tmax  frml  ID  ni  r
-```
-
-Reactants occupy columns 1–34 and products columns 35–91; the remaining fields are
-whitespace-separated. JAFF reads `α`, `β`, `γ`, `itype`, `Tmin`, `Tmax` and `frml`;
-`F`, `g`, `err`, `ID`, `ni` and `r` are skipped.
-
-`frml` selects the rate formula. Only formulas 1–5 produce a rate expression:
-
-| `frml` | Formula                     | Rate                                              |
-| ------ | --------------------------- | ------------------------------------------------- |
-| 1      | Cosmic-ray ionisation       | `α · crate` (times `2 n_H2/n_H_nuc` when a reactant is `CRP`) |
-| 2      | Photodissociation (Draine)  | `α · chi · exp(−γ · av)`                          |
-| 3      | Kooij                       | `α (tgas/300)^β exp(−γ/tgas)`                     |
-| 4      | ionpol1                     | `α β (0.62 + 0.4767 γ √(300/tgas))`              |
-| 5      | ionpol2                     | `α β (1 + 0.0967 γ √(300/tgas) + γ² · 300/(10.526 tgas))` |
-
-Any other `frml` (e.g. `6` Troe fall-off, `7` custom) gives a rate of `0.0`; supply the
-rate yourself through a `chemRateCoeff<N>` function in an
-[auxiliary function file](auxiliary-functions.md), as `networks/GOW/GOW.jfunc` does.
-
-### Example
-
-A comprehensive example of the KIDA format implementation can be found in `networks/GOW/GOW.jet`
-
-```text
-! comment lines start with '!'
-! alpha, beta, gamma: Arrhenius coefficients
-! itype: reaction type; frml: rate-formula index (see KIDA documentation)
-! Tmin, Tmax: valid temperature range
-
-H          CR                     H+         e-                                            0.000e+00  0.000e+00  0.000e+00 2.00e+00 0.00e+00 logn  1  -9999   9999  7     1 1  1
-H2         CR                     H2+        e-                                            0.000e+00  0.000e+00  0.000e+00 2.00e+00 0.00e+00 logn  1  -9999   9999  7     2 1  1
-He         CR                     He+        e-                                            1.100e+00  0.000e+00  0.000e+00 2.00e+00 0.00e+00 logn  1  -9999   9999  1     3 1  1
-```
-
-### Temperature bounds
-
-KIDA writes `-9999` and `9999` for "no limit". JAFF maps them to an open bound
-(`None`):
-
-- a `Tmin` of zero or below (e.g. `-9999`) means no lower bound;
-- a `Tmax` of exactly `9999` means no upper bound, **unless** another range of
-  the same reaction starts above this row's `Tmin`: then `9999` is a real bound
-  (e.g. `3000–9999` followed by `10000–20000`);
-- every other `Tmax`, including values above `9999` (`15000`, `30000`), is a
-  real bound.
+KIDA networks (e.g. kida.uva.2024) are fixed-width tables whose rate law comes from
+the reaction type and formula columns. They have their own page:
+[KIDA Format](formats/kida.md) (columns, rate laws, temperature ranges, and how JAFF
+is checked against Nautilus, the code kida.uva.2024 was released with).
 
 ---
 

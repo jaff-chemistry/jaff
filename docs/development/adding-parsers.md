@@ -335,6 +335,27 @@ If your format introduces additional shorthand symbols, add them to your parser'
 
 ---
 
+## Checking Against the Format's Own Code
+
+A network format's numbers mean whatever the code it was made for computes from
+them, and the papers rarely say everything (which column wins when two disagree,
+what happens outside a temperature range). Compare the parser with that code, not
+only with the papers:
+
+1. Run the reference code's own rate routine on a real network and save its rate
+   coefficients as a fixture, with a script in `src/jaff/_utils/` that rebuilds it
+   from pinned sources.
+2. Compare every reaction with `pytest.approx` (tight relative tolerance, `abs=0`).
+3. Where the reference code is wrong, do not copy it: leave those cases out of the
+   comparison with the reason, test JAFF's behaviour against the documentation
+   instead, and list them on the format's page.
+
+KIDA is checked this way against Nautilus: `src/jaff/_utils/nautilus_kida_rates.py`,
+`tests/e2e/test_kida_nautilus_rates.py` and the
+[KIDA format page](../user-guide/designing-networks/formats/kida.md#checked-against-nautilus).
+
+---
+
 ## Checklist
 
 - [x] New subpackage (name not starting with `_`) under `core/parsers/network/_formats/` with handler class(es) (plain, no base class) and a `parser.py` holding a `@register`-ed `Parser` subclass whose `handlers` lists them
@@ -348,6 +369,8 @@ If your format introduces additional shorthand symbols, add them to your parser'
 - [x] `post_process(network)` defined (a no-op if the format needs no network-wide work); it only modifies existing reactions and resolves every placeholder its handlers emitted
 - [x] Format-specific symbols replaced with JAFF canonical names in the handler or via the parser's own globals dict
 - [x] Tests added in `tests/` with at least one valid reaction line and one malformed line
+- [x] Rates compared with the format's reference code where one exists (see above)
+- [x] A page for the format under `docs/user-guide/designing-networks/formats/`, listed in the `zensical.toml` nav and linked from `network-formats.md`
 
 ## See Also
 

@@ -28,7 +28,10 @@ nav = [
   { "User Guide" = [
     { "Designing Networks" = [
       "user-guide/designing-networks/index.md",
-      "user-guide/designing-networks/network-formats.md",
+      { "Network Formats" = [
+        "user-guide/designing-networks/network-formats.md",
+        "user-guide/designing-networks/formats/kida.md"
+      ] },
       "user-guide/designing-networks/predefined-networks.md",
       "user-guide/designing-networks/auxiliary-functions.md",
       "user-guide/designing-networks/photochemistry.md",
