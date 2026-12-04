@@ -328,6 +328,18 @@ class JaffProgress(Progress):
             if not _finished:
                 self.remove_task(task_id)
 
+    def abort(self) -> None:
+        """Remove every task and stop the display, before an error is printed.
+
+        A live display erases its own lines when it stops (it is transient), so
+        text written to the terminal behind its back, such as an error printed
+        to stderr, loses its last line when the display stops after it.
+        """
+        for task in list(self.tasks):
+            self.remove_task(task.id)
+
+        self.stop()
+
 
 jaff_console = Console(force_jupyter=IN_JUPYTER)
 

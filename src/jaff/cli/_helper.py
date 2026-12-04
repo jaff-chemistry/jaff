@@ -15,6 +15,7 @@ import typer
 from ..config.loader import deep_merge
 from ..core.reaction import config as reaction_config
 from ..errors import ParserError
+from ..io import jaff_progress
 
 #: Command-line option (its ``args`` attribute) → config key path it sets.
 CLI_KEYS: Dict[str, Tuple[str, ...]] = {
@@ -47,7 +48,9 @@ def reports_errors(command: _CommandT) -> _CommandT:
 
     A :class:`~jaff.errors.ParserError` (a bad config, network or option) or a
     missing file is printed to stderr and the command exits with status 1;
-    any other exception is a bug and propagates with its traceback.
+    any other exception is a bug and propagates with its traceback. Either way
+    the progress display is stopped and cleared first, so no line of the
+    message is erased.
 
     Parameters
     ----------
@@ -65,8 +68,14 @@ def reports_errors(command: _CommandT) -> _CommandT:
         try:
             return command(*args, **kwargs)
         except (ParserError, FileNotFoundError) as error:
+            # Stop the progress display first: stopping erases its lines, and
+            # after the error it would erase the error's last line.
+            jaff_progress.abort()
             typer.echo(f"Error: {error}", err=True)
             raise typer.Exit(1) from None
+        except Exception:
+            jaff_progress.abort()  # so the traceback is printed whole
+            raise
 
     return cast(_CommandT, wrapper)
 
