@@ -1,6 +1,7 @@
 # ABOUTME: Tests for jaffgen/jaffx CLI wiring: command-line options become a config
 # ABOUTME: layer (CLI_KEYS) over jaffgen.toml and jaff.toml, end to end through jaffgen
 
+import logging
 import shutil
 import tomllib
 from types import SimpleNamespace
@@ -503,6 +504,14 @@ class TestConfigToml:
 
 class TestCliErrors:
     """Config and input errors print their message, not a traceback."""
+
+    @pytest.fixture(autouse=True)
+    def _logged(self, monkeypatch):
+        """Errors are logged: turn logging back on, wide enough not to wrap."""
+        from jaff.io import jaff_console
+
+        monkeypatch.setattr(jaff_console, "width", 300)
+        logging.disable(logging.NOTSET)
 
     def test_jaffgen_config_error_is_one_message(self, tmp_path):
         from typer.testing import CliRunner

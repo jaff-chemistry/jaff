@@ -11,11 +11,12 @@ from enum import Enum
 from typing import Any, Callable, Dict, List, Tuple, TypeVar, cast, get_args
 
 import typer
+from rich.markup import escape
 
 from ..config.loader import deep_merge
 from ..core.reaction import config as reaction_config
 from ..errors import ParserError
-from ..io import jaff_progress
+from ..io import JaffLogger, jaff_progress
 
 #: Command-line option (its ``args`` attribute) → config key path it sets.
 CLI_KEYS: Dict[str, Tuple[str, ...]] = {
@@ -42,12 +43,52 @@ NETWORK_KEYS: Dict[str, Tuple[str, ...]] = {
 
 _CommandT = TypeVar("_CommandT", bound=Callable[..., Any])
 
+#: Where :func:`reports_errors` prints errors: the JAFF log, without the code
+#: location column (it would always name this module).
+_ERROR_LOG = JaffLogger("JAFF.cli.errors", show_path=False).get_logger()
+
+#: A :class:`~jaff.errors.ParserError`'s context lines: label and attribute.
+_ERROR_CONTEXT = (
+    ("Function", "funcname"),
+    ("File", "fname"),
+    ("Line number", "nline"),
+    ("Line", "line"),
+)
+
+
+def _error_markup(error: Exception) -> str:
+    """*error* as console markup: context labels dim, the reason red.
+
+    A :class:`~jaff.errors.ParserError`'s file, line number and function are
+    cyan and its source line is unstyled; any other error is its text in red.
+    All text is escaped, so brackets in it (``[network.radiation]``) print as
+    written.
+    """
+    if not isinstance(error, ParserError):
+        return f"[red]{escape(str(error))}[/red]"
+
+    lines = []
+    for label, attribute in _ERROR_CONTEXT:
+        value = getattr(error, attribute)
+        if value is None:
+            continue
+        text = escape(str(value))
+        lines.append(
+            f"[dim]{label}:[/dim] {text}"
+            if attribute == "line"
+            else f"[dim]{label}:[/dim] [cyan]{text}[/cyan]"
+        )
+    lines.append(f"[red]{escape(error.message)}[/red]")
+
+    return "\n".join(lines)
+
 
 def reports_errors(command: _CommandT) -> _CommandT:
     """Make a CLI command print input errors instead of a traceback.
 
     A :class:`~jaff.errors.ParserError` (a bad config, network or option) or a
-    missing file is printed to stderr and the command exits with status 1;
+    missing file is logged as an error (the reason in red) and the command exits
+    with status 1;
     any other exception is a bug and propagates with its traceback. Either way
     the progress display is stopped and cleared first, so no line of the
     message is erased.
@@ -71,7 +112,8 @@ def reports_errors(command: _CommandT) -> _CommandT:
             # Stop the progress display first: stopping erases its lines, and
             # after the error it would erase the error's last line.
             jaff_progress.abort()
-            typer.echo(f"Error: {error}", err=True)
+            # Coloured by _error_markup alone: no highlighter recolouring the text.
+            _ERROR_LOG.error(_error_markup(error), extra={"highlighter": None})
             raise typer.Exit(1) from None
         except Exception:
             jaff_progress.abort()  # so the traceback is printed whole

@@ -401,9 +401,14 @@ class JaffLogger:
         Log level (default :data:`logging.INFO`).  It is applied on every
         instantiation, so creating a ``JaffLogger`` resets a level set earlier
         on the same named logger.
+    show_path : bool, optional
+        Whether terminal records show the code location they were logged from
+        (default ``True``).  Set when the handler is made, on first access.
     """
 
-    def __init__(self, name: str = "JAFF", level: int = logging.INFO):
+    def __init__(
+        self, name: str = "JAFF", level: int = logging.INFO, show_path: bool = True
+    ):
         """Configure and cache the named JAFF logger.
 
         Parameters
@@ -413,6 +418,9 @@ class JaffLogger:
         level : int, optional
             Log level set on the logger (on every instantiation), by default
             :data:`logging.INFO`.
+        show_path : bool, optional
+            Whether terminal records show the code location they were logged
+            from, by default ``True``; used only when the handler is made.
         """
         self.logger = logging.getLogger(name)
 
@@ -426,6 +434,7 @@ class JaffLogger:
                     rich_tracebacks=True,
                     markup=True,
                     show_time=False,
+                    show_path=show_path,
                 )
                 handler.setFormatter(logging.Formatter("%(message)s"))
             self.logger.addHandler(handler)
