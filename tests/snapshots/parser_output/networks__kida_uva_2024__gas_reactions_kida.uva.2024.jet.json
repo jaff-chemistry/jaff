@@ -3712,7 +3712,7 @@
     ],
     null,
     null,
-    "4.00e+03 * chi * exp(-0.00e+00 * av)",
+    "4.00e+03 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -122870,7 +122870,7 @@
     ],
     null,
     null,
-    "1.00e+03 * chi * exp(-0.00e+00 * av)",
+    "1.00e+03 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -122885,7 +122885,7 @@
     ],
     null,
     null,
-    "3.00e+03 * chi * exp(-0.00e+00 * av)",
+    "3.00e+03 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -122900,7 +122900,7 @@
     ],
     null,
     null,
-    "1.00e+04 * chi * exp(-0.00e+00 * av)",
+    "1.00e+04 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -122915,7 +122915,7 @@
     ],
     null,
     null,
-    "1.00e+04 * chi * exp(-0.00e+00 * av)",
+    "1.00e+04 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -122930,7 +122930,7 @@
     ],
     null,
     null,
-    "1.00e+04 * chi * exp(-0.00e+00 * av)",
+    "1.00e+04 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -122945,7 +122945,7 @@
     ],
     null,
     null,
-    "1.00e+04 * chi * exp(-0.00e+00 * av)",
+    "1.00e+04 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -122960,7 +122960,7 @@
     ],
     null,
     null,
-    "1.00e+04 * chi * exp(-0.00e+00 * av)",
+    "1.00e+04 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -122975,7 +122975,7 @@
     ],
     null,
     null,
-    "7.50e+03 * chi * exp(-0.00e+00 * av)",
+    "7.50e+03 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -123145,7 +123145,7 @@
     ],
     null,
     null,
-    "7.50e+03 * chi * exp(-0.00e+00 * av)",
+    "7.50e+03 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -123299,7 +123299,7 @@
     ],
     null,
     null,
-    "3.00e+03 * chi * exp(-0.00e+00 * av)",
+    "3.00e+03 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -123314,7 +123314,7 @@
     ],
     null,
     null,
-    "7.50e+03 * chi * exp(-0.00e+00 * av)",
+    "7.50e+03 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -123468,7 +123468,7 @@
     ],
     null,
     null,
-    "7.50e+03 * chi * exp(-0.00e+00 * av)",
+    "7.50e+03 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -123622,7 +123622,7 @@
     ],
     null,
     null,
-    "7.50e+03 * chi * exp(-0.00e+00 * av)",
+    "7.50e+03 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -124602,7 +124602,7 @@
     ],
     null,
     null,
-    "1.90e-09 * crate",
+    "1.90e-09 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -124618,7 +124618,7 @@
     ],
     null,
     null,
-    "1.60e-09 * crate",
+    "1.60e-09 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -124693,7 +124693,7 @@
     ],
     null,
     null,
-    "1.90e-09 * crate",
+    "1.90e-09 * chi * exp(-1.70e+00 * av)",
     "photo"
   ],
   [
@@ -124769,7 +124769,7 @@
     ],
     null,
     null,
-    "1.90e-09 * crate",
+    "1.90e-09 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -124785,7 +124785,7 @@
     ],
     null,
     null,
-    "1.90e-09 * crate",
+    "1.90e-09 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -124801,7 +124801,7 @@
     ],
     null,
     null,
-    "1.90e-09 * crate",
+    "1.90e-09 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -124876,7 +124876,7 @@
     ],
     null,
     null,
-    "1.90e-09 * crate",
+    "1.90e-09 * chi * exp(-1.70e+00 * av)",
     "photo"
   ],
   [
@@ -124998,7 +124998,7 @@
     ],
     null,
     null,
-    "2.55e-09 * crate",
+    "2.55e-09 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -125029,7 +125029,7 @@
     ],
     null,
     null,
-    "1.40e-09 * crate",
+    "1.40e-09 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -125075,7 +125075,7 @@
     ],
     null,
     null,
-    "1.50e-09 * crate",
+    "1.50e-09 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
@@ -125091,7 +125091,7 @@
     ],
     null,
     null,
-    "4.60e-10 * crate",
+    "4.60e-10 * crate * 2.0 * n_h2 / n_h_nuc",
     "cosmic_ray"
   ],
   [
