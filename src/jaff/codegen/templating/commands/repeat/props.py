@@ -10,7 +10,7 @@ import sympy as sp
 
 from ...errors import TemplateError
 from ...resolve import check_groups
-from ...values import parse_bool, parse_choice, parse_int, parse_text
+from ...values import parse_bool_or_auto, parse_choice, parse_int, parse_text
 
 if TYPE_CHECKING:
     from ...context import RenderContext
@@ -67,7 +67,8 @@ _THERMAL = {
         ),
     },
     "RADIATION": {
-        "ENABLED": Setting("radiation", parse_bool),
+        # auto: the radiation ODEs exactly when the network has radiation bands
+        "ENABLED": Setting("radiation", parse_bool_or_auto),
         "ORDER": Setting("rad_order", parse_int),
     },
 }
@@ -87,9 +88,18 @@ def _expressions(
     """A property of codegen expressions with CSE; *method* is a Codegen method."""
     return RepeatProp(
         ("idx", item, "cse"),
-        lambda c, kw: getattr(c.cg, method)(**kw),
+        lambda c, kw: getattr(c.cg, method)(**_resolve_auto(c, kw)),
         groups or {},
     )
+
+
+def _resolve_auto(c: RenderContext, kw: Dict[str, Any]) -> Dict[str, Any]:
+    """*kw* with ``RADIATION ENABLED -> auto`` replaced by whether the network has
+    radiation bands."""
+    if kw.get("radiation") == "auto":
+        return {**kw, "radiation": c.net.radiation is not None}
+
+    return kw
 
 
 def _band_edges(c: RenderContext) -> List[Any]:

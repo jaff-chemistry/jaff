@@ -1,7 +1,7 @@
 # ABOUTME: Parsers for option-group values, which reach commands as raw strings
 # ABOUTME: Each raises ValueError with a short reason; callers add the group and its line
 
-from typing import Callable
+from typing import Callable, Union
 
 
 def parse_bool(value: str) -> bool:
@@ -15,6 +15,21 @@ def parse_bool(value: str) -> bool:
         return lowered == "true"
 
     raise ValueError(f"expects True or False, got {value!r}")
+
+
+def parse_bool_or_auto(value: str) -> Union[bool, str]:
+    """``True``, ``False`` or ``"auto"``, case-insensitively.
+
+    Raises:
+        ValueError: For any other text.
+    """
+    if value.lower() == "auto":
+        return "auto"
+
+    try:
+        return parse_bool(value)
+    except ValueError:
+        raise ValueError(f"expects True or False, or auto, got {value!r}") from None
 
 
 def parse_int(value: str) -> int:

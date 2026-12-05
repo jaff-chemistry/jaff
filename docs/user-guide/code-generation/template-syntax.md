@@ -393,7 +393,7 @@ everywhere; see [Options](#options) for their general rules.
 | ----------- | --------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `THERMAL`   | `MODE`    | `none`, `dedt`, `dtdt`                       | Thermal ODE row: none, `dE/dt` or `dT/dt`. Default `dedt` for `rhses`, `none` for `jacobian`.     |
 | `THERMAL`   | `ENERGY`  | `volumetric`, `specific`, `per_particle`, `molar` | Internal-energy form used when `MODE` is `dedt` (default `volumetric`).                      |
-| `RADIATION` | `ENABLED` | `True`/`False`                               | Include radiation ODE / Jacobian terms (`rhses`, `jacobian`).                                     |
+| `RADIATION` | `ENABLED` | `True`/`False`/`auto`                        | Include radiation ODE / Jacobian terms (`rhses`, `jacobian`). `True` requires radiation bands; `auto` includes them only if the network has bands, so one template serves networks with and without radiation. |
 | `RADIATION` | `ORDER`   | integer                                      | Order of the radiation moments (`rhses`, `jacobian`, `radodes`).                                  |
 | `SIGN`      | `POS`     | text                                         | String for the `+` charge marker (`species_with_normalized_sign`, default `j`).                   |
 | `SIGN`      | `NEG`     | text                                         | String for the `-` charge marker (`species_with_normalized_sign`, default `k`).                   |
