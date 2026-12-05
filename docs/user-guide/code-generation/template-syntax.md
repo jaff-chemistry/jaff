@@ -340,6 +340,7 @@ with a `cse` variable support CSE.
 | `species`                      | `idx, specie`                              | —              |
 | `species_with_normalized_sign` | `idx, specie_with_normalized_sign`         | `SIGN` |
 | `specie_masses`                | `idx, specie_mass`                         | —              |
+| `specie_gammas`                | `idx, specie_gamma`                        | —              |
 | `specie_charges`               | `idx, specie_charge`                       | —              |
 | `specie_masses_ne`             | `idx, specie_mass_ne`                      | —              |
 | `specie_charges_ne`            | `idx, specie_charge_ne`                    | —              |
@@ -355,6 +356,13 @@ with a `cse` variable support CSE.
 | `charged_specie_masses_ne`     | `idx, charged_specie_mass_ne`              | —              |
 | `charge_truths`                | `idx, charge_truth`                        | —              |
 | `charge_truths_ne`             | `idx, charge_truth_ne`                     | —              |
+
+`specie_gammas` is each species' adiabatic index from the network's EOS
+(`[network.eos]`): `gamma` for `ideal`, the `gamma_map` entry or `default_gamma`
+for `multi_gamma`. Each is written as the shortest decimal that reads back as the
+same double, e.g. `1.4`, or `1.6666666666666667` for the default 5/3. A
+`gamma_map` naming a species the network does not have, or an EOS type without
+an adiabatic index, is an error.
 
 The `_ne` variants exclude the electron. `neutral_indices` and `charged_indices`
 list the same values as `neutral_specie_indices` and `charged_specie_indices`

@@ -286,10 +286,22 @@ type  = "ideal"
 gamma = 1.4
 ```
 
-| `type`        | Keys                                                                         | Default                   |
-| ------------- | ---------------------------------------------------------------------------- | ------------------------- |
-| `ideal`       | `gamma` (float > 1)                                                          | `gamma = 1.6666666666667` |
-| `multi_gamma` | `default_gamma` (float > 1), `gamma_map` (table of species name → float > 1) | —                         |
+| `type`        | Keys                                                                         | Default       |
+| ------------- | ---------------------------------------------------------------------------- | ------------- |
+| `ideal`       | `gamma` (float > 1)                                                          | `gamma = 5/3` |
+| `multi_gamma` | `default_gamma` (float > 1), `gamma_map` (table of species name → float > 1) | —             |
+
+For example, diatomic molecules with γ = 7/5 and everything else monatomic:
+
+```toml
+[network.eos]
+type          = "multi_gamma"
+default_gamma = 1.6666666666666667
+gamma_map     = { "H2" = 1.4, "HD" = 1.4, "H2+" = 1.4, "HD+" = 1.4 }
+```
+
+Templates read the per-species values with the `specie_gammas` property of
+`REPEAT`.
 
 See [eos](../../api/core/network/thermodynamics.md#eosprops) for the full list of types.
 

@@ -115,6 +115,16 @@ def _band_edges(c: RenderContext) -> List[Any]:
     ]
 
 
+def _specie_gammas(c: RenderContext) -> List[float]:
+    """The adiabatic index of each species from the network's EOS. Like the species
+    masses, each is written as the shortest decimal that reads back as the same
+    double, e.g. 1.4, or 1.6666666666666667 for the default 5/3."""
+    try:
+        return c.net.eos_props.species_gammas(c.net.species.names())
+    except ValueError as e:
+        raise TemplateError(f"specie_gammas: {e}") from None
+
+
 PROPERTIES: Dict[str, RepeatProp] = {
     "rates": _expressions("rate", "get_indexed_rates"),
     "flux_expressions": _items(
@@ -149,6 +159,7 @@ PROPERTIES: Dict[str, RepeatProp] = {
     ),
     "elements": _items("element", lambda c: c.net.elements.symbols()),
     "specie_masses": _items("specie_mass", lambda c: c.net.species.masses()),
+    "specie_gammas": _items("specie_gamma", _specie_gammas),
     "reactants": _items("reactant", lambda c: c.net.reactions.reactants()),
     "products": _items("product", lambda c: c.net.reactions.products()),
     "photo_reactions": _items(

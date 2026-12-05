@@ -65,14 +65,12 @@ $$JAFF END
 		return {{$specie_mass$}};
 		$$JAFF END
 	}
-	/// adiabatic index of each species, 5/3 (a monatomic ideal gas) for every species
+	/// adiabatic index of each species, from [network.eos] in jaffgen.toml (5/3 for every species by default)
 	AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE static constexpr auto SpeciesGamma() -> amrex::GpuArray<amrex::Real, NumSpec>
 	{
-		return {{
-		    $$JAFF REPEAT idx, specie IN species
-		    5. / 3., // $specie$
-		    $$JAFF END
-		}};
+		$$JAFF REPEAT specie_gamma IN specie_gammas
+		return {{$specie_gamma$}};
+		$$JAFF END
 	}
 
 	$$JAFF SUB nbands

@@ -34,7 +34,7 @@ def options(text: str, line: int = 1):
 
 
 # Properties added since the rewrite.
-NEW_PROPS = {"rhs_jacobian", "rhs_jacobian_entries"}
+NEW_PROPS = {"rhs_jacobian", "rhs_jacobian_entries", "specie_gammas"}
 
 
 def test_properties_match_the_old_engine():
