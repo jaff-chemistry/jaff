@@ -1,16 +1,19 @@
 ! ABOUTME: GOW's CO-cooling and dust tables (from networks/GOW/GOW.hdf5) for the generated
 ! ABOUTME: fortran_dlsodes solver: replaces its user_functions.f90 in the GOW benchmark
 !
-! The Fortran counterpart of tests/helpers/gow_tables.py (same arrays, same lookups):
-! values are log-encoded (L0CO, LLTECO and the dust logps as -log10, nhalfCO as
-! +log10, alphaCO direct); the CO tables are stored [Neff][T] with axes T [K] and
-! log10 N_CO,eff, the dust table [nH][Tg] with axes log10 Tg and log10 nH.
-! Lookups interpolate linearly in log10 of the arguments and clamp to the table
-! edges; the CO second argument is floored at 1e-13 before the log. CO
-! self-shielding is 1 and every partial derivative is 0 (approximate Jacobian).
+! The Fortran counterpart of tests/helpers/gow_tables.py: an exact port of the Gong+17
+! reference interpolation (interp.cpp LinearInterpIndex_ / LP2Di_, thermo.cpp
+! CoolingCOR / CoolingDust), as specified in reference/interpolation.md. Values are
+! log-encoded (L0CO, LLTECO and the dust logps as -log10, nhalfCO as +log10, alphaCO
+! direct). Linear interpolation, the end segment extrapolated past either edge (no
+! clamping). CO: axes T [K] (linear, T capped at 2000 K) and log10(x + 1e13); the 2-D
+! tables are GOW.hdf5's, flattened T-major (N fastest): value(iT, iN) =
+! table((iT - 1)*11 + iN). Dust: axes log10 Tg and log10 nH, value(iT, inH) =
+! dust_ps((inH - 1)*10 + iT). CO self-shielding is 1 and every partial derivative is 0
+! (approximate Jacobian).
 module user_functions
     implicit none
-    private :: locate, linear, bilinear, safe_log10, co_lookup
+    private :: interp_index, lin, lp2, co_lookup
 
     real*8, parameter :: co_t(11) = [ &
         1.00000000000000000d+01, 2.00000000000000000d+01, 3.00000000000000000d+01, &
@@ -218,60 +221,65 @@ module user_functions
 
 contains
 
-    real*8 function safe_log10(x)
-        real*8, intent(in) :: x
-        safe_log10 = log10(max(x, 1d-300))
-    end function safe_log10
-
-    ! Interval i (1-based, 1..n-1) holding x and its fraction f, x clamped to the axis
-    subroutine locate(x, axis, i, f)
-        real*8, intent(in) :: x, axis(:)
-        integer, intent(out) :: i
-        real*8, intent(out) :: f
-        real*8 :: xc
-        integer :: n
+    ! Reference LinearInterpIndex_ (1-based): first node of the segment holding x; the
+    ! end segment past either edge. max(i - 1, 1) guards x == axis(1).
+    integer function interp_index(axis, x)
+        real*8, intent(in) :: axis(:), x
+        integer :: i, n
 
         n = size(axis)
-        xc = min(max(x, axis(1)), axis(n))
-        i = 1
-        do while (i < n - 1 .and. axis(i + 1) < xc)
-            i = i + 1
-        end do
-        f = (xc - axis(i))/(axis(i + 1) - axis(i))
-    end subroutine locate
+        if (x < axis(1)) then
+            interp_index = 1
+        else if (x > axis(n)) then
+            interp_index = n - 1
+        else
+            i = 1
+            do while (x > axis(i))
+                i = i + 1
+            end do
+            interp_index = max(i - 1, 1)
+        end if
+    end function interp_index
 
-    real*8 function linear(x, axis, values)
-        real*8, intent(in) :: x, axis(:), values(:)
-        integer :: i
-        real*8 :: f
+    ! Reference LinearInterp_, written as it is for bit agreement
+    real*8 function lin(x0, x1, y0, y1, x)
+        real*8, intent(in) :: x0, x1, y0, y1, x
+        lin = y0 + ((y1 - y0)/(x1 - x0))*(x - x0)
+    end function lin
 
-        call locate(x, axis, i, f)
-        linear = (1 - f)*values(i) + f*values(i + 1)
-    end function linear
+    ! Reference LP2Di_: along x at ys(j) and ys(j + 1), then along y. The value at
+    ! (xs(i), ys(j)) is z((i - 1)*si + (j - 1)*sj + 1).
+    real*8 function lp2(xs, ys, z, si, sj, x, y)
+        real*8, intent(in) :: xs(:), ys(:), z(:), x, y
+        integer, intent(in) :: si, sj
+        integer :: i, j
+        real*8 :: f1, f2
 
-    ! z stored row-major [y][x]: z(j, i) is element (j - 1)*size(xs) + i
-    real*8 function bilinear(x, y, xs, ys, z)
-        real*8, intent(in) :: x, y, xs(:), ys(:), z(:)
-        integer :: i, j, nx
-        real*8 :: fx, fy, low, high
+        i = interp_index(xs, x)
+        j = interp_index(ys, y)
+        f1 = lin(xs(i), xs(i + 1), at(i, j), at(i + 1, j), x)
+        f2 = lin(xs(i), xs(i + 1), at(i, j + 1), at(i + 1, j + 1), x)
+        lp2 = lin(ys(j), ys(j + 1), f1, f2, y)
+    contains
+        real*8 function at(a, b)
+            integer, intent(in) :: a, b
+            at = z((a - 1)*si + (b - 1)*sj + 1)
+        end function at
+    end function lp2
 
-        nx = size(xs)
-        call locate(x, xs, i, fx)
-        call locate(y, ys, j, fy)
-        low = (1 - fx)*z((j - 1)*nx + i) + fx*z((j - 1)*nx + i + 1)
-        high = (1 - fx)*z(j*nx + i) + fx*z(j*nx + i + 1)
-        bilinear = (1 - fy)*low + fy*high
-    end function bilinear
-
-    real*8 function co_lookup(table, tgas, lvg)
-        real*8, intent(in) :: table(:), tgas, lvg
-        co_lookup = bilinear(safe_log10(tgas), safe_log10(lvg + 1d-13), &
-                             log10(co_t), co_log_neff, table)
+    real*8 function co_lookup(table, tgas, x)
+        real*8, intent(in) :: table(:), tgas, x
+        co_lookup = lp2(co_t, co_log_neff, table, 11, 1, min(tgas, 2d3), log10(x + 1d13))
     end function co_lookup
 
     real*8 function l0_co_interp1d(a0)
         real*8, intent(in) :: a0
-        l0_co_interp1d = 10d0**(-linear(safe_log10(a0), log10(co_t), co_l0))
+        real*8 :: t
+        integer :: i
+
+        t = min(a0, 2d3)
+        i = interp_index(co_t, t)
+        l0_co_interp1d = 10d0**(-lin(co_t(i), co_t(i + 1), co_l0(i), co_l0(i + 1), t))
     end function l0_co_interp1d
 
     real*8 function llte_co_interp2d(a0, a1)
@@ -291,8 +299,8 @@ contains
 
     real*8 function psigd_coll_interp2d(a0, a1)
         real*8, intent(in) :: a0, a1  ! n_H, tgas
-        psigd_coll_interp2d = 10d0**(-bilinear(safe_log10(a1), safe_log10(a0), &
-                                               dust_log_t, dust_log_nh, dust_ps))
+        psigd_coll_interp2d = 10d0**(-lp2(dust_log_t, dust_log_nh, dust_ps, 1, 10, &
+                                          log10(a1), log10(a0)))
     end function psigd_coll_interp2d
 
     real*8 function fshield_co_interp2d(a0, a1)

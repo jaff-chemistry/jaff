@@ -10,12 +10,13 @@ self-shielding ``fshield_co_interp2d``. :func:`install` defines them on a genera
 
 - the tables are copied verbatim from ``networks/GOW/GOW.hdf5``: values are
   log-encoded (``L0CO``, ``LLTECO`` and the dust ``logps`` as -log10, ``nhalfCO``
-  as +log10, ``alphaCO`` direct); the CO tables are stored ``[Neff][T]`` with
-  axes T [K] and log10 N_CO,eff, the dust table ``[nH][Tg]`` with axes log10 Tg
-  and log10 nH;
-- lookups interpolate linearly in log10 of the arguments and clamp to the table
-  edges; the CO second argument is the network's LVG parameter (N_CO,eff x 1e5),
-  floored at 1e-13 before the log;
+  as +log10, ``alphaCO`` direct); the CO 2-D tables are flattened T-major (N
+  fastest), the dust table ``[nH][Tg]``;
+- lookups are an exact port of the Gong+17 reference interpolation, specified in
+  ``tests/fixtures/GOW_benchmark/reference/interpolation.md`` (see the comment
+  above :func:`_index`): linear, the end segment extrapolated past either edge;
+  CO on T [K] (capped at 2000 K) and ``log10(x + 1e13)``, with ``x`` the network's
+  LVG parameter (N_CO,eff x 1e5); dust on log10 Tg and log10 nH;
 - CO self-shielding is 1 (no column in front of the gas);
 - the partial derivatives the Jacobian calls are 0: the Jacobian is then only
   approximate, which changes the solver's work but not the solution.

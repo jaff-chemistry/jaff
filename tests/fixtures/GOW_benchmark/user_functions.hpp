@@ -1,13 +1,16 @@
 // ABOUTME: GOW's CO-cooling and dust tables (from networks/GOW/GOW.hdf5) for the generated
 // ABOUTME: rosenbrock_cpp and kokkos_ode code: replaces their user_functions.hpp (GOW benchmark)
 //
-// The C++ counterpart of tests/helpers/gow_tables.py (same arrays, same lookups): values
-// are log-encoded (L0CO, LLTECO and the dust logps as -log10, nhalfCO as +log10,
-// alphaCO direct); the CO tables are stored [Neff][T] with axes T [K] and log10
-// N_CO,eff, the dust table [nH][Tg] with axes log10 Tg and log10 nH. Lookups
-// interpolate linearly in log10 of the arguments and clamp to the table edges;
-// the CO second argument is floored at 1e-13 before the log. CO self-shielding
-// is 1 and every partial derivative is 0 (approximate Jacobian).
+// The C++ counterpart of tests/helpers/gow_tables.py: an exact port of the Gong+17
+// reference interpolation (interp.cpp LinearInterpIndex_ / LP2Di_, thermo.cpp
+// CoolingCOR / CoolingDust), as specified in reference/interpolation.md. Values are
+// log-encoded (L0CO, LLTECO and the dust logps as -log10, nhalfCO as +log10, alphaCO
+// direct). Linear interpolation, the end segment extrapolated past either edge (no
+// clamping). CO: axes T [K] (linear, T capped at 2000 K) and log10(x + 1e13); the 2-D
+// tables are GOW.hdf5's, flattened T-major (N fastest): value(iT, iN) =
+// table[iT*11 + iN]. Dust: axes log10 Tg and log10 nH, value(iT, inH) =
+// dust_ps[inH*10 + iT]. CO self-shielding is 1 and every partial derivative is 0
+// (approximate Jacobian).
 #ifndef JAFF_USER_FUNCTIONS_HPP
 #define JAFF_USER_FUNCTIONS_HPP
 
@@ -173,56 +176,45 @@ inline constexpr double dust_ps[150] = {
     24.48490972, 23.86220014, 23.26098873, 22.66932799,
     22.08203828, 21.49678269};
 
-inline double safe_log10(double x) { return std::log10(std::max(x, 1e-300)); }
-
-// Interval i (0-based, 0..n-2) holding x and its fraction f, x clamped to the axis
-inline void locate(double x, const double *axis, int n, int &i, double &f) {
-  const double xc = std::min(std::max(x, axis[0]), axis[n - 1]);
-  i = 0;
-  while (i < n - 2 && axis[i + 1] < xc) {
-    ++i;
-  }
-  f = (xc - axis[i]) / (axis[i + 1] - axis[i]);
+// Reference LinearInterpIndex_: first node of the segment holding x; the end segment
+// past either edge. std::max(i - 1, 0) guards x == axis[0].
+inline int interp_index(const double *axis, int n, double x) {
+  if (x < axis[0]) return 0;
+  if (x > axis[n - 1]) return n - 2;
+  int i = 0;
+  while (x > axis[i]) ++i;
+  return std::max(i - 1, 0);
 }
 
-inline double linear(double x, const double *axis, const double *values, int n) {
-  int i;
-  double f;
-  locate(x, axis, n, i, f);
-  return (1 - f) * values[i] + f * values[i + 1];
+// Reference LinearInterp_, written as it is for bit agreement
+inline double lin(double x0, double x1, double y0, double y1, double x) {
+  return y0 + ((y1 - y0) / (x1 - x0)) * (x - x0);
 }
 
-// z stored row-major [y][x]
-inline double bilinear(double x, double y, const double *xs, int nx, const double *ys,
-                       int ny, const double *z) {
-  int i, j;
-  double fx, fy;
-  locate(x, xs, nx, i, fx);
-  locate(y, ys, ny, j, fy);
-  const double low = (1 - fx) * z[j * nx + i] + fx * z[j * nx + i + 1];
-  const double high = (1 - fx) * z[(j + 1) * nx + i] + fx * z[(j + 1) * nx + i + 1];
-  return (1 - fy) * low + fy * high;
+// Reference LP2Di_: along x at ys[j] and ys[j + 1], then along y. The value at
+// (xs[i], ys[j]) is z[i*si + j*sj].
+inline double lp2(const double *xs, int nx, const double *ys, int ny, const double *z,
+                  int si, int sj, double x, double y) {
+  const int i = interp_index(xs, nx, x);
+  const int j = interp_index(ys, ny, y);
+  const auto at = [&](int a, int b) { return z[a * si + b * sj]; };
+  const double f1 = lin(xs[i], xs[i + 1], at(i, j), at(i + 1, j), x);
+  const double f2 = lin(xs[i], xs[i + 1], at(i, j + 1), at(i + 1, j + 1), x);
+  return lin(ys[j], ys[j + 1], f1, f2, y);
 }
 
-inline const double *log_co_t() {
-  static const auto axis = [] {
-    struct { double v[11]; } a{};
-    for (int k = 0; k < 11; ++k) a.v[k] = std::log10(co_t[k]);
-    return a;
-  }();
-  return axis.v;
-}
-
-inline double co_lookup(const double *table, double tgas, double lvg) {
-  return bilinear(safe_log10(tgas), safe_log10(lvg + 1e-13), log_co_t(), 11, co_log_neff,
-                  11, table);
+inline double co_lookup(const double *table, double tgas, double x) {
+  return lp2(co_t, 11, co_log_neff, 11, table, 11, 1, std::min(tgas, 2000.0),
+             std::log10(x + 1e13));
 }
 
 }  // namespace gow_tables
 
 inline double l0_co_interp1d(double a0) {
-  return std::pow(10.0, -gow_tables::linear(gow_tables::safe_log10(a0),
-                                            gow_tables::log_co_t(), gow_tables::co_l0, 11));
+  using namespace gow_tables;
+  const double t = std::min(a0, 2000.0);
+  const int i = interp_index(co_t, 11, t);
+  return std::pow(10.0, -lin(co_t[i], co_t[i + 1], co_l0[i], co_l0[i + 1], t));
 }
 inline double llte_co_interp2d(double a0, double a1) {
   return std::pow(10.0, -gow_tables::co_lookup(gow_tables::co_llte, a0, a1));
@@ -234,10 +226,9 @@ inline double alpha_co_interp2d(double a0, double a1) {
   return gow_tables::co_lookup(gow_tables::co_alpha, a0, a1);
 }
 inline double psigd_coll_interp2d(double a0, double a1) {  // n_H, tgas
-  return std::pow(10.0, -gow_tables::bilinear(gow_tables::safe_log10(a1),
-                                               gow_tables::safe_log10(a0),
-                                               gow_tables::dust_log_t, 10,
-                                               gow_tables::dust_log_nh, 15, gow_tables::dust_ps));
+  using namespace gow_tables;
+  return std::pow(10.0, -lp2(dust_log_t, 10, dust_log_nh, 15, dust_ps, 1, 10,
+                             std::log10(a1), std::log10(a0)));
 }
 inline double fshield_co_interp2d(double, double) { return 1.0; }
 

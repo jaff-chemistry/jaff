@@ -1,19 +1,22 @@
 # ABOUTME: Benchmark: the generated Python, Fortran, C++, Microphysics and FLASH solvers: GOW
-# ABOUTME: to equilibrium at n_H = 100, chi = 0.1, 1, 10 and match the reference to 1e-6
-"""GOW one-zone equilibrium against reference runs.
+# ABOUTME: to equilibrium at n_H = 10-900, chi = 0.1, 1, 10: Athena++ gow17 to 1e-12 (T), 2e-11
+"""GOW one-zone equilibrium against Athena++'s own GOW network.
 
 The network is ``tests/fixtures/GOW_benchmark``: ``networks/GOW`` without the
-He + CR heating term (``deltaE2``), as in the reference runs. The references
-(``reference/state_over_time_n100_00_chi*_met1_00.txt``, Microphysics runs of the
-same network) start from the Gong+17 abundances at n_H = 100 cm^-3 and 100 K and
-reach equilibrium by ~2e13 s; their last row (7e20 s) is the equilibrium state.
+He + CR heating term (``deltaE2``). The reference (``reference/equilibrium_chi*.txt``,
+set-up in ``reference/README.md``) is the equilibrium of Athena++'s hand-written
+Gong+17 network (``gow17``, CVODE at rtol 1e-12) at 26 densities n_H = 10-900 cm^-3
+for each FUV field chi: T and the abundances per H nucleus. Every run starts from the
+same abundances per H nucleus (:data:`START`) at 100 K; the reference reaches
+equilibrium by 8.1e14 s.
 
 The RHS and Jacobian are generated from the network by the current code, for
 the ``python_solve_ivp``, ``fortran_dlsodes``, ``rosenbrock_cpp``, ``kokkos_ode``,
 ``microphysics`` and ``flash`` templates; the test supplies only the table functions
 (:mod:`tests.helpers.gow_tables`, and the same tables in
 ``tests/fixtures/GOW_benchmark/user_functions.f90`` and ``.hpp``), the start state
-(the reference's first row) and the parameters below. The Rosenbrock integrator
+and the parameters below. The Python solver runs every case, the compiled ones the
+densities in :data:`SAMPLE_N_H`. The Rosenbrock integrator
 evolves the specific internal energy instead of the temperature; VODE
 (``kokkos_ode``) evolves the temperature, at rtol 1e-8 (it stalls below ~1e-10);
 Microphysics evolves the specific energy with the generated EOS (rtol 1e-8, one
@@ -22,8 +25,15 @@ generated network with its DLSODES once per FLASH step (rtol 1e-8), in a tempora
 overlay of the checkout named by ``FLASH_HOME`` (:mod:`tests.helpers.flash_overlay`).
 The gas sits at the cloud face: no extinction, all column densities 0, so every
 shielding factor is 1.
+
+Solvers run at rtol 1e-12 match the reference temperature to 1e-12 and the
+abundances to 2e-11: the reference stops once the relative change of every species
+over an interval is below 1e-11, and the smallest abundances (OHx, HCO+, ~1e-17 per
+H nucleus) are only that close. Those run at rtol 1e-8 match to
+:data:`AGREEMENT_RTOL_1E_8`.
 """
 
+import functools
 import re
 import shutil
 import subprocess
@@ -42,20 +52,40 @@ BENCHMARK = FIXTURES_DIR / "GOW_benchmark"
 #: Reference file name tag -> FUV field chi (Draine units)
 CHI = {"0_10": 0.1, "1_00": 1.0, "10_00": 10.0}
 
-#: Reference column -> species name in the network
-SPECIES = {
-    "H": "H", "Hp": "H+", "E": "e-", "H2": "H2", "H2p": "H2+", "HE": "He",
-    "HEp": "He+", "Carbon": "C", "Cp": "C+", "CO": "CO", "HCOp": "HCO+", "O": "O",
-    "SI": "Si", "SIp": "Si+", "CH": "CHx", "OH": "OHx", "H3p": "H3+", "Op": "O+",
+#: Densities n_H [cm^-3] the compiled solvers run (the Python one runs all 26)
+SAMPLE_N_H = (10.0, 100.0, 900.0)
+
+#: Start abundances per H nucleus, n_i / n_H (``reference/README.md``)
+START = {
+    "H+": 1.0e-4, "H2": 1.0e-10, "H2+": 1.0e-40, "H3+": 2.681411e-7,
+    "He+": 1.450654e-8, "CO": 1.0e-7, "C+": 1.599e-4, "C": 1.0e-40, "HCO+": 1.0e-40,
+    "CHx": 1.0e-40, "OHx": 1.0e-40, "O+": 1.0e-40, "Si+": 1.0e-40,
+    "H": 0.9998991953767, "He": 0.09999998549346, "O": 3.199e-4, "Si": 1.7e-6,
+    "e-": 2.6018264764e-4,
+}  # fmt: skip
+#: Start temperature [K]
+START_TEMPERATURE = 100.0
+
+#: Reference column -> (species, factor): the column is factor * n(species) / n_H
+COLUMNS = {
+    "CO": ("CO", 1), "C": ("C", 1), "C+": ("C+", 1), "HCO+": ("HCO+", 1),
+    "OHx": ("OHx", 1), "CHx": ("CHx", 1), "O": ("O", 1), "O+": ("O+", 1),
+    "2H2": ("H2", 2), "H+": ("H+", 1), "H2+": ("H2+", 1), "H3+": ("H3+", 1),
+    "He+": ("He+", 1), "Si+": ("Si+", 1), "e": ("e-", 1),
 }  # fmt: skip
 
-#: End of the integration [s]: 5x the slowest approach to equilibrium (chi = 10)
-T_END = 1.0e14
+#: End of the integration [s]: 12x the slowest reference case (8.1e14 s)
+T_END = 1.0e16
 
 RTOL = 1e-12
 ATOL = 1e-20
-#: Required agreement with the reference equilibrium (relative)
-AGREEMENT = 1e-6
+#: Required agreement with the reference temperature (relative), solvers at rtol 1e-12
+AGREEMENT = 1e-12
+#: Required agreement with the reference abundances: twice the reference's stopping
+#: criterion (every species changing by less than 1e-11 over an interval)
+AGREEMENT_SPECIES = 2e-11
+#: Required agreement of the solvers run at rtol 1e-8 (VODE, Microphysics, FLASH)
+AGREEMENT_RTOL_1E_8 = 1e-6
 
 
 def _parameters(chi: float) -> dict[str, float]:
@@ -73,13 +103,48 @@ def _parameters(chi: float) -> dict[str, float]:
     }
 
 
-def _reference(tag: str) -> dict[str, np.ndarray]:
-    """The reference run for *tag* as ``{column: values over time}``."""
-    path = BENCHMARK / "reference" / f"state_over_time_n100_00_chi{tag}_met1_00.txt"
+@functools.cache
+def _reference(tag: str) -> dict[float, dict[str, float]]:
+    """The reference equilibria for *tag* as ``{n_H: {column: value}}``."""
+    path = BENCHMARK / "reference" / f"equilibrium_chi{tag}.txt"
     header = path.read_text(encoding="utf-8").splitlines()[0].replace("#", "").split()
-    data = np.loadtxt(path)
 
-    return {name: data[:, i] for i, name in enumerate(header)}
+    return {float(row[0]): dict(zip(header, map(float, row))) for row in np.loadtxt(path)}
+
+
+def _start(n_h: float) -> dict[str, float]:
+    """The start densities [cm^-3] at *n_h*."""
+    return {name: x * n_h for name, x in START.items()}
+
+
+def _check(
+    temperature: float,
+    densities: dict[str, float],
+    tag: str,
+    n_h: float,
+    loose: float | None = None,
+) -> None:
+    """Assert that *temperature* and *densities* are the reference equilibrium, to
+    :data:`AGREEMENT` and :data:`AGREEMENT_SPECIES`, or both to *loose*."""
+    ref = _reference(tag)[n_h]
+    assert temperature == pytest.approx(ref["T"], rel=loose or AGREEMENT, abs=0)
+    for column, (name, factor) in COLUMNS.items():
+        value = factor * densities[name] / n_h
+        expected = pytest.approx(ref[column], rel=loose or AGREEMENT_SPECIES, abs=0)
+        assert value == expected, column
+
+
+def _cases(densities) -> list:
+    return [
+        pytest.param(tag, n_h, id=f"chi{tag}-nH{n_h:g}")
+        for tag in CHI
+        for n_h in densities
+    ]
+
+
+#: (tag, n_H) of every reference case, and of the compiled solvers' cases
+ALL_CASES = _cases(_reference("1_00"))
+CASES = _cases(SAMPLE_N_H)
 
 
 @pytest.fixture(scope="module")
@@ -91,14 +156,11 @@ def solver(tmp_path_factory) -> SimpleNamespace:
     return modules
 
 
-@pytest.mark.parametrize("tag", list(CHI))
-def test_equilibrium_matches_the_reference(solver, tag):
-    ref = _reference(tag)
-    n0 = {name: ref[column][0] for column, name in SPECIES.items()}
-
+@pytest.mark.parametrize(("tag", "n_h"), ALL_CASES)
+def test_equilibrium_matches_the_reference(solver, tag, n_h):
     result = solver.solver.solve(
-        n0,
-        ref["Tgas"][0],
+        _start(n_h),
+        START_TEMPERATURE,
         T_END,
         _parameters(CHI[tag]),
         evolve_temperature=True,
@@ -107,9 +169,8 @@ def test_equilibrium_matches_the_reference(solver, tag):
         atol=ATOL,
     )
 
-    assert result.temperature[-1] == pytest.approx(ref["Tgas"][-1], rel=AGREEMENT)
-    for column, name in SPECIES.items():
-        assert result.n[name][-1] == pytest.approx(ref[column][-1], rel=AGREEMENT), name
+    final = {name: values[-1] for name, values in result.n.items()}
+    _check(result.temperature[-1], final, tag, n_h)
 
 
 # --------------------------------------------------------------------------- #
@@ -131,10 +192,10 @@ def _real(value: float) -> str:
     return f"{value:.17e}".replace("e", "d")
 
 
-def _fortran_driver(tag: str, species: list[str]) -> str:
-    """A program solving the benchmark for *tag* and printing T then the densities."""
-    ref = _reference(tag)
-    start = {name: ref[column][0] for column, name in SPECIES.items()}
+def _fortran_driver(tag: str, n_h: float, species: list[str]) -> str:
+    """A program solving the benchmark for *tag* at *n_h* and printing T then the
+    densities."""
+    start = _start(n_h)
     densities = "\n".join(
         f"    n({i + 1}) = {_real(start[name])}  ! {name}"
         for i, name in enumerate(species)
@@ -151,7 +212,7 @@ program benchmark
     real*8 :: n(nspecs), temperature
 {densities}
 {parameters}
-    temperature = {_real(ref["Tgas"][0])}
+    temperature = {_real(START_TEMPERATURE)}
     evolve_temperature = .true.
     call solve(n, temperature, {_real(T_END)}, "benchmark.dat", noutput=2, &
                rtol={_real(RTOL)}, atol={_real(ATOL)})
@@ -183,13 +244,13 @@ def _species_index(folder) -> list[tuple[str, int]]:
 
 
 @needs_gfortran
-@pytest.mark.parametrize("tag", list(CHI))
-def test_fortran_equilibrium_matches_the_reference(fortran, tag):
-    ref = _reference(tag)
-    source = fortran.folder / f"benchmark_{tag}.f90"
-    source.write_text(_fortran_driver(tag, fortran.species), encoding="utf-8")
+@pytest.mark.parametrize(("tag", "n_h"), CASES)
+def test_fortran_equilibrium_matches_the_reference(fortran, tag, n_h):
+    name = f"benchmark_{tag}_{n_h:g}"
+    source = fortran.folder / f"{name}.f90"
+    source.write_text(_fortran_driver(tag, n_h, fortran.species), encoding="utf-8")
     objects = [str(p) for p in fortran.folder.glob("*.o") if p.name != "main.o"]
-    exe = fortran.folder / f"benchmark_{tag}"
+    exe = fortran.folder / name
     subprocess.run(
         ["gfortran", *FFLAGS, source.name, *objects, "-o", str(exe)],
         cwd=fortran.folder,
@@ -203,9 +264,7 @@ def test_fortran_equilibrium_matches_the_reference(fortran, tag):
     final = [float(v) for v in proc.stdout.split()]
     temperature, densities = final[0], dict(zip(fortran.species, final[1:]))
 
-    assert temperature == pytest.approx(ref["Tgas"][-1], rel=AGREEMENT)
-    for column, name in SPECIES.items():
-        assert densities[name] == pytest.approx(ref[column][-1], rel=AGREEMENT), name
+    _check(temperature, densities, tag, n_h)
 
 
 # --------------------------------------------------------------------------- #
@@ -218,13 +277,12 @@ needs_gxx = pytest.mark.skipif(
 )
 
 
-def _cpp_driver(tag: str, lu: str) -> str:
-    """A program solving the benchmark for *tag* with linear solver *lu* and
-    printing the status, T, then the densities."""
-    ref = _reference(tag)
+def _cpp_driver(tag: str, n_h: float, lu: str) -> str:
+    """A program solving the benchmark for *tag* at *n_h* with linear solver *lu*
+    and printing the status, T, then the densities."""
     densities = "\n".join(
-        f'    n[chem::species_index("{name}")] = {float(ref[column][0])!r};'
-        for column, name in SPECIES.items()
+        f'    n[chem::species_index("{name}")] = {value!r};'
+        for name, value in _start(n_h).items()
     )
     parameters = "\n".join(
         f"    p.{name} = {value!r};" for name, value in _parameters(CHI[tag]).items()
@@ -238,7 +296,7 @@ int main() {{
 {parameters}
     double n[chem::nspecs] = {{}};
 {densities}
-    double e = chem::energy(n, {float(ref["Tgas"][0])!r});
+    double e = chem::energy(n, {START_TEMPERATURE!r});
     chem::Options options;
     options.rtol = {RTOL!r};
     options.atol = {ATOL!r};
@@ -265,12 +323,12 @@ def cpp(tmp_path_factory) -> SimpleNamespace:
 
 @needs_gxx
 @pytest.mark.parametrize("lu", ["sparse", "dense"])
-@pytest.mark.parametrize("tag", list(CHI))
-def test_cpp_equilibrium_matches_the_reference(cpp, tag, lu):
-    ref = _reference(tag)
-    source = cpp.folder / f"benchmark_{tag}_{lu}.cpp"
-    source.write_text(_cpp_driver(tag, lu), encoding="utf-8")
-    exe = cpp.folder / f"benchmark_{tag}_{lu}"
+@pytest.mark.parametrize(("tag", "n_h"), CASES)
+def test_cpp_equilibrium_matches_the_reference(cpp, tag, n_h, lu):
+    name = f"benchmark_{tag}_{n_h:g}_{lu}"
+    source = cpp.folder / f"{name}.cpp"
+    source.write_text(_cpp_driver(tag, n_h, lu), encoding="utf-8")
+    exe = cpp.folder / name
     subprocess.run(
         ["g++", "-std=c++17", "-O2", f"-I{cpp.folder}", str(source), "-o", str(exe)],
         check=True,
@@ -284,9 +342,7 @@ def test_cpp_equilibrium_matches_the_reference(cpp, tag, lu):
     densities = dict(zip(cpp.species, values))
 
     assert status == 0, proc.stdout
-    assert temperature == pytest.approx(ref["Tgas"][-1], rel=AGREEMENT)
-    for column, name in SPECIES.items():
-        assert densities[name] == pytest.approx(ref[column][-1], rel=AGREEMENT), name
+    _check(temperature, densities, tag, n_h)
 
 
 # --------------------------------------------------------------------------- #
@@ -305,14 +361,13 @@ needs_clang = pytest.mark.skipif(
 KOKKOS_RTOL = 1e-8
 
 
-def _kokkos_driver(tag: str, parameters: list[str]) -> str:
-    """A program solving the benchmark for *tag* with VODE and printing the result
-    code, T, then the densities; *parameters* are the generated ones."""
-    ref = _reference(tag)
+def _kokkos_driver(tag: str, n_h: float, parameters: list[str]) -> str:
+    """A program solving the benchmark for *tag* at *n_h* with VODE and printing the
+    result code, T, then the densities; *parameters* are the generated ones."""
     values = _parameters(CHI[tag])
     densities = "\n".join(
-        f'    y[ChemistryODE::species_index("{name}")] = {float(ref[column][0])!r};'
-        for column, name in SPECIES.items()
+        f'    y[ChemistryODE::species_index("{name}")] = {value!r};'
+        for name, value in _start(n_h).items()
     )
     assignments = "\n".join(
         f"    ChemistryODE::params.{name} = {values[name]!r};" for name in parameters
@@ -327,7 +382,7 @@ int main() {{
     ChemistryODE::evolve_temperature = true;
     ChemistryODE::state_type y{{}};
 {densities}
-    y[ChemistryODE::nspecs] = {float(ref["Tgas"][0])!r};
+    y[ChemistryODE::nspecs] = {START_TEMPERATURE!r};
     VODE<ChemistryODE> integrator{{}};
     VODEState<ChemistryODE::neqs> state{{}};
     state.t = 0.0;
@@ -366,12 +421,12 @@ def kokkos(tmp_path_factory) -> SimpleNamespace:
 
 
 @needs_clang
-@pytest.mark.parametrize("tag", list(CHI))
-def test_kokkos_equilibrium_matches_the_reference(kokkos, tag):
-    ref = _reference(tag)
-    source = kokkos.folder / f"benchmark_{tag}.cpp"
-    source.write_text(_kokkos_driver(tag, kokkos.parameters), encoding="utf-8")
-    exe = kokkos.folder / f"benchmark_{tag}"
+@pytest.mark.parametrize(("tag", "n_h"), CASES)
+def test_kokkos_equilibrium_matches_the_reference(kokkos, tag, n_h):
+    name = f"benchmark_{tag}_{n_h:g}"
+    source = kokkos.folder / f"{name}.cpp"
+    source.write_text(_kokkos_driver(tag, n_h, kokkos.parameters), encoding="utf-8")
+    exe = kokkos.folder / name
     subprocess.run(
         ["clang++", "-std=c++20", "-O2", f"-I{kokkos.folder}", f"-I{kokkos.include}"]
         + [str(source), "-o", str(exe)],
@@ -386,9 +441,7 @@ def test_kokkos_equilibrium_matches_the_reference(kokkos, tag):
     densities = dict(zip(kokkos.species, values))
 
     assert status == 1, proc.stdout  # IntegratorResult::SUCCESS
-    assert temperature == pytest.approx(ref["Tgas"][-1], rel=AGREEMENT)
-    for column, name in SPECIES.items():
-        assert densities[name] == pytest.approx(ref[column][-1], rel=AGREEMENT), name
+    _check(temperature, densities, tag, n_h, AGREEMENT_RTOL_1E_8)
 
 
 # --------------------------------------------------------------------------- #
@@ -415,25 +468,20 @@ def microphysics(tmp_path_factory):
 
 
 @needs_microphysics
-@pytest.mark.parametrize("tag", list(CHI))
-def test_microphysics_equilibrium_matches_the_reference(microphysics, tag):
-    ref = _reference(tag)
-    start = {name: float(ref[column][0]) for column, name in SPECIES.items()}
-
+@pytest.mark.parametrize(("tag", "n_h"), CASES)
+def test_microphysics_equilibrium_matches_the_reference(microphysics, tag, n_h):
     proc = microphysics_cell.run(
         microphysics,
-        start,
+        _start(n_h),
         _parameters(CHI[tag]),
-        f"unit_test.temperature={float(ref['Tgas'][0])!r}",
+        f"unit_test.temperature={START_TEMPERATURE!r}",
         f"unit_test.tmax={T_END!r}",
     )
     assert proc.returncode == 0, proc.stdout + proc.stderr
     success, temperature, densities = microphysics_cell.final_state(proc.stdout)
 
     assert success
-    assert temperature == pytest.approx(ref["Tgas"][-1], rel=AGREEMENT)
-    for column, name in SPECIES.items():
-        assert densities[name] == pytest.approx(ref[column][-1], rel=AGREEMENT), name
+    _check(temperature, densities, tag, n_h, AGREEMENT_RTOL_1E_8)
 
 
 # --------------------------------------------------------------------------- #
@@ -464,18 +512,14 @@ def flash(tmp_path_factory):
 
 
 @needs_flash
-@pytest.mark.parametrize("tag", list(CHI))
-def test_flash_equilibrium_matches_the_reference(flash, tag, tmp_path):
-    ref = _reference(tag)
-    start = {name: float(ref[column][0]) for column, name in SPECIES.items()}
+@pytest.mark.parametrize(("tag", "n_h"), CASES)
+def test_flash_equilibrium_matches_the_reference(flash, tag, n_h, tmp_path):
     settings = {f"jaff_{k}": v for k, v in _parameters(CHI[tag]).items()}
-    settings |= {"sim_initTemp": float(ref["Tgas"][0]), "tmax": T_END}
+    settings |= {"sim_initTemp": START_TEMPERATURE, "tmax": T_END}
 
-    proc = flash_overlay.run(flash, start, settings, tmp_path)
+    proc = flash_overlay.run(flash, _start(n_h), settings, tmp_path)
     assert proc.returncode == 0, proc.stdout[-3000:] + proc.stderr[-3000:]
     t, temperature, densities = flash_overlay.final_state(tmp_path)
 
     assert t == pytest.approx(T_END)
-    assert temperature == pytest.approx(ref["Tgas"][-1], rel=AGREEMENT)
-    for column, name in SPECIES.items():
-        assert densities[name] == pytest.approx(ref[column][-1], rel=AGREEMENT), name
+    _check(temperature, densities, tag, n_h, AGREEMENT_RTOL_1E_8)
