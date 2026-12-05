@@ -274,7 +274,11 @@ Selects the equation of state used for the internal-energy equation and the
 Jacobian temperature column. The table maps to the
 `eos_props=EosProps(**table)` constructor argument; `type` picks the EOS and
 the remaining keys are that type's parameters. Without this table an ideal gas
-with `gamma = 1.6666666666667` is used.
+with `gamma = 5/3` is used.
+
+An adiabatic index is a decimal (TOML has no fractions). For a fraction to the
+last bit, give 17 significant digits: `1.6666666666666667` is exactly the
+double of 5/3, while `1.6666666666667` is not; `1.4` is already exactly 7/5.
 
 ```toml
 [network.eos]

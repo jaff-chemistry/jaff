@@ -18,7 +18,7 @@ class EosProps:
     type : str
         EOS type, one of the keys of :attr:`_REQUIRED`.
     gamma : float
-        Adiabatic index (``ideal``); must be > 1.  Default ``1.6666666666667``
+        Adiabatic index (``ideal``); must be > 1.  Default ``5/3``
         (monoatomic ideal gas).
     default_gamma : float
         Adiabatic index for species absent from ``gamma_map``
@@ -36,7 +36,8 @@ class EosProps:
     }
 
     _DEFAULTS: Dict[str, Dict[str, Any]] = {
-        "ideal": {"gamma": 1.6666666666667},
+        # 5/3 to the last bit: a decimal such as 1.6666666666667 is a different double
+        "ideal": {"gamma": 5.0 / 3.0},
     }
 
     def __init__(self, type: str, **kwargs: Any) -> None:

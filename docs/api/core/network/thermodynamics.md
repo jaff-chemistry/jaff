@@ -25,7 +25,7 @@ th.dTdt_tot          # dT/dt including the composition term
 
 | Attribute       | Type            | Description                                                                              |
 | --------------- | --------------- | ---------------------------------------------------------------------------------------- |
-| `eos`           | `InternalEnergy`| Internal energy for the network's `eos_props` (ideal gas, $\gamma = 1.6666666666667$, by default) |
+| `eos`           | `InternalEnergy`| Internal energy for the network's `eos_props` (ideal gas, $\gamma = 5/3$, by default) |
 | `dEdt_chemical` | `DEDt`          | Chemical heating/cooling rate $\sum_r dE_r F_r$ (erg cm⁻³ s⁻¹)                           |
 | `dEdt_extra`    | `DEDt`          | Non-reactive rate from the `heatingcoolingrate` auxiliary function (else `0`)            |
 | `dEdt_tot`      | `DEDt`          | `dEdt_chemical + dEdt_extra`                                                             |
@@ -65,14 +65,14 @@ generator also uses to normalise `dE/dt`.
 
 `#!python EosProps(type, **kwargs)`
 
-Omitted parameters take the type's default (`ideal`: `gamma = 1.6666666666667`).
+Omitted parameters take the type's default (`ideal`: `gamma = 5/3`).
 Validated on construction: an unknown `type`, a missing or unexpected
 parameter, or an adiabatic index $\le 1$ raises `ValueError`; a non-numeric
 index or a non-`dict` `gamma_map` raises `TypeError`.
 
 | `type`                          | Parameters                                   | Volumetric energy                                                    |
 | ------------------------------- | -------------------------------------------- | -------------------------------------------------------------------- |
-| `ideal`                         | `gamma` (float > 1, default 1.6666666666667) | $E = \dfrac{n_\mathrm{tot}\, k_B\, T_\mathrm{gas}}{\gamma - 1}$      |
+| `ideal`                         | `gamma` (float > 1, default 5/3)             | $E = \dfrac{n_\mathrm{tot}\, k_B\, T_\mathrm{gas}}{\gamma - 1}$      |
 | `multi_gamma`                   | `default_gamma` (float > 1), `gamma_map` (dict[str, float > 1]) | per-species sum; `gamma_map` keyed by species name, falling back to `default_gamma` |
 | `fermi_degenerate`              | —                                            | not implemented                                                      |
 | `relativistic_fermi_degenerate` | —                                            | not implemented                                                      |
