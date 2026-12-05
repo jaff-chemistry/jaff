@@ -62,7 +62,6 @@ def test_below_every_range_the_ionpol1_row_is_clamped(rate, t):
     assert rate(t) == pytest.approx(_ionpol1(10.0), rel=1e-12, abs=0)
 
 
-@pytest.mark.xfail(reason="K4: gamma**2 is rounded to 3 significant figures", strict=True)
 @pytest.mark.parametrize("t", [413.0, 600.0, 800.0])
 def test_ionpol2_row_in_its_range(rate, t):
     assert rate(t) == pytest.approx(_ionpol2(t), rel=1e-12, abs=0)

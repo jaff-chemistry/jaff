@@ -44,33 +44,9 @@ NAUTILUS_FLOOR = 1.0e-50
 IONPOL2_REL = 1.0e-7
 
 
-def _rounded(row: dict) -> bool:
-    """Whether the parser rounds one of the row's numbers (K4).
-
-    The parser writes alpha, beta, gamma into the rate with 3 significant
-    figures (``.2e``; gamma of a Kooij row with 2 decimals).
-    """
-
-    def changes(x: float, spec: str = ".2e") -> bool:
-        return float(format(x, spec)) != x
-
-    a, b, c = row["alpha"], row["beta"], row["gamma"]
-    if row["itype"] in (1, 2):
-        return changes(a)
-    if row["itype"] == 3:
-        return changes(a) or changes(c)
-    if row["formula"] == 3:
-        return changes(a) or changes(b) or changes(c, ".2f")
-    if row["formula"] == 4:
-        return changes(a * b)
-
-    return changes(a * b) or changes(c) or changes(c**2)
-
-
 #: JAFF is wrong for these rows: issue -> (why, the rows it affects).
 OPEN_ISSUES = {
     "K3": ("formulas 0, 10, 11 (grains, XH) are 0", lambda r: r["itype"] in (0, 10, 11)),
-    "K4": ("alpha, beta, gamma are rounded to 3 significant figures", _rounded),
 }
 
 

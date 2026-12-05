@@ -131,21 +131,26 @@ class KidaReaction:
 
         ``crate`` is the H2 cosmic-ray ionisation rate, so a CRP row is
         ``alpha * zeta * n(H2) / (n_H / 2)`` (Wakelam et al. 2012, eq. 7).
+        alpha, beta and gamma are written exactly (``repr``), as the file gives
+        them.
         """
-        cosmic_ray = f"{ka:.2e} * crate"
-        crp = f"{ka:.2e} * crate * 2.0 * n_H2 / n_H_nuc"
-        photo = f"{ka:.2e} * chi * exp(-{kc:.2e} * av)"
+        a, b, c = repr(ka), repr(kb), repr(kc)
+        ab = repr(ka * kb)  # computed in double precision, as Nautilus does
+        cosmic_ray = f"{a} * crate"
+        crp = f"{a} * crate * 2.0 * n_H2 / n_H_nuc"
+        photo = f"{a} * chi * exp(-({c}) * av)"
         if formula in (1, 2) and itype in (1, 2, 3):
             return {1: cosmic_ray, 2: crp, 3: photo}[itype]
 
         formulas = {
             1: cosmic_ray,
             2: photo,
-            3: f"{ka:.2e}"
-            + (f" * (tgas / 300) ** ({kb:.2e})" if kb != 0.0 else "")
-            + (f" * exp(-{kc:.2f} / tgas)" if kc != 0.0 else ""),
-            4: f"{ka * kb:.2e} * (0.62 + 0.4767 * {kc:2e} * sqrt(300 / tgas))",
-            5: f"{ka * kb:.2e} * (1 + 0.0967 * {kc:.2e} * sqrt(300 / tgas) + {kc**2:.2e} * 3e2 / 10.526 / tgas)",
+            3: f"{a}"
+            + (f" * (tgas / 300) ** ({b})" if kb != 0.0 else "")
+            + (f" * exp(-({c}) / tgas)" if kc != 0.0 else ""),
+            4: f"{ab} * (0.62 + 0.4767 * ({c}) * sqrt(300 / tgas))",
+            5: f"{ab} * (1 + 0.0967 * ({c}) * sqrt(300 / tgas)"
+            f" + ({c}) ** 2 * 300 / (10.526 * tgas))",
         }
 
         return formulas.get(formula, "0.0")
