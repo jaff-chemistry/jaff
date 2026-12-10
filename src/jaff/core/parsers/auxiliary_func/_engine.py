@@ -31,7 +31,11 @@ from typing import Any, Callable
 import sympy as sp
 from sympy.core.function import AppliedUndef
 
-from ....common import float_piecewise_branches, resolve_symbolic_dependencies
+from ....common import (
+    float_piecewise_branches,
+    resolve_dependencies,
+    resolve_symbolic_dependencies,
+)
 from ....errors import ParserError
 from .function_props import AuxiliaryFunctionProps
 
@@ -490,8 +494,13 @@ class AuxiliaryFunctionParser:
             resolved_defs[name] = expr
             return expr
 
+        # The built-ins (log10, merge) are resolved too, as in rate expressions, so
+        # that every user of a function (e.g. a deltaE or heatingCoolingRate body,
+        # which does not pass through resolve_dependencies) gets differentiable sympy.
         for func_name in self.func_dict:
-            self.func_dict[func_name].expr = dfs_resolve_func(func_name)
+            self.func_dict[func_name].expr = resolve_dependencies(
+                dfs_resolve_func(func_name)
+            )
 
     @staticmethod
     def __strip_trailing_comment(line: str) -> tuple[str, str]:
