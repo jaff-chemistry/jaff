@@ -144,6 +144,11 @@ def test_standardize_resolves_species_density(make_network):
     assert net.symbols.standardize(Symbol("n_H2")) == net.symbols.ndens[idx]
 
 
+def test_standardize_resolves_mass_density(make_network):
+    net = make_network(TWO_SPECIES, funcfile=False)
+    assert net.symbols.standardize(Symbol("rho")) == net.symbols.rho
+
+
 def test_standardize_keeps_nucleus_symbol_when_not_expanded(make_network):
     net = make_network(TWO_SPECIES, funcfile=False, expand_nuclei=False)
     assert net.symbols.standardize(Symbol("n_H_nuc")) == Symbol("nh_nuc")

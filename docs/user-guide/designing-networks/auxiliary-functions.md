@@ -83,6 +83,7 @@ following conventions:
 | Symbol            | Resolves to                                                            |
 | ----------------- | ---------------------------------------------------------------------- |
 | `ntot`            | Total number density (sum over **all** species)                        |
+| `rho`             | Mass density, the sum of each species' mass times its density (g cm⁻³) |
 | `n_e`             | Density of the electron (`e-`)                                         |
 | `n_<element>_nuc` | Element-nucleus sum, e.g. `n_H_nuc`, `n_He_nuc`, `n_C_nuc` (see below) |
 | `n_<species>`     | Density of the named species (see suffix rules below)                  |

@@ -403,7 +403,7 @@ class NetworkSymbols:
     def standardize(self, expr: Basic) -> Expr:
         """Replace convenience symbols with ``nden``-based expressions.
 
-        ``ntot`` → :attr:`ntot`; ``n_<species>`` → that species' density;
+        ``ntot`` → :attr:`ntot`; ``rho`` → :attr:`rho`; ``n_<species>`` → that species' density;
         ``n_e`` → electron density; ``n_<element>_nuc`` → :meth:`element_sum`
         (or the free symbol ``n<element>_nuc`` when the network was built with
         ``expand_nuclei=False``); ``rc_<int>`` → the rate of the reaction whose
@@ -455,6 +455,9 @@ class NetworkSymbols:
 
         if low_name == "ntot":
             return self.ntot
+
+        if low_name == "rho":
+            return self.rho
 
         if low_name == self.chi_pe.name:
             if net.radiation is None:
