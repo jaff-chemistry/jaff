@@ -21,4 +21,5 @@ TOKENS: Dict[str, Getter] = {
     "dedt": lambda c: c.cg.get_dedt(),
     "dtdt": lambda c: c.cg.get_dtdt(),
     "e_idx": lambda c: c.net.species.e_idx(),
+    "ninterp": lambda c: len(c.net.symbols.interp_functions),
 }

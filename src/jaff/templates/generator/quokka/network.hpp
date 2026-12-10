@@ -13,13 +13,23 @@ $$JAFF END
 /// \brief A jaff-generated network: its constants, runtime parameters, right-hand side and
 /// Jacobian. A Quokka problem names the network type with Microphysics_Traits::Network.
 
-#include <cmath> // INFINITY, for an open top band edge
+#include <cmath> // INFINITY, for an open top band edge; NAN and std::isnan, for a parameter without a default
 
+#include <AMReX.H>
 #include <AMReX_Array.H>
 #include <AMReX_Extension.H>
 #include <AMReX_GpuQualifiers.H>
 #include <AMReX_ParmParse.H>
 #include <AMReX_REAL.H>
+
+// The table lookups the expressions call (functions named *interp*, and their derivatives
+// *_partial_N, the derivative with respect to argument N) are written by hand in tables.hpp next
+// to this file, in namespace quokka::networks. jaff does not write or overwrite tables.hpp.
+$$JAFF SUB ninterp
+#if $ninterp$ > 0
+#include "tables.hpp"
+#endif
+$$JAFF END
 
 namespace quokka::networks
 {
@@ -103,6 +113,12 @@ $$JAFF END
 	struct Params {
 		/// the floor of the species after a burn
 		amrex::Real small_x = 1.0e-30;
+		// The free scalars of the network's expressions (e.g. a redshift in its .jfunc), each read
+		// from network.<name>. Its default is from [network.parameters] in jaffgen.toml; a parameter
+		// without one is NAN here, and the inputs must set it.
+		$$JAFF REPEAT idx, parameter, parameter_default IN parameters
+		amrex::Real $parameter$ = $parameter_default$;
+		$$JAFF END
 
 		/// Read the parameters from the `network` prefix.
 		static auto Read() -> Params
@@ -110,6 +126,10 @@ $$JAFF END
 			Params p{};
 			const amrex::ParmParse pp("network");
 			pp.query("small_x", p.small_x);
+			$$JAFF REPEAT idx, parameter IN parameters
+			pp.query("$parameter$", p.$parameter$);
+			AMREX_ALWAYS_ASSERT_WITH_MESSAGE(!std::isnan(p.$parameter$), "network.$parameter$ has no default, so the inputs must set it");
+			$$JAFF END
 			return p;
 		}
 	};
@@ -126,8 +146,11 @@ $$JAFF END
 
 	/// The right-hand side: d/dt of the species, the specific internal energy and the radiation, if any.
 	template <typename BurnT, typename Vector>
-	AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE static void rhs(const BurnT &state, const Params & /*p*/, Vector &ydot)
+	AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE static void rhs(const BurnT &state, [[maybe_unused]] const Params &p, Vector &ydot)
 	{
+		$$JAFF REPEAT idx, parameter IN parameters
+		const amrex::Real $parameter$ = p.$parameter$;
+		$$JAFF END
 		$$JAFF REPEAT idx, rhs, cse IN rhses { USE quokka }
 		const amrex::Real cse$idx$ = $cse$;
 		ydot[$idx$] = $rhs$;
@@ -138,8 +161,11 @@ $$JAFF END
 
 	/// The Jacobian of rhs. The caller zeroes jac first, so only the nonzero entries are written.
 	template <typename BurnT, typename MatrixType>
-	AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE static void jac(const BurnT &state, const Params & /*p*/, MatrixType &jac)
+	AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE static void jac(const BurnT &state, [[maybe_unused]] const Params &p, MatrixType &jac)
 	{
+		$$JAFF REPEAT idx, parameter IN parameters
+		const amrex::Real $parameter$ = p.$parameter$;
+		$$JAFF END
 		$$JAFF REPEAT idx, expr, cse IN jacobian { USE quokka }
 		const amrex::Real cse$idx$ = $cse$;
 		jac($idx$, $idx$) = $expr$;

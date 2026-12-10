@@ -137,6 +137,7 @@ $$JAFF END
 | `e_idx`    | `int`  | Index of the electron species              |
 | `dedt`     | `str`  | Language-specific total `dE/dt` expression |
 | `dtdt`     | `str`  | Language-specific total `dT/dt` expression |
+| `ninterp`  | `int`  | Number of [interpolation functions](table-interpolation.md) the network calls |
 
 Integer tokens accept inline arithmetic with `+`, `-`, `*`, `/` (see
 [Placeholders](#placeholders)):
@@ -356,6 +357,23 @@ with a `cse` variable support CSE.
 | `charged_specie_masses_ne`     | `idx, charged_specie_mass_ne`              | —              |
 | `charge_truths`                | `idx, charge_truth`                        | —              |
 | `charge_truths_ne`             | `idx, charge_truth_ne`                     | —              |
+| `parameters`                   | `idx, parameter, parameter_default`        | —              |
+
+`parameters` lists, sorted, the free scalars of the network's expressions that the
+host code supplies at runtime, e.g. `crate` and `d2g` for GOW, or a symbol a
+`.jfunc` uses such as a redshift. It leaves out the gas temperature `tgas`, the
+radiation densities and fluxes, the reduced speed of light when `rsl` names a
+symbol, and the column densities `ncol_<species>`. `parameter_default` is each
+one's default from [`[network.parameters]`](jaffgen-toml.md), written as the
+shortest decimal that reads back as the same double, or the target language's NaN
+(`NAN` in C++) for a parameter without one. A line may hold both, and each output
+line takes the name and the default of the same parameter:
+
+```cpp
+$$JAFF REPEAT idx, parameter, parameter_default IN parameters
+amrex::Real $parameter$ = $parameter_default$;
+$$JAFF END
+```
 
 `specie_gammas` is each species' adiabatic index from the network's EOS
 (`[network.eos]`): `gamma` for `ideal`, the `gamma_map` entry or `default_gamma`

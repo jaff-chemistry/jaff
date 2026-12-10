@@ -185,3 +185,20 @@ def test_radodes_takes_the_radiation_order(tmp_path):
     assert render(photo, tmp_path, text) == "".join(
         f"r[{i[0]}] = {v}\n" for i, v in radodes["expressions"]
     )
+
+
+def test_parameters_give_each_name_its_default_on_one_line(tmp_path):
+    network = tmp_path / "params.dat"
+    network.write_text(
+        "@format:idx,R,R,P,rate\n1,H,H,H2,1e-10*av\n2,H2,H,H,1e-10*crate\n"
+    )
+    params = Network(str(network), funcfile=False, parameter_defaults={"crate": 2.5e-17})
+    template = tmp_path / "t.cpp"
+    template.write_text(
+        block(
+            "REPEAT idx, parameter, parameter_default IN parameters",
+            "double $parameter$ = $parameter_default$;",
+        )
+    )
+    out = TemplateParser(params, template, echo_directives=False).parse_file()
+    assert out == "double av = NAN;\ndouble crate = 2.5e-17;\n"

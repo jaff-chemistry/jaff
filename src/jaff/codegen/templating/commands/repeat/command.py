@@ -78,11 +78,25 @@ class Repeat(Command):
             expanded = expand_horizontal(items, prop.item, line)
             return [line if expanded is None else expanded]
 
-        for var in prop.special:
-            if var in self.vars and f"${var}$" in line:
-                return expand_vertical(extras[var], line, f"${var}$", index)
+        present = [v for v in prop.special if v in self.vars and f"${v}$" in line]
+        item_token = f"${prop.item}$"
+        if len(present) == 1 and item_token not in line:
+            return expand_vertical(extras[present[0]], line, f"${present[0]}$", index)
 
-        return expand_vertical(as_flattened(items), line, f"${prop.item}$", index)
+        # The item and any special variables on the same line are taken item by
+        # item, e.g. a parameter's name and its default.
+        lines = expand_vertical(as_flattened(items), line, item_token, index)
+        for var in present:
+            values = [value for _, value in as_flattened(extras[var])]
+            if len(values) != len(lines):
+                raise TemplateError(
+                    f"${var}$ has {len(values)} values, but the line expands to "
+                    f"{len(lines)} items",
+                    body_index=index,
+                )
+            lines = [text.replace(f"${var}$", str(v)) for text, v in zip(lines, values)]
+
+        return lines
 
     def _names(self, prop: RepeatProp) -> Tuple[str, ...]:
         """The item variable and the special variables this REPEAT declares."""

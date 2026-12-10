@@ -307,6 +307,26 @@ See [eos](../../api/core/network/thermodynamics.md#eosprops) for the full list o
 
 ---
 
+## `[network.parameters]` section
+
+Gives defaults to the network's runtime parameters: the free scalars of its
+expressions that the host code supplies, such as a redshift a `.jfunc` uses (see
+`parameters` in [REPEAT](template-syntax.md)). Each key is a parameter's name and
+its value the default, a number. The table maps to the
+`parameter_defaults=` constructor argument. A parameter left out has no default,
+and the host code must set it; a key that is not a parameter of the network is an
+error when code is generated.
+
+```toml
+[network.parameters]
+redshift = 30.0
+```
+
+Templates read the defaults with the `parameter_default` variable of the
+`parameters` property of `REPEAT`.
+
+---
+
 ## `[network.reactions.<serialized>.shielding]` section
 
 Attaches a shielding factor to one photo-reaction, keyed by the reaction's

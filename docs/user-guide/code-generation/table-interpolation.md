@@ -188,6 +188,12 @@ A 1-D table is the same idea with one argument: `name_interp1d(x)` and a single
 `name_interp1d_partial_0(x)`. The `[[table]]` block ships the grid (`xs`, `ys`,
 `z`) into the HDF5 file `name_table()` reads.
 
+The `quokka` template includes `tables.hpp` from the directory of the generated
+`network.hpp` when the network calls any interpolation function (the `ninterp`
+token of [`SUB`](template-syntax.md)). You write `tables.hpp` by hand, with the
+functions and their partials in namespace `quokka::networks`; jaff never writes or
+overwrites it.
+
 ---
 
 ## End-to-end

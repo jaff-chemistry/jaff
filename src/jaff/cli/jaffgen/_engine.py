@@ -308,6 +308,15 @@ class JaffGen:
         if (ep := np.get("eos")) is not None:
             sn.eos = dict(ep)
 
+        # [network.parameters] maps a runtime parameter's name to its default;
+        # the Network checks the values, and the names when they are read.
+        if (pp := np.get("parameters")) is not None:
+            if not isinstance(pp, dict):
+                raise ParserError(
+                    f"[network.parameters] must be a table of name = default, got {pp!r}"
+                )
+            sn.parameter_defaults = dict(pp)
+
     def set_template(self, template: str | None) -> None:
         """
         Resolve a named built-in template and collect its files.
@@ -698,6 +707,7 @@ class JaffGen:
             ),
             use_proxy_photoreaction=sn.use_proxy_photoreaction,
             eos_props=EosProps(**sn.eos) if sn.eos is not None else None,
+            parameter_defaults=sn.parameter_defaults,
             _from_cli=sn._from_cli,
             _metadata=sn._metadata,
         )

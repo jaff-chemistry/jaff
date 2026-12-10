@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, Optional, 
 
 import sympy as sp
 
+from .....errors import ParserError
 from ...errors import TemplateError
 from ...resolve import check_groups
 from ...values import parse_bool_or_auto, parse_choice, parse_int, parse_text
@@ -125,6 +126,25 @@ def _specie_gammas(c: RenderContext) -> List[float]:
         raise TemplateError(f"specie_gammas: {e}") from None
 
 
+def _parameters(c: RenderContext) -> Dict[str, Any]:
+    """The network's runtime parameters, with the default of each as the special
+    variable ``parameter_default``: the shortest decimal that reads back as the same
+    double, like the species masses, or the target language's NaN for a parameter
+    without a default, e.g. ``NAN`` in C++."""
+    try:
+        defaults = c.net.symbols.parameter_defaults
+    except ParserError as e:
+        raise TemplateError(f"parameters: {e}") from None
+
+    nan = c.cg.lang.code_gen(sp.nan, strict=False)
+    return {
+        "extras": {
+            "parameter_default": [nan if d is None else repr(d) for d in defaults]
+        },
+        "expressions": list(c.net.symbols.parameters),
+    }
+
+
 PROPERTIES: Dict[str, RepeatProp] = {
     "rates": _expressions("rate", "get_indexed_rates"),
     "flux_expressions": _items(
@@ -160,6 +180,9 @@ PROPERTIES: Dict[str, RepeatProp] = {
     "elements": _items("element", lambda c: c.net.elements.symbols()),
     "specie_masses": _items("specie_mass", lambda c: c.net.species.masses()),
     "specie_gammas": _items("specie_gamma", _specie_gammas),
+    "parameters": RepeatProp(
+        ("idx", "parameter", "parameter_default"), lambda c, kw: _parameters(c)
+    ),
     "reactants": _items("reactant", lambda c: c.net.reactions.reactants()),
     "products": _items("product", lambda c: c.net.reactions.products()),
     "photo_reactions": _items(
