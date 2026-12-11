@@ -146,3 +146,29 @@ def test_cse_group_split_across_a_true_if(full, tmp_path):
     text = f"$$JAFF IF RADIATION\n{CSE_DECL}$$JAFF END\n{CSE_MEMBER}"
     out = render(full, tmp_path, text)
     assert "f[0] = " in out
+
+
+DEFINES = (
+    '$$JAFF IF RADIATION\n$$JAFF DEFINE m {\n    REPLACE { "n" -> "R" }\n}\n$$JAFF END\n'
+    '$$JAFF IF NOT RADIATION\n$$JAFF DEFINE m { REPLACE { "n" -> "P" } }\n$$JAFF END\n'
+    "$$JAFF SUB nspec { USE m }\nn = $nspec$\n$$JAFF END\n"
+)
+
+
+def test_define_in_each_branch_uses_the_true_one(plain, full, tmp_path):
+    assert render(full, tmp_path, DEFINES) == "R = 5\n"
+    assert render(plain, tmp_path, DEFINES) == "P = 5\n"
+
+
+def test_define_in_a_false_if_is_not_registered(plain, tmp_path):
+    text = "$$JAFF IF RADIATION\n$$JAFF DEFINE m { }\n$$JAFF END\n"
+    text += "$$JAFF SUB nspec { USE m }\nn = $nspec$\n$$JAFF END\n"
+    with pytest.raises(ParserError, match="m") as err:
+        render(plain, tmp_path, text)
+    assert err.value.nline == 4
+
+
+def test_define_in_a_true_if_and_outside_is_given_twice(full, tmp_path):
+    text = "$$JAFF DEFINE m { }\n$$JAFF IF RADIATION\n$$JAFF DEFINE m { }\n$$JAFF END\n"
+    with pytest.raises(ParserError, match="DEFINE m given twice"):
+        render(full, tmp_path, text)

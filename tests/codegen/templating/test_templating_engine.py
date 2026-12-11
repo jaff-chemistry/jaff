@@ -362,11 +362,7 @@ def test_file_settings_may_precede_an_if():
         ("$$JAFF IF DUST { USE m }\n$$JAFF END\n", "IF takes no options", 1),
         ("$$JAFF IF DUST\n$$JAFF LANG cpp\n$$JAFF END\n", "LANG .*inside", 2),
         ('$$JAFF IF DUST\n$$JAFF COMMENT "#"\n$$JAFF END\n', "COMMENT .*inside", 2),
-        (
-            "$$JAFF IF DUST\n$$JAFF DEFINE m { SORT { ENABLED -> True } }\n$$JAFF END\n",
-            "DEFINE .*inside",
-            2,
-        ),
+        ("$$JAFF IF DUST\n$$JAFF DEFINE m\n$$JAFF END\n", "DEFINE needs an option", 2),
         ("$$JAFF IF DUST\n$$JAFF SUB x {\n  BAD { K }\n}\n$$JAFF END\n", "Invalid", 3),
         ("$$JAFF IF\n$$JAFF END\n", "Invalid directive", 1),
         ("$$JAFF IF NOT\n$$JAFF END\n", "Invalid directive", 1),
@@ -384,3 +380,11 @@ def test_file_setting_after_an_if_is_an_error():
     with pytest.raises(ParserError, match="must come before the other") as err:
         split(text)
     assert err.value.nline == 4
+
+
+def test_define_inside_an_if():
+    (block,) = split(
+        "$$JAFF IF DUST\n$$JAFF DEFINE m { SORT { ENABLED -> True } }\n$$JAFF END\n"
+    )
+    (inner,) = block.blocks
+    assert inner.command == Define("m")

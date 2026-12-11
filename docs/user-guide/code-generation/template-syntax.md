@@ -853,8 +853,24 @@ const int NRAD_SPEC = $nspec$;
 
 The body may hold text and any directive with a body or `CALL`; the first
 `$$JAFF END` after them closes the `IF`. An `IF` takes no option block, cannot
-hold another `IF`, and cannot hold `LANG`, `COMMENT` or `DEFINE` (they apply to
-the whole file; a `DEFINE` before the `IF` can be used inside it). The headers
+hold another `IF`, and cannot hold `LANG` or `COMMENT` (they apply to the whole
+file). A `DEFINE` inside an `IF` is registered only when the condition holds, so
+a set of options can depend on the network: define it once in each branch.
+
+```cpp
+$$JAFF IF RADIATION
+$$JAFF DEFINE equations {
+    THERMAL { MODE -> dedt }
+    RADIATION { ENABLED -> True }
+}
+$$JAFF END
+$$JAFF IF NOT RADIATION
+$$JAFF DEFINE equations { THERMAL { MODE -> dedt } }
+$$JAFF END
+```
+
+A `USE` of a `DEFINE` that sits only in a false `IF` is the usual unknown-`DEFINE`
+error. The headers
 in a false body are still parsed, so a syntax error there is reported. A
 [CSE group](#cse-common-subexpression-elimination) only counts the blocks that
 are rendered: a group whose `REPEAT IN cses` block sits in a false `IF` does not
@@ -1169,7 +1185,7 @@ later `DEFINE`, a repeated `DEFINE` or `USE`, a `GET` entity that is not in the
 network, of the wrong kind, or a reaction name shared by several mechanisms
 (`HAS` only checks its kind; a missing entity simply gives `0`), options on `END` or `IF`, a `$$JAFF` line inside a
 body other than an `IF`'s, an `IF` inside an `IF`, an unknown `IF` condition, a
-`LANG`/`COMMENT`/`DEFINE` inside an `IF`, a misplaced or repeated `LANG`/`COMMENT`, an unknown language, no
+`LANG`/`COMMENT` inside an `IF`, a misplaced or repeated `LANG`/`COMMENT`, an unknown language, no
 language at all, and for `CALL`: no `jaffgen_template_functions.py`, a name it
 does not register, a file that fails to run, or two functions registered under
 one name.

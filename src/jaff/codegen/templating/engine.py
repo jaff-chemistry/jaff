@@ -148,10 +148,10 @@ def _check_setting(
 
 
 def _check_inside_if(command: object, lines: List[str], i: int, file: Path) -> None:
-    """An IF holds no IF, file setting or DEFINE; *i* is the directive's line index."""
+    """An IF holds no IF or file setting; *i* is the directive's line index."""
     if isinstance(command, If):
         message = "Nested $$JAFF IF (missing $$JAFF END?)"
-    elif isinstance(command, (FileSetting, Define)):
+    elif isinstance(command, FileSetting):
         message = f"$$JAFF {command.keyword} is not allowed inside $$JAFF IF"
     else:
         return

@@ -28,11 +28,20 @@ $$JAFF DEFINE microphysics {
     }
 }
 
-// The equations integrated, shared by the RHS and the Jacobian.
+// The equations integrated, shared by the RHS and the Jacobian: the radiation
+// equations only when the network has radiation.
+$$JAFF IF RADIATION
 $$JAFF DEFINE microphysics_equations {
     THERMAL { MODE -> dedt  ENERGY -> specific }
-    # RADIATION { ENABLED -> True }
+    RADIATION { ENABLED -> True }
 }
+$$JAFF END
+
+$$JAFF IF NOT RADIATION
+$$JAFF DEFINE microphysics_equations {
+    THERMAL { MODE -> dedt  ENERGY -> specific }
+}
+$$JAFF END
 
 AMREX_GPU_HOST_DEVICE AMREX_INLINE void
 actual_rhs(const burn_t &state, amrex::Array1D<amrex::Real, 1, neqs> &ydot) {
