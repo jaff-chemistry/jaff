@@ -59,6 +59,7 @@ CONFIG_MODULES: Dict[str, str] = {
     "jaff.config.loader": "Loader",
     "jaff.core.network.config": "Network",
     "jaff.core.reaction.config": "Reactions",
+    "jaff.core.reaction.rate_coefficient.config": "Rate coefficient",
     "jaff.physics.photo_reactions.config": "Radiation",
     "jaff.physics.photo_reactions.shielding.config": "Shielding",
     "jaff.physics.thermodynamics.energy_change.config": "Energy change",

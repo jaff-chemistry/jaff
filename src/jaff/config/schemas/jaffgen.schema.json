@@ -485,6 +485,20 @@
       "title": "RadiationConfig",
       "type": "object"
     },
+    "RateCoefficientConfig": {
+      "additionalProperties": true,
+      "properties": {
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Rate coefficient",
+      "type": "object",
+      "description": "Rate coefficient of the reaction, replacing the network file's formula; `type` selects the model and its keys."
+    },
     "ReactionConfig": {
       "additionalProperties": false,
       "description": "Settings of one reaction (`[network.reactions.reaction.\"<serialized>\"]`).\n\n`None` means unset: the value comes from the global settings.",
@@ -516,6 +530,10 @@
         "thermodynamics": {
           "$ref": "#/$defs/ReactionThermodynamicsConfig",
           "description": "Thermodynamic settings of this reaction only (`energy_change`); there is no `[network.reactions]` default."
+        },
+        "rate_coefficient": {
+          "$ref": "#/$defs/RateCoefficientConfig",
+          "description": "Rate-coefficient plugin of this reaction only (`{ type = \"<plugin>\", ... }`): it replaces the network file's rate (every temperature range).  A `.jfunc` `chemRateCoeff<N>` takes preference over it.  There is no `[network.reactions]` default."
         }
       },
       "title": "ReactionConfig",

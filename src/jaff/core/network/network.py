@@ -397,6 +397,7 @@ class Network:
 
         self.reactions.check_config()
         self.__post_process(parsers)
+        self.reactions.apply_rate_coefficients()
         self.reactions.link()
         if self.radiation is not None:
             self.radiation.compute()

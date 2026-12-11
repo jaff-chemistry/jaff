@@ -423,22 +423,26 @@ class Reaction:
 
         return functions.value(name) if name in functions else None
 
-    MODEL_KINDS: ClassVar[dict[str, str]] = {"energy_change": "deltaE"}
+    MODEL_KINDS: ClassVar[dict[str, str]] = {
+        "energy_change": "deltaE",
+        "rate_coefficient": "chemRateCoeff",
+    }
     """The kinds :meth:`model` resolves, each with its ``.jfunc`` function kind."""
 
     def model(self, kind: str) -> Expr | None:
         """The reaction's *kind* model: its ``.jfunc`` function, else its plugin's value.
 
-        The ``.jfunc`` function (e.g. ``deltaE<N>`` for ``"energy_change"``) takes
-        preference; without one, the plugin the reaction's config selects (e.g.
-        ``thermodynamics.energy_change``) gives the value.  ``None`` when neither
-        exists: the caller falls back (for the energy change: the network file's
-        value, else 0).
+        The ``.jfunc`` function (e.g. ``deltaE<N>`` for ``"energy_change"``,
+        ``chemRateCoeff<N>`` for ``"rate_coefficient"``) takes preference; without
+        one, the plugin the reaction's config selects (``thermodynamics.energy_change``,
+        ``rate_coefficient``) gives the value.  ``None`` when neither exists: the
+        caller falls back (for the energy change: the network file's value, else 0;
+        for the rate coefficient: the network file's rate).
 
         Parameters
         ----------
         kind : str
-            One of :attr:`MODEL_KINDS` (``"energy_change"``).
+            One of :attr:`MODEL_KINDS` (``"energy_change"``, ``"rate_coefficient"``).
 
         Returns
         -------
@@ -459,7 +463,51 @@ class Reaction:
         if function is not None:
             return function
 
+        if kind == "rate_coefficient":
+            return self.__plugin_rate_coefficient()
+
         return self.__plugin_energy_change()
+
+    def __plugin_rate_coefficient(self) -> Expr | None:
+        """The rate coefficient of the plugin ``rate_coefficient`` selects."""
+        table = self.config.rate_coefficient
+        if table is None:
+            return None
+
+        # Local import: the plugin registry imports the reaction config.
+        from .rate_coefficient import rate_coefficient_function
+
+        plugin = rate_coefficient_function(table.type, self.serialized)
+
+        return plugin.rate_coefficient(self)
+
+    def apply_rate_coefficient_plugin(self) -> None:
+        """Replace the rate with the one its ``rate_coefficient`` plugin gives, if any.
+
+        The plugin's expression, standardized, becomes the only rate segment (no
+        temperature range).  A ``.jfunc`` ``chemRateCoeff<N>`` takes preference: the
+        rate is kept and a warning names the ignored plugin.  Called once by
+        :meth:`Reactions.apply_rate_coefficients
+        <jaff.core.reaction.Reactions.apply_rate_coefficients>`, before ``rc_<N>``
+        references are linked.
+        """
+        table = self.config.rate_coefficient
+        if table is None:
+            return
+
+        if self.function("chemRateCoeff") is not None:
+            self.logger.warning(
+                f"{self.verbatim}: chemRateCoeff{self.index} takes preference over "
+                f"the rate_coefficient plugin {table.type!r}, which is ignored"
+            )
+            return
+
+        rate = self.__plugin_rate_coefficient()
+        assert rate is not None  # the table is set
+        rate = self.net.symbols.standardize(rate)
+        self.rate_segments = RateSegments(
+            self, [RateSegment(rate, None, None, self.source)]
+        )
 
     def __plugin_energy_change(self) -> Expr | None:
         """The energy change of the plugin ``thermodynamics.energy_change`` selects."""

@@ -27,6 +27,7 @@ Plugins are used from a clone of the repository (`plugins/`, `templates/` and
 | --- | --- | --- | --- | --- |
 | Shielding | `[network.reactions.photo] shielding` or `[network.reactions.reaction."<s>".photo] shielding` | one table | photo reaction | dimensionless factor |
 | Energy change | `[network.reactions.reaction."<s>".thermodynamics] energy_change` | one table | reaction (only per reaction) | erg per reaction event |
+| Rate coefficient | `[network.reactions.reaction."<s>"] rate_coefficient` | one table | reaction (only per reaction) | the reaction's rate coefficient (cm³ s⁻¹ for two reactants, s⁻¹ for one, ...) |
 | Heating / cooling rate | `[network.thermodynamics] heating_cooling_rate` | list of tables | network | erg cm⁻³ s⁻¹ |
 | Emissivity | `[network.radiation] emissivity` | list of tables | network | erg cm⁻³ s⁻¹ eV⁻¹, a spectrum in `ph_E` |
 | Absorption coefficient | `[network.radiation] absorption_coefficient` | list of tables | network | cm⁻¹, a spectrum in `ph_E` |
@@ -37,6 +38,9 @@ and rates heat the gas, negative ones cool it.
 ```toml
 [network.reactions.reaction."H.H__H2".thermodynamics]
 energy_change = { type = "formation_heating", fraction = 0.33 }
+
+[network.reactions.reaction."H.H__H2"]
+rate_coefficient = { type = "grain_formation", efficiency = 0.5 }
 
 [network.thermodynamics]
 heating_cooling_rate = [
@@ -61,6 +65,7 @@ the whole network:
 | Quantity | `.jfunc` function | Rule |
 | --- | --- | --- |
 | Energy change of reaction *N* | `deltaE<N>` | **The `.jfunc` wins.** Otherwise the plugin, otherwise the value in the network file, otherwise 0. |
+| Rate coefficient of reaction *N* | `chemRateCoeff<N>` | **The `.jfunc` wins** (a warning names the ignored plugin). Otherwise the plugin, otherwise the network file's rate. The plugin replaces the whole rate: every temperature range of the reaction becomes one expression without `tmin` / `tmax`. On a photo reaction it is kept like a `chemRateCoeff`, not coupled to the radiation bands. |
 | Heating / cooling rate | `heatingCoolingRate` | **Summed**: the `.jfunc` rate plus every listed plugin. |
 | Emissivity | `globalEmissivity` | **Summed**, then integrated over each radiation band. |
 | Absorption coefficient | `globalAbsorptionCoefficient` | **Summed**, then averaged over each radiation band. |

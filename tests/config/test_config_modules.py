@@ -9,6 +9,7 @@ import pytest
 CONFIG_MODULES = [
     "jaff.config.base",
     "jaff.core.reaction.config",
+    "jaff.core.reaction.rate_coefficient.config",
     "jaff.core.network.config",
     "jaff.physics.photo_reactions.config",
     "jaff.physics.photo_reactions.shielding.config",

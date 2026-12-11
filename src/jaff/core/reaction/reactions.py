@@ -349,6 +349,18 @@ class Reactions(Catalogue[Reaction]):
         )
         raise ParserError(f"Invalid config:\n  {problems}")
 
+    def apply_rate_coefficients(self) -> None:
+        """Give every reaction with a ``rate_coefficient`` plugin the plugin's rate.
+
+        Run once every reaction is built and the parsers' ``post_process`` hooks
+        have run (a hook's rates do not overwrite a plugin's), before :meth:`link`
+        (an ``rc_<N>`` in a plugin's rate is resolved like any other).  See
+        :meth:`Reaction.apply_rate_coefficient_plugin
+        <jaff.core.reaction.Reaction.apply_rate_coefficient_plugin>`.
+        """
+        for reaction in self:
+            reaction.apply_rate_coefficient_plugin()
+
     def link(self) -> None:
         """Resolve every ``rc_<N>`` reference to reaction *N*'s final rate coefficient.
 

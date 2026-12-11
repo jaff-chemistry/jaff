@@ -51,8 +51,8 @@ class PhotoReaction:
         ``photoCrossSection<N>`` uses other symbols (e.g. ``tgas``).
     custom_rad_rate : bool
         ``True`` when the rate comes from a ``.jfunc`` ``chemRateCoeff<N>``
-        function rather than from the cross sections; such a reaction is not
-        coupled to the radiation bands.
+        function or a ``rate_coefficient`` plugin rather than from the cross
+        sections; such a reaction is not coupled to the radiation bands.
     bands : list[PhotoBand] or None
         One entry per radiation band, in ``net.radiation.groups`` order, with
         its ``group``, the band's loss coefficient ``k``, band-average ``xsec``
@@ -125,7 +125,8 @@ class PhotoReaction:
             reaction is shielded without a radiation field.
         """
         reaction = self.reaction
-        if reaction.function("chemRateCoeff") is not None:
+        custom = reaction.function("chemRateCoeff") is not None
+        if custom or reaction.config.rate_coefficient is not None:
             self.custom_rad_rate = not self._overrides_custom_rate()
 
         self._set_xsec()
@@ -154,10 +155,11 @@ class PhotoReaction:
         )
 
     def _overrides_custom_rate(self) -> bool:
-        """Whether radiation recomputes the reaction's ``chemRateCoeff`` rate.
+        """Whether radiation recomputes the reaction's custom rate.
 
+        The custom rate is a ``chemRateCoeff`` or a ``rate_coefficient`` plugin's.
         From ``config.override_custom_rate``; without radiation there is no
-        cross-section rate to use, so the ``chemRateCoeff`` is always kept.
+        cross-section rate to use, so the custom rate is always kept.
         """
         if self.reaction.net.radiation is None:
             return False

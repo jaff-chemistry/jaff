@@ -20,6 +20,7 @@ from ...physics.thermodynamics.energy_change.config import (
     ReactionThermodynamicsConfig,
     check_energy_change,
 )
+from .rate_coefficient.config import RateCoefficientConfig, check_rate_coefficient
 
 __all__ = [
     "DuplicatePolicy",
@@ -127,9 +128,15 @@ class ReactionConfig(_ReactionSettings):
     thermodynamics : ReactionThermodynamicsConfig or None
         Thermodynamic settings of this reaction only (``energy_change``); there is
         no ``[network.reactions]`` default.
+    rate_coefficient : RateCoefficientConfig or None
+        Rate-coefficient plugin of this reaction only (``{ type = "<plugin>", ...
+        }``): it replaces the network file's rate (every temperature range).  A
+        ``.jfunc`` ``chemRateCoeff<N>`` takes preference over it.  There is no
+        ``[network.reactions]`` default.
     """
 
     thermodynamics: ReactionThermodynamicsConfig | None = None
+    rate_coefficient: RateCoefficientConfig | None = None
 
 
 class ReactionsConfig(_ReactionSettings):
@@ -158,13 +165,15 @@ class ReactionsConfig(_ReactionSettings):
 
     @model_validator(mode="after")
     def _check_shielding_tables(self) -> Self:
-        """Check every shielding and energy-change table against its plugin and reaction."""
+        """Check every shielding, energy-change and rate-coefficient table against its
+        plugin and reaction."""
         check_shielding(self.photo.shielding, None)
         for serialized, entry in self.reaction.items():
             if entry.photo is not None:
                 check_shielding(entry.photo.shielding, serialized)
             if entry.thermodynamics is not None:
                 check_energy_change(entry.thermodynamics.energy_change, serialized)
+            check_rate_coefficient(entry.rate_coefficient, serialized)
 
         return self
 

@@ -120,6 +120,7 @@ nav = [
         "reference/core/reaction/index.md",
         "reference/core/reaction/function.md",
         "reference/core/reaction/model.md",
+        "reference/core/reaction/apply_rate_coefficient_plugin.md",
         "reference/core/reaction/expressions.md",
         "reference/core/reaction/substitute.md",
         "reference/core/reaction/tmin.md",
@@ -149,6 +150,7 @@ nav = [
         "reference/core/reactions/add.md",
         "reference/core/reactions/add_rate.md",
         "reference/core/reactions/check_config.md",
+        "reference/core/reactions/apply_rate_coefficients.md",
         "reference/core/reactions/link.md",
         "reference/core/reactions/resolve_rate_references.md",
         "reference/core/reactions/by_source_index.md",
@@ -421,6 +423,7 @@ nav = [
         "reference/codegen/language/derive.md",
         "reference/codegen/language/registered.md",
         "reference/codegen/language/comments.md",
+        "reference/codegen/language/code.md",
         "reference/codegen/language/format_cse_declaration.md",
       ] },
       { "codegen.IndexedReturn" = [
@@ -564,6 +567,16 @@ nav = [
           "reference/config/reactions/reactionsconfig/own.md",
           "reference/config/reactions/reactionsconfig/resolve.md",
         ] },
+      ] },
+      { "Rate coefficient" = [
+        "reference/config/rate coefficient/index.md",
+        { "RateCoefficientConfig" = [
+          "reference/config/rate coefficient/ratecoefficientconfig/index.md",
+        ] },
+        { "RateCoefficientParams" = [
+          "reference/config/rate coefficient/ratecoefficientparams/index.md",
+        ] },
+        "reference/config/rate coefficient/check_rate_coefficient.md",
       ] },
       { "Radiation" = [
         "reference/config/radiation/index.md",

@@ -25,6 +25,7 @@ side and how plugins combine with the `.jfunc` file). Every kind follows one pat
 | --- | --- | --- | --- | --- | --- |
 | Shielding | `jaff.physics.photo_reactions.shielding` | `ShieldingFunction` / `ShieldingParams` | `get_shielding(reaction)` | `ShieldingResult` (dimensionless factor) | `plugins/reactions/<r>/shielding/`, `plugins/physics/radiation/shielding/` |
 | Energy change | `jaff.physics.thermodynamics.energy_change` | `EnergyChangeFunction` / `EnergyChangeParams` | `energy_change(reaction)` | erg per reaction event | `plugins/reactions/<r>/thermodynamics/`, `plugins/physics/thermodynamics/` |
+| Rate coefficient | `jaff.core.reaction.rate_coefficient` | `RateCoefficientFunction` / `RateCoefficientParams` | `rate_coefficient(reaction)` | the reaction's rate coefficient | `plugins/reactions/<r>/rate_coefficient/`, `plugins/reactions/rate_coefficient/` |
 | Heating / cooling rate | `jaff.physics.thermodynamics.heating_cooling_rate` | `HeatingCoolingRateFunction` / `HeatingCoolingRateParams` | `heating_cooling_rate(net, params)` | erg cm⁻³ s⁻¹ | `plugins/physics/thermodynamics/` |
 | Emissivity | `jaff.physics.photo_reactions.emissivity` | `EmissivityFunction` / `EmissivityParams` | `emissivity(net, params)` | erg cm⁻³ s⁻¹ eV⁻¹ in `ph_E` | `plugins/physics/radiation/emissivity/` |
 | Absorption coefficient | `jaff.physics.photo_reactions.absorption_coefficient` | `AbsorptionCoefficientFunction` / `AbsorptionCoefficientParams` | `absorption_coefficient(net, params)` | cm⁻¹ in `ph_E` | `plugins/physics/radiation/absorption_coefficient/` |
@@ -33,7 +34,7 @@ side and how plugins combine with the `.jfunc` file). Every kind follows one pat
 `H2._PHOTON__H.H` → `H2__PHOTON__H_H`). Shielding has its own page,
 [Adding a Custom Shielding Function](adding-shielding-functions.md).
 
-**Per-reaction kinds** (shielding, energy change) set `reaction`: the serialized
+**Per-reaction kinds** (shielding, energy change, rate coefficient) set `reaction`: the serialized
 reaction the plugin is bound to, or `None` for one any reaction may select. A
 reaction's own plugin wins over a general one of the same name. The method receives
 the reaction and reads its settings with `self.params(reaction)`.
@@ -127,6 +128,71 @@ energy_change = { type = "formation_heating", fraction = 0.33 }
 ```
 
 A `deltaE<N>` for the reaction in the `.jfunc` file takes preference over the plugin.
+
+## Example: rate coefficient of a reaction
+
+For any reaction, in `plugins/reactions/rate_coefficient/`:
+
+```python
+from typing import cast
+
+from sympy import Expr, Float, exp
+
+from jaff.core.reaction.rate_coefficient import (
+    RateCoefficientFunction,
+    RateCoefficientParams,
+    register,
+)
+
+
+class ArrheniusParams(RateCoefficientParams):
+    """Settings of the modified Arrhenius rate.
+
+    Attributes
+    ----------
+    alpha : float
+        Rate coefficient at 300 K (cm^3 s^-1 for two reactants).
+    beta : float
+        Temperature exponent.
+    gamma : float
+        Activation temperature (K).
+    """
+
+    alpha: float
+    beta: float = 0.0
+    gamma: float = 0.0
+
+
+@register
+class Arrhenius(RateCoefficientFunction):
+    """``alpha (T/300)^beta exp(-gamma/T)`` (``type = "arrhenius"``)."""
+
+    name = "arrhenius"
+
+    @staticmethod
+    def config_model() -> type[ArrheniusParams]:
+        return ArrheniusParams
+
+    def rate_coefficient(self, reaction) -> Expr:
+        params = cast(ArrheniusParams, self.params(reaction))
+        tgas = reaction.net.symbols.tgas
+
+        return (
+            Float(params.alpha)
+            * (tgas / 300) ** params.beta
+            * exp(-params.gamma / tgas)
+        )
+```
+
+```toml
+[network.reactions.reaction."H+.e-__H"]
+rate_coefficient = { type = "arrhenius", alpha = 2.5e-12, beta = -0.75 }
+```
+
+The plugin replaces the reaction's whole rate (every temperature range of the network
+file). Its expression may use shorthand symbols (`n_H`, ...) and `rc_<N>` like a rate in
+the network file. A `chemRateCoeff<N>` for the reaction in the `.jfunc` file takes
+preference over the plugin.
 
 ## Example: a heating / cooling rate
 
@@ -279,6 +345,7 @@ registered under one `name` (the same type bound to several reactions) must shar
 Test a plugin through a `Network` that selects it. In JAFF's own tests, test-only
 plugins never go into the real registries (they would leak into later tests, e.g. the
 committed-schema comparison): `tests/helpers/energy_change_plugins.py`,
+`tests/helpers/rate_coefficient_plugins.py`,
 `tests/helpers/heating_cooling_rate_plugins.py` and `tests/helpers/radiation_plugins.py` install them
 into a fresh registry per test with `install(monkeypatch)`.
 
