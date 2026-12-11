@@ -25,6 +25,7 @@ uv run --extra dev pytest tests/core/network/test_network.py  # One test file
 uv run --extra dev pytest tests/core/network/test_network.py::TestConstruction  # One class
 uv run --extra dev pytest -k "network"   # Run tests matching pattern
 uv run --extra dev pytest --cov=jaff     # Run with coverage
+uv run --extra dev pytest -n auto        # Run in parallel (pytest-xdist), one worker per core
 ```
 
 ### Code Formatting & Linting

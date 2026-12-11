@@ -49,6 +49,7 @@ jaffx = "jaff.cli.jaffx:main"
 dev = [
   "pytest>=7.0",
   "pytest-cov",
+  "pytest-xdist",
   "ruff",
   "ty",
   "check-jsonschema",

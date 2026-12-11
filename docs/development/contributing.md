@@ -154,7 +154,7 @@ Two workflows run automatically:
 
 | Workflow                 | What it does                                                                                   |
 | ------------------------ | ---------------------------------------------------------------------------------------------- |
-| **Tests**                | Runs `pytest` (with coverage) across Linux, macOS, and Windows on Python 3.11, 3.12, and 3.13. |
+| **Tests**                | Runs `pytest` in parallel across Linux, macOS, and Windows on Python 3.11, 3.12, and 3.13; the Linux / 3.12 job also measures coverage and uploads it to Codecov. |
 | **Deploy Documentation** | Generates the API and configuration reference pages, fails if the committed API nav in `zensical.toml` is out of date, builds the docs with `zensical build --strict` (broken builds and links), and on pushes to `main` publishes the site to GitHub Pages. |
 
 The **Tests** run includes the [example notebooks](../getting-started/examples.md):

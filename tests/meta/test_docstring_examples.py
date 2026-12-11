@@ -1,5 +1,5 @@
-# ABOUTME: Runs every docstring Examples section in src/jaff (one test per docstring), in
-# ABOUTME: source order per module, in a scratch folder holding the documented input files
+# ABOUTME: Runs every docstring Examples section in src/jaff (one test per docstring) in a
+# ABOUTME: per-module scratch folder, after the module's earlier examples (files they write)
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import io
 import logging
 import pkgutil
 import re
+from pathlib import Path
 
 import matplotlib
 import pytest
@@ -102,23 +103,62 @@ def _examples() -> list[tuple[str, doctest.DocTest]]:
 _EXAMPLES = _examples()
 
 
-@pytest.fixture(scope="session")
-def _module_dirs(tmp_path_factory):
-    """One scratch folder per module, shared by that module's examples."""
-    dirs = {}
+class _Scratch:
+    """One scratch folder per module, and the examples already run in it.
 
-    def get(module: str):
-        if module not in dirs:
-            path = tmp_path_factory.mktemp(module.replace(".", "_"))
+    A module's later examples may read files its earlier ones wrote (``demo.db``).
+    The examples of one module may run in different processes (pytest-xdist) or alone
+    (``-k``), so each test first runs, in its process's folder, the module's earlier
+    examples that have not run there yet.
+    """
+
+    def __init__(self, tmp_path_factory: pytest.TempPathFactory) -> None:
+        self._factory = tmp_path_factory
+        self._dirs: dict[str, Path] = {}
+        self._done: set[str] = set()
+
+    def folder(self, module: str) -> Path:
+        """The scratch folder of *module*, made with the documented input files."""
+        if module not in self._dirs:
+            path = self._factory.mktemp(module.replace(".", "_"))
             for name, text in _INPUT_FILES.items():
                 (path / name).write_text(text, encoding="utf-8")
             for name in _REPO_LINKS:
                 (path / name).symlink_to(REPO_ROOT / name)
-            dirs[module] = path
+            self._dirs[module] = path
 
-        return dirs[module]
+        return self._dirs[module]
 
-    return get
+    def catch_up(self, module: str, test: doctest.DocTest) -> None:
+        """Run *module*'s examples before *test* not yet run here (their results ignored)."""
+        for name, earlier in _EXAMPLES:
+            if earlier is test:
+                break
+            if name == module and earlier.name not in self._done:
+                _run(earlier)
+                self._done.add(earlier.name)
+        self._done.add(test.name)
+
+
+@pytest.fixture(scope="session")
+def _scratch(tmp_path_factory):
+    return _Scratch(tmp_path_factory)
+
+
+def _run(test: doctest.DocTest, out: io.StringIO | None = None) -> doctest.TestResults:
+    """Run a fresh copy of *test* (a run clears its globals) and return the results."""
+    fresh = doctest.DocTest(
+        test.examples,
+        dict(test.globs),
+        test.name,
+        test.filename,
+        test.lineno,
+        test.docstring,
+    )
+    runner = doctest.DocTestRunner(checker=_ApproxChecker(), optionflags=_FLAGS)
+    write = out.write if out is not None else (lambda text: None)
+
+    return runner.run(fresh, out=write, clear_globs=True)
 
 
 def _params():
@@ -129,21 +169,21 @@ def _params():
 
 
 @pytest.mark.parametrize(("module", "test"), list(_params()))
-def test_docstring_example(module, test, _module_dirs, monkeypatch):
-    monkeypatch.chdir(_module_dirs(module))
+def test_docstring_example(module, test, _scratch, monkeypatch):
+    monkeypatch.chdir(_scratch.folder(module))
     monkeypatch.setattr(builtins, "print", _PRINT)
     # The banner and log lines are not part of the documented output.
     monkeypatch.setattr("jaff.core.network.network.print_motd", lambda *a, **k: None)
     logging.disable(logging.CRITICAL)
     out = io.StringIO()
     try:
-        runner = doctest.DocTestRunner(checker=_ApproxChecker(), optionflags=_FLAGS)
-        runner.run(test, out=out.write, clear_globs=True)
+        _scratch.catch_up(module, test)
+        results = _run(test, out)
     finally:
         logging.disable(logging.NOTSET)
         matplotlib.pyplot.close("all")
 
-    if runner.failures:
+    if results.failed:
         pytest.fail(out.getvalue(), pytrace=False)
 
 

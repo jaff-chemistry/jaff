@@ -132,6 +132,7 @@ When installing with the `dev` extra, the following additional packages are inst
 | ------------------ | --------------- | -------------------------------- |
 | `pytest`           | ≥7.0            | Testing framework                |
 | `pytest-cov`       | —               | Code coverage reporting          |
+| `pytest-xdist`     | —               | Parallel test runs (`-n auto`)   |
 | `ruff`             | —               | Fast Python linter and formatter |
 | `ty`               | —               | Type checker                     |
 | `check-jsonschema` | —               | JSON schema validation           |
