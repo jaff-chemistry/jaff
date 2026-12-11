@@ -151,6 +151,7 @@ nav = [
         "reference/core/reactions/add_rate.md",
         "reference/core/reactions/check_config.md",
         "reference/core/reactions/apply_rate_coefficients.md",
+        "reference/core/reactions/reference.md",
         "reference/core/reactions/link.md",
         "reference/core/reactions/resolve_rate_references.md",
         "reference/core/reactions/by_source_index.md",

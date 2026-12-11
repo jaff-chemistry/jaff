@@ -1,4 +1,4 @@
-# ABOUTME: No shorthand symbol (n_X, ntot, chi_pe, rc_N) survives in any expression
+# ABOUTME: No shorthand symbol (n_X, ntot, chi_pe, rc_N, rc[<s>]) survives in any expression
 # ABOUTME: a loaded network holds: reactions, radiation groups and thermodynamics
 
 import re
@@ -7,7 +7,7 @@ import pytest
 
 from jaff import Network
 
-SHORTHAND = re.compile(r"^(n_.*|ntot|chi_pe|rc_.*)$", re.IGNORECASE)
+SHORTHAND = re.compile(r"^(n_.*|ntot|chi_pe|rc_.*|rc\[.*\])$", re.IGNORECASE)
 
 FEATURES = """\
 H + E -> H-  []  2*rc_1*n_e

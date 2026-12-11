@@ -355,18 +355,17 @@ class Thermodynamics:
         -------
         DEDt
             The standardised auxiliary-function definition (zero if absent) plus the
-            rate of every ``heating_cooling_rate`` entry.
+            rate of every ``heating_cooling_rate`` entry, with every rate-coefficient
+            reference (``rc_<N>``, ``rc[<s>]``) resolved.
         """
         from .heating_cooling_rate import heating_cooling_rate_function
 
         dEdt = Float(0.0)
         if "heatingcoolingrate" in self.net.functions:
-            dEdt = self.net.reactions.resolve_rate_references(
-                self.net.functions.value("heatingcoolingrate")
-            )
+            dEdt = self.net.functions.value("heatingcoolingrate")
 
         for entry in self.config.heating_cooling_rate:
             plugin = heating_cooling_rate_function(entry.type)
             dEdt += plugin.heating_cooling_rate(self.net, entry.params)
 
-        return DEDt(dEdt, self.net)
+        return DEDt(self.net.reactions.resolve_rate_references(dEdt), self.net)

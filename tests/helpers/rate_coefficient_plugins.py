@@ -1,5 +1,5 @@
 # ABOUTME: Test-only rate-coefficient plugins, installed per test into a fresh registry (never
-# ABOUTME: the real one): scaled_test (factor * tgas), link_test (2 rc_2), bound_test (D.H__He)
+# ABOUTME: the real one): scaled_test, link_test (2 rc_2), reference_test (2 k(target)), ...
 
 from __future__ import annotations
 
@@ -59,6 +59,36 @@ class ShorthandTest(RateCoefficientFunction):
         return Float(1e-10) * Symbol("n_H")
 
 
+class ReferenceParams(RateCoefficientParams):
+    """Settings of reference_test.
+
+    Attributes
+    ----------
+    target : str
+        Serialized reaction whose rate coefficient is doubled.
+    type : str or None
+        Its reaction type, when several reactions share the serialization.
+    """
+
+    target: str
+    type: str | None = None
+
+
+class ReferenceTest(RateCoefficientFunction):
+    """Twice the target reaction's rate coefficient, referenced by name."""
+
+    name = "reference_test"
+
+    @staticmethod
+    def config_model() -> type[RateCoefficientParams]:
+        return ReferenceParams
+
+    def rate_coefficient(self, reaction) -> Expr:
+        params = self.params(reaction)
+        assert isinstance(params, ReferenceParams)
+        return 2 * reaction.net.reactions.reference(params.target, type=params.type)
+
+
 class BoundTest(RateCoefficientFunction):
     """1e-10 cm^3 s^-1, for D + H -> He only."""
 
@@ -77,7 +107,7 @@ def install(monkeypatch: pytest.MonkeyPatch) -> Registry:
     """
     registry: Registry = Registry("rate coefficient function", packages=[])
     registry._discovered = True  # no plugins/ folder: only the test plugins
-    for cls in (ScaledTest, LinkTest, ShorthandTest, BoundTest):
+    for cls in (ScaledTest, LinkTest, ShorthandTest, ReferenceTest, BoundTest):
         registry.register(cls)
     monkeypatch.setattr(rate_coefficient, "_REGISTRY", registry)
 

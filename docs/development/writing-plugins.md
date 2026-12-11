@@ -71,6 +71,19 @@ A plugin returns a [SymPy](https://www.sympy.org) expression in the network's sy
 | `net.symbols.av`, `chi`, `crate` | Visual extinction, UV field, cosmic-ray ionisation rate |
 | `net.symbols.ph_E` | Photon energy (eV): the variable of emissivity and absorption spectra |
 
+For another reaction's rate coefficient, use
+`net.reactions.reference("<serialized reaction>")`: a placeholder that JAFF replaces with
+that reaction's final rate coefficient once the network is built (the reaction need not
+be built when the plugin runs, and its rate may itself come from a plugin or the `.jfunc`
+file). Name the reaction, not its number: `rc_<N>` is the reaction's number in one network
+file. When several reactions share the serialization, pass its type:
+`reference("C.C__C2", type="3_body")`. A reference to a reaction the network does not have,
+or references that form a cycle, stop the network from loading with a `ParserError`.
+
+```python
+k_photo = net.reactions.reference("H2._PHOTON__H.H")  # H2 photodissociation
+```
+
 Any other free symbol becomes an input of the generated code. Emissivity and
 absorption spectra are functions of `ph_E`: JAFF integrates (emissivity) or averages
 (absorption) them over each radiation band, so the expression must have a closed-form
@@ -191,7 +204,8 @@ rate_coefficient = { type = "arrhenius", alpha = 2.5e-12, beta = -0.75 }
 
 The plugin replaces the reaction's whole rate (every temperature range of the network
 file). Its expression may use shorthand symbols (`n_H`, ...) and `rc_<N>` like a rate in
-the network file. A `chemRateCoeff<N>` for the reaction in the `.jfunc` file takes
+the network file, but `net.symbols` and `net.reactions.reference(...)` work in every
+network. A `chemRateCoeff<N>` for the reaction in the `.jfunc` file takes
 preference over the plugin.
 
 ## Example: a heating / cooling rate

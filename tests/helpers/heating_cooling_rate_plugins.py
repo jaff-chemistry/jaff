@@ -1,5 +1,5 @@
 # ABOUTME: Test-only global heating/cooling-rate plugins, installed per test into a fresh
-# ABOUTME: registry (never the real one): constant_rate_test (a required value), cooling_test
+# ABOUTME: registry (never the real one): constant_rate_test, cooling_test, reference_test
 
 from __future__ import annotations
 
@@ -49,6 +49,32 @@ class CoolingTest(HeatingCoolingRateFunction):
         return -Float(1e-30) * net.symbols.tgas
 
 
+class ReferenceParams(HeatingCoolingRateParams):
+    """Settings of reference_test.
+
+    Attributes
+    ----------
+    target : str
+        Serialized reaction whose rate coefficient scales the rate.
+    """
+
+    target: str
+
+
+class ReferenceTest(HeatingCoolingRateFunction):
+    """``1e-20 * k(target)``: a reference to another reaction's rate coefficient."""
+
+    name = "reference_test"
+
+    @staticmethod
+    def config_model() -> type[HeatingCoolingRateParams]:
+        return ReferenceParams
+
+    def heating_cooling_rate(self, net, params) -> Expr:
+        assert isinstance(params, ReferenceParams)
+        return Float(1e-20) * net.reactions.reference(params.target)
+
+
 def install(monkeypatch: pytest.MonkeyPatch) -> Registry:
     """Swap in a registry holding only the test plugins (restored after the test).
 
@@ -57,7 +83,7 @@ def install(monkeypatch: pytest.MonkeyPatch) -> Registry:
     """
     registry: Registry = Registry("heating/cooling rate function", packages=[])
     registry._discovered = True  # no plugins/ folder: only the test plugins
-    for cls in (ConstantRateTest, CoolingTest):
+    for cls in (ConstantRateTest, CoolingTest, ReferenceTest):
         registry.register(cls)
     monkeypatch.setattr(heating_cooling_rate, "_REGISTRY", registry)
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Sequence, SupportsIndex, cast, overload
 
-from sympy import Basic, Expr
+from sympy import Basic, Expr, Symbol
 
 from ...config.base import dotted
 from ...errors import ParserError
@@ -361,22 +361,64 @@ class Reactions(Catalogue[Reaction]):
         for reaction in self:
             reaction.apply_rate_coefficient_plugin()
 
-    def link(self) -> None:
-        """Resolve every ``rc_<N>`` reference to reaction *N*'s final rate coefficient.
+    def reference(self, serialized: str, type: str | None = None) -> Symbol:
+        """A placeholder for a reaction's final rate coefficient, named by reaction.
 
-        Run once every reaction is built.  ``<N>`` is the reaction's file-side
-        number (:meth:`by_source_index`).  Rate coefficients are resolved in
-        dependency order, so ``rc_<N>`` may point at a reaction whose own rate
-        uses another ``rc_``; every other expression a reaction holds (``dE``,
-        radiation group yields, ...; see :meth:`Reaction.expressions`) then
-        gets the final rates.
+        For plugins: unlike ``rc_<N>``, which names a reaction by its file-side
+        number (different in every network), a reference names the reaction by
+        its serialized form.  Nothing is looked up here, so the reaction need not
+        be built yet; :meth:`link` (or :meth:`resolve_rate_references`, for
+        expressions outside the reactions) replaces the placeholder with the
+        reaction's final rate coefficient.
+
+        Parameters
+        ----------
+        serialized : str
+            The reaction's serialized form, e.g. ``"H2._PHOTON__H.H"``.
+        type : str or None, optional
+            The reaction's ``type``, needed when several reactions share
+            *serialized*.
+
+        Returns
+        -------
+        Symbol
+            The placeholder ``rc[<serialized>]`` (``rc[<serialized>|<type>]``
+            with a *type*).
+
+        Examples
+        --------
+        >>> from jaff import Network
+        >>> net = Network("GOW")
+        >>> k = net.reactions.reference("H2._PHOTON__H.H")
+        >>> k
+        rc[H2._PHOTON__H.H]
+        >>> net.reactions.resolve_rate_references(k) == net.reactions[
+        ...     "H2._PHOTON__H.H"
+        ... ].rate.coefficient
+        True
+        """
+        key = serialized if type is None else f"{serialized}|{type}"
+
+        return Symbol(f"rc[{key}]")
+
+    def link(self) -> None:
+        """Resolve every rate-coefficient reference to the final rate coefficient.
+
+        Run once every reaction is built.  A reference is ``rc_<N>``, reaction
+        *N* by its file-side number (:meth:`by_source_index`), or ``rc[<s>]`` /
+        ``rc[<s>|<type>]``, the reaction serialized as *s* (:meth:`reference`).
+        Rate coefficients are resolved in dependency order, so a reference may
+        point at a reaction whose own rate holds another; every other expression
+        a reaction holds (``dE``, radiation group yields, ...; see
+        :meth:`Reaction.expressions`) then gets the final rates.
 
         Raises
         ------
         ParserError
-            If an ``rc_`` is not followed by a number, names a reaction that is
-            not in the network, or the rate coefficients reference each other in
-            a cycle (the message shows it, e.g. ``rc_0 → rc_1 → rc_0``).
+            If an ``rc_`` is not followed by a number, a reference names a
+            reaction that is not in the network (or, without a type, several),
+            or the rate coefficients reference each other in a cycle (the
+            message shows it as written, e.g. ``rc_0 → rc[H.H__H2] → rc_0``).
         """
         references = {id(r): self._references(r.expressions()) for r in self}
         done: set[int] = set()
@@ -388,30 +430,41 @@ class Reactions(Catalogue[Reaction]):
             if refs:
                 reaction.substitute({s: t.rate.coefficient for s, t in refs.items()})
 
-    def _link(self, reaction: Reaction, path: list[Reaction], done: set[int]) -> None:
-        """Resolve the ``rc_`` references of *reaction*'s rate, depth first."""
+    def _link(
+        self,
+        reaction: Reaction,
+        path: list[tuple[Reaction, str]],
+        done: set[int],
+        via: str = "",
+    ) -> None:
+        """Resolve the references of *reaction*'s rate, depth first.
+
+        *path* holds the reactions being resolved, each with the reference that
+        reached it; *via* is the one that reached *reaction*.
+        """
         if id(reaction) in done:
             return
 
-        if any(r is reaction for r in path):
-            start = next(i for i, r in enumerate(path) if r is reaction)
-            cycle = " → ".join(f"rc_{r.index}" for r in [*path[start:], reaction])
+        start = next((i for i, (r, _) in enumerate(path) if r is reaction), None)
+        if start is not None:
+            steps = [via, *(name for _, name in path[start + 1 :]), via]
             raise ParserError(
-                f"Rate coefficients reference each other in a cycle: {cycle}"
+                f"Rate coefficients reference each other in a cycle: {' → '.join(steps)}"
             )
 
         refs = self._references([reaction.rate.coefficient])
-        for target in refs.values():
-            self._link(target, [*path, reaction], done)
+        for symbol, target in refs.items():
+            self._link(target, [*path, (reaction, via)], done, str(symbol))
         if refs:
             reaction.substitute({s: t.rate.coefficient for s, t in refs.items()})
 
         done.add(id(reaction))
 
     def resolve_rate_references(self, expr: Expr) -> Expr:
-        """Replace each ``rc_<N>`` in *expr* with reaction *N*'s rate coefficient.
+        """Replace each rate-coefficient reference in *expr* with its target's rate.
 
-        For expressions outside the reactions (e.g. a ``.jfunc``
+        Both forms (``rc_<N>`` and :meth:`reference`'s ``rc[<s>]``), for
+        expressions outside the reactions (e.g. a ``.jfunc``
         ``heatingCoolingRate``), once :meth:`link` has run.
 
         Parameters
@@ -422,29 +475,55 @@ class Reactions(Catalogue[Reaction]):
         Returns
         -------
         Expr
-            *expr* with every ``rc_<N>`` replaced.
+            *expr* with every reference replaced.
 
         Raises
         ------
         ParserError
-            If an ``rc_`` is not followed by a number or names a reaction that
-            is not in the network.
+            If an ``rc_`` is not followed by a number, or a reference names a
+            reaction that is not in the network (or, without a type, several).
         """
         refs = self._references([expr])
 
         return cast(Expr, expr.xreplace({s: t.rate.coefficient for s, t in refs.items()}))
 
     def _references(self, exprs: Sequence[Basic]) -> dict[Basic, Reaction]:
-        """The ``rc_<N>`` symbols in *exprs*, each with its target reaction."""
+        """The references (``rc_<N>``, ``rc[<s>]``) in *exprs*, with their targets."""
         refs: dict[Basic, Reaction] = {}
         for expr in exprs:
             symbols = getattr(expr, "free_symbols", set())
             for symbol in sorted(symbols, key=str):
                 name = str(symbol)
-                if name.lower().startswith("rc_"):
+                if name.startswith("rc[") and name.endswith("]"):
+                    refs[symbol] = self._named_target(name)
+                elif name.lower().startswith("rc_"):
                     refs[symbol] = self._reference_target(name)
 
         return refs
+
+    def _named_target(self, name: str) -> Reaction:
+        """The reaction an ``rc[<s>]`` / ``rc[<s>|<type>]`` placeholder points at."""
+        serialized, _, rtype = name[3:-1].partition("|")
+        group = self._by_serialized.get(serialized, [])
+        if not group:
+            raise ParserError(
+                f"'{name}' references reaction {serialized}, which is not in the network"
+            )
+
+        types = sorted(r.type for r in group)
+        matches = [r for r in group if not rtype or r.type == rtype]
+        if not matches:
+            raise ParserError(
+                f"'{name}' references reaction {serialized} of type '{rtype}', but "
+                f"its types are {', '.join(types)}"
+            )
+        if len(matches) > 1:
+            raise ParserError(
+                f"'{name}' matches {len(matches)} reactions of types "
+                f"{', '.join(types)}; pass type= to reference() to pick one"
+            )
+
+        return matches[0]
 
     def _reference_target(self, name: str) -> Reaction:
         """The reaction an ``rc_<N>`` symbol called *name* points at."""
