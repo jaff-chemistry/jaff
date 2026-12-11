@@ -21,7 +21,7 @@ from tests.helpers.jaffgen_run import run_folder
 H2_PHOTO = "H2 -> H + H  []  PHOTO, 11.2\n"
 H2_KEY = "H2._PHOTON__H.H"
 
-# The H2 plugins (plugins/reactions/H2__PHOTON__H_H/shielding), found as jaff does.
+# The H2 plugins (plugins/reactions/H2._PHOTON__H.H/shielding), found as jaff does.
 DB1996 = type(shielding_function("db1996", H2_KEY))
 HG2015 = type(shielding_function("hg2015", H2_KEY))
 

@@ -83,9 +83,16 @@
       "description": "A volume emission spectrum in ph_E (erg cm⁻³ s⁻¹ eV⁻¹); `type` selects the model and its keys."
     },
     "EnergyChangeConfig": {
-      "additionalProperties": true,
+      "additionalProperties": false,
       "properties": {
         "type": {
+          "const": "hollenbach_mckee_1979"
+        },
+        "critical_density": {
+          "const": "visser2018",
+          "default": "visser2018",
+          "description": "Model of the critical density of excited H2, which splits the formation energy between heating (collisional de-excitation) and radiation: `\"visser2018\"` (Visser et al. 2018; uses the network's H2 photodissociation rate coefficient).",
+          "title": "Critical Density",
           "type": "string"
         }
       },

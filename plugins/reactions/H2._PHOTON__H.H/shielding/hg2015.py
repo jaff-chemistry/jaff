@@ -18,7 +18,7 @@ from jaff.physics.photo_reactions.shielding import (
     register,
 )
 
-from ._utils import shielding
+from ._utils import shielding  # ty: ignore[unresolved-import]
 
 if TYPE_CHECKING:
     from jaff.core.reaction import Reaction

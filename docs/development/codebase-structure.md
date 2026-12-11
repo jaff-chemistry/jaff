@@ -58,7 +58,7 @@ src/jaff/
 │   │       ├── _base.py        # ShieldingFunction ABC (name, reaction, config_model, params)
 │   │       ├── config.py       # ShieldingConfig, ShieldingParams (plugin settings base)
 │   │       ├── global_/        # Global models, reaction=None (e.g. leiden.py)
-│   │       └── H2__PHOTON__H_H/ # Local H2 self-shielding (db1996, hg2015) + shared _utils
+│   │       └── (local models: plugins/reactions/<serialized>/shielding/)
 │   ├── dust/                   # Dust physics ([network.dust])
 │   │   ├── dust.py             # Dust — container of a network's dust physics
 │   │   ├── tabular.py          # Tabular — Milky Way grain cross sections from dust.hdf5

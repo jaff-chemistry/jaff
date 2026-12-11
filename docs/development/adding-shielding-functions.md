@@ -12,8 +12,7 @@ model is a [`ShieldingFunction`](#the-shieldingfunction-contract) subclass that
 registers itself with the `@register` decorator, declares its settings as a
 config model, and returns a `ShieldingResult`: a [SymPy](https://www.sympy.org)
 expression that is multiplied into the photo-rate, plus any data tables it needs. Adding a new model means writing one such class
-in the repo-root [`plugins/`](#where-models-live) folder and importing it from its
-folder's `__init__.py`.
+in the repo-root [`plugins/`](#where-models-live) folder; it registers itself.
 
 ## Where Models Live
 
@@ -28,7 +27,7 @@ There are two flavours, distinguished by the class's `reaction` attribute:
 
 | Flavour    | Scope                        | `reaction` attr         | Location                                                    |
 | ---------- | ---------------------------- | ----------------------- | ----------------------------------------------------------- |
-| **Local**  | A single reaction            | the serialized reaction | `plugins/reactions/<sanitized_reaction>/shielding/<type>.py` |
+| **Local**  | A single reaction            | the serialized reaction | `plugins/reactions/<serialized>/shielding/<type>.py` |
 | **Global** | Any reaction that selects it | `None`                  | `plugins/physics/radiation/shielding/<type>.py`             |
 
 In both cases the class's `name` attribute is the keyword a reaction selects
@@ -76,12 +75,11 @@ flowchart TD
 ```
 
 The registry is filled on the first lookup: it imports the core models, then the
-whole `plugins/` folder (`jaff.common.plugins.load_plugins`), every subpackage
-(folder) at any depth whose name does not start with `_`. Only a folder's
-`__init__.py` is imported, so a model registers — its `@register` decorator runs —
-only if that `__init__.py` imports its module (`from .hg2015 import HG2015`). There
-is no central list to edit, but a module file that nothing imports is never
-registered, and every folder on the way needs an `__init__.py`.
+whole `plugins/` folder (`jaff.common.plugins.load_plugins`), every package
+(folder with an `__init__.py`) and every module at any depth whose name does not
+start with `_`, so each model's `@register` decorator runs. There is no central list
+to edit and nothing to import by hand; every folder on the way needs an
+`__init__.py`.
 
 ## The `ShieldingFunction` Contract
 
@@ -175,19 +173,19 @@ with `.` and separates the two sides with `__`, and photo-reactions carry the
 `_PHOTON` agent. For example, `H2 + _PHOTON -> H + H` serialises to
 `H2._PHOTON__H.H`.
 
-Because a serialized key contains characters that are illegal in a Python
-package name (`.`, `+`, `-`), local models live in a folder whose name is the
-**sanitised** serialized key — `.` → `_`, `+` → `j`, `-` → `k`. So
-`H2._PHOTON__H.H` lives under `H2__PHOTON__H_H/`. The folder name is only a
-filesystem container; the binding comes from the `reaction` class attribute,
-which holds the real (unsanitised) serialized string.
+Local models live in a folder named by that exact serialized form:
+`plugins/reactions/H2._PHOTON__H.H/`. A serialized key holds characters a Python
+module name cannot (`.`, `+`, `-`), so jaff imports the folder under an escaped name
+(`jaff.common.plugins.module_name`); you never type it. The binding comes from the
+`reaction` class attribute, which must equal the folder name: a model bound to another
+reaction stops loading with a `RegistrationError`.
 
 ```text
 plugins/reactions/
-└── H2__PHOTON__H_H/             # sanitized folder for H2._PHOTON__H.H
+└── H2._PHOTON__H.H/             # the reaction's serialized form
     ├── __init__.py
     └── shielding/               # one folder per kind of model
-        ├── __init__.py          # from .db1996 import DB1996; from .hg2015 import HG2015
+        ├── __init__.py          # a docstring; the models register themselves
         ├── hg2015.py            # name = "hg2015"
         ├── db1996.py            # name = "db1996"
         └── _utils/              # shared helpers (leading "_" → not imported as a model)
@@ -197,7 +195,7 @@ plugins/reactions/
 
 Import jaff's shielding API absolutely (`from jaff.physics.photo_reactions.shielding
 import ...`); relative imports work only within the plugin's own folders.
-Following `plugins/reactions/H2__PHOTON__H_H/shielding/hg2015.py`:
+Following `plugins/reactions/H2._PHOTON__H.H/shielding/hg2015.py`:
 
 ```python
 """
@@ -259,8 +257,8 @@ class HG2015(ShieldingFunction):
 !!! tip "Share maths between models"
     When several models in a folder differ only by a parameter (here `db1996.py`
     and `hg2015.py` differ only in `alpha`), put the expression builder in an
-    helper package such as `_utils/`. A model folder's `__init__.py` imports only
-    the model modules, so shared code there is never registered as a model.
+    helper package such as `_utils/`: its leading `_` keeps it from being imported
+    as a model, so shared code there is never registered.
     Keep the params classes separate.
 
 ## Writing a Global Shielding Function
@@ -273,7 +271,7 @@ the reaction passed to `get_shielding`.
 
 ```text
 plugins/physics/radiation/shielding/
-├── __init__.py             # from .my_model import MyModel
+├── __init__.py             # a docstring
 └── my_model.py             # name = "my_model", reaction = None
 ```
 
@@ -294,11 +292,11 @@ the per-reaction table with it.
 - [x] Class subclasses `ShieldingFunction` and is decorated with `@register`
 - [x] `name` (lower-case) equals the `shielding` table's `type` keyword
 - [x] `reaction` set to the serialized reaction (local) or left `None` (global)
-- [x] Local model placed under the **sanitised** folder
-      (`plugins/reactions/<sanitized_reaction>/shielding/<type>.py`); global under
-      `plugins/physics/radiation/shielding/`
-- [x] The folder's `__init__.py` imports the new class (a new folder needs one), and
-      the folder name does not start with `_`
+- [x] Local model placed under the reaction's folder, named by its exact
+      serialization (`plugins/reactions/<serialized>/shielding/<type>.py`); global
+      under `plugins/physics/radiation/shielding/`
+- [x] Every folder has an `__init__.py`, and neither the module nor a folder on the
+      way starts with `_`
 - [x] Its own `ShieldingParams` subclass with numpydoc `Attributes`, returned by
       `config_model()`
 - [x] `get_shielding(self, reaction) -> ShieldingResult` reads its settings

@@ -8,7 +8,7 @@
 - ``physics/radiation/``: global radiation models (``shielding/``, ...).
 - ``physics/thermodynamics/``: global heating / cooling mechanisms (their terms add up).
 
-Every public subpackage is imported once, on the first plugin lookup, and its
-``__init__.py`` imports the modules that register the plugins.  A ``.jfunc`` function
+Every public package and module (name not starting with ``_``) is imported once, on
+the first plugin lookup, so each plugin's ``register`` decorator runs.  A ``.jfunc`` function
 takes preference over a plugin of the same kind for a reaction.
 """

@@ -16,8 +16,8 @@ side and how plugins combine with the `.jfunc` file). Every kind follows one pat
 2. the plugin class, a subclass of the kind's `...Function` base, with a `name`, a
    `config_model()` returning the settings model and one method returning a SymPy
    expression;
-3. the `register` decorator of the kind;
-4. an import of the class in its folder's `__init__.py`.
+3. the `register` decorator of the kind, in a module of the kind's folder (it registers
+   itself: nothing imports it by hand).
 
 ## Kinds
 
@@ -30,8 +30,8 @@ side and how plugins combine with the `.jfunc` file). Every kind follows one pat
 | Emissivity | `jaff.physics.photo_reactions.emissivity` | `EmissivityFunction` / `EmissivityParams` | `emissivity(net, params)` | erg cm⁻³ s⁻¹ eV⁻¹ in `ph_E` | `plugins/physics/radiation/emissivity/` |
 | Absorption coefficient | `jaff.physics.photo_reactions.absorption_coefficient` | `AbsorptionCoefficientFunction` / `AbsorptionCoefficientParams` | `absorption_coefficient(net, params)` | cm⁻¹ in `ph_E` | `plugins/physics/radiation/absorption_coefficient/` |
 
-`<r>` is the sanitised serialized reaction (`.` → `_`, `+` → `j`, `-` → `k`; e.g.
-`H2._PHOTON__H.H` → `H2__PHOTON__H_H`). Shielding has its own page,
+`<r>` is the reaction's exact serialization, e.g. `plugins/reactions/H2._PHOTON__H.H/`.
+Shielding has its own page,
 [Adding a Custom Shielding Function](adding-shielding-functions.md).
 
 **Per-reaction kinds** (shielding, energy change, rate coefficient) set `reaction`: the serialized
@@ -47,16 +47,22 @@ times with different settings, so the method receives the entry's settings as
 ## How plugins are found
 
 Each kind has a registry, filled on its first lookup: it imports the whole `plugins/`
-folder as the package `jaff.plugins` (`jaff.common.plugins.load_plugins`), every folder
-at any depth whose name does not start with `_`. Only a folder's `__init__.py` is
-imported, so:
+folder as the package `jaff.plugins` (`jaff.common.plugins.load_plugins`), every
+package (folder with an `__init__.py`) and every module at any depth whose name does
+not start with `_`, so each plugin's `@register` runs. So:
 
-- every folder on the way needs an `__init__.py`;
-- the `__init__.py` must import the plugin's module (`from .line_cooling import
-  LineCooling`), or its `@register` never runs;
-- helpers go in a folder starting with `_` (e.g. `_utils/`), which is not imported
-  as a plugin; import jaff absolutely (`from jaff... import ...`) and your own helpers
-  relatively.
+- every folder on the way needs an `__init__.py` (it may hold only a docstring);
+- a plugin module registers itself: nothing imports it by hand;
+- helpers go in a module or folder starting with `_` (e.g. `_fits.py`, `_utils/`), which
+  is not imported as a plugin; import jaff absolutely (`from jaff... import ...`) and
+  your own helpers relatively (`plugins/reactions/_utils/` is shared by all reactions);
+- a reaction's folder is named by its exact serialization (`H.H._GRAIN__H2`; jaff
+  imports it under an escaped module name, `jaff.common.plugins.module_name`), and
+  every plugin in it must be bound to that reaction (`reaction = "H.H._GRAIN__H2"`), or
+  loading stops with a `RegistrationError`.
+- a static checker cannot map a dotted folder to a module, so mark each relative import
+  inside a reaction folder `# ty: ignore[unresolved-import]` (jaff resolves it when it
+  loads the plugins; ty and editors see what it imports as untyped).
 
 ## Expressions
 
@@ -91,7 +97,7 @@ integral over the band edges.
 
 ## Example: energy change of a reaction
 
-Bound to `H + H -> H2`, in `plugins/reactions/H_H__H2/thermodynamics/`:
+Bound to `H + H -> H2`, in `plugins/reactions/H.H__H2/thermodynamics/`:
 
 ```python
 from typing import cast
@@ -370,8 +376,9 @@ into a fresh registry per test with `install(monkeypatch)`.
 - [x] Plugin class subclasses the kind's base, sets `name` (and `reaction` for a
       per-reaction kind) and is decorated with the kind's `register`
 - [x] Its method returns an expression in the network's symbols, in the kind's units
-- [x] Placed in the kind's folder; every folder has an `__init__.py`, the last one
-      imports the class; no folder on the way starts with `_`
+- [x] Placed in the kind's folder (a reaction's folder named by its exact
+      serialization); every folder has an `__init__.py`; no folder or module on the
+      way starts with `_`
 - [x] Schemas regenerated (`uv run --extra dev python -m jaff.config.json_schema`) so
       editors complete the new type
 - [x] `uv run --extra dev ty check plugins` is clean

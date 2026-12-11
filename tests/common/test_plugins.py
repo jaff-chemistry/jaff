@@ -1,5 +1,5 @@
 # ABOUTME: Tests for common.plugins.load_plugins: the repo-root plugins folder imported as
-# ABOUTME: jaff.plugins, every public subpackage at any depth, once; missing folder is fine
+# ABOUTME: jaff.plugins (public packages and modules, reaction folders by exact name), once
 
 import sys
 from pathlib import Path
@@ -7,8 +7,9 @@ from pathlib import Path
 import pytest
 
 import jaff.common.plugins as plugins_module
-from jaff.common.plugins import load_plugins
+from jaff.common.plugins import load_plugins, module_name
 from jaff.common.registry import Registry
+from jaff.errors import RegistrationError
 
 
 def _package(path: Path, body: str = "") -> None:
@@ -49,11 +50,56 @@ def tree(tmp_path, monkeypatch, fresh):
 
 
 def test_nested_packages_are_imported_as_jaff_plugins(tree):
-    _package(tree / "reactions" / "H2__PHOTON__H_H" / "shielding", "LOADED = True\n")
+    _package(tree / "physics" / "radiation" / "shielding", "LOADED = True\n")
     load_plugins()
 
-    module = sys.modules["jaff.plugins.reactions.H2__PHOTON__H_H.shielding"]
+    module = sys.modules["jaff.plugins.physics.radiation.shielding"]
     assert module.LOADED
+
+
+def test_a_reaction_folder_is_named_by_its_serialization(tree):
+    _package(tree / "reactions" / "H2._PHOTON__H.H" / "shielding", "LOADED = True\n")
+    load_plugins()
+
+    name = f"jaff.plugins.reactions.{module_name('H2._PHOTON__H.H')}.shielding"
+    assert sys.modules[name].LOADED
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [("A__B._X", "A._B__X"), ("H+.e-__H", "H_2b.e-__H"), ("A.B__C", "A_B__C")],
+)
+def test_module_names_never_collide(first, second):
+    assert module_name(first) != module_name(second)
+    assert module_name(first).isidentifier()
+
+
+def test_reaction_folders_with_colliding_mangled_names_both_load(tree):
+    for folder in ("A__B._X", "A._B__X"):
+        _package(tree / "reactions" / folder, f"FOLDER = {folder!r}\n")
+    load_plugins()
+
+    for folder in ("A__B._X", "A._B__X"):
+        module = sys.modules[f"jaff.plugins.reactions.{module_name(folder)}"]
+        assert module.FOLDER == folder
+
+
+def test_every_public_module_is_imported(tree):
+    _package(tree / "physics" / "model")
+    (tree / "physics" / "model" / "simple.py").write_text("LOADED = True\n", "utf-8")
+    load_plugins()
+
+    assert sys.modules["jaff.plugins.physics.model.simple"].LOADED
+
+
+def test_private_modules_are_not_imported(tree):
+    _package(tree / "physics" / "model")
+    helper = tree / "physics" / "model" / "_helper.py"
+    helper.write_text("raise RuntimeError('imported')\n", encoding="utf-8")
+
+    load_plugins()
+
+    assert "jaff.plugins.physics.model._helper" not in sys.modules
 
 
 def test_private_folders_are_not_imported(tree):
@@ -107,6 +153,36 @@ def test_a_plugin_registers_into_a_registry_on_first_lookup(tree, monkeypatch):
     )
 
     assert models.find("simple", None) is not None
+
+
+def _bound_plugin(tree, monkeypatch, folder, reaction):
+    """A plugin bound to *reaction*, written in the reaction folder *folder*."""
+    models = Registry("model", packages=[])
+    monkeypatch.setattr(plugins_module, "MODELS", models, raising=False)
+    _package(tree / "reactions" / folder / "kind")
+    (tree / "reactions" / folder / "kind" / "bound.py").write_text(
+        "from jaff.common import plugins\n"
+        "@plugins.MODELS.register\n"
+        "class Bound:\n"
+        f"    name, reaction = 'bound', {reaction!r}\n",
+        encoding="utf-8",
+    )
+
+    return models
+
+
+def test_a_plugin_in_its_reactions_folder_registers(tree, monkeypatch):
+    models = _bound_plugin(tree, monkeypatch, "H.H._GRAIN__H2", "H.H._GRAIN__H2")
+
+    assert models.find("bound", "H.H._GRAIN__H2") is not None
+
+
+@pytest.mark.parametrize("reaction", ["H.H__H2", None])
+def test_a_plugin_in_another_reactions_folder_is_rejected(tree, monkeypatch, reaction):
+    models = _bound_plugin(tree, monkeypatch, "H.H._GRAIN__H2", reaction)
+
+    with pytest.raises(RegistrationError, match=r"H\.H\._GRAIN__H2"):
+        models.find("bound", reaction)
 
 
 def test_the_repo_plugins_folder_is_used():

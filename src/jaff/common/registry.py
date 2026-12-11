@@ -69,8 +69,18 @@ class Registry(Generic[T]):
         Raises
         ------
         RegistrationError
-            If a plugin with the same ``(name, reaction)`` is already registered.
+            If a plugin with the same ``(name, reaction)`` is already registered, or
+            *cls* sits in a reaction folder (``plugins/reactions/<serialized>``) but is
+            not bound to that reaction.
         """
+        folder = plugins.reaction_folder(cls)
+        if folder is not None and cls.reaction != folder:
+            raise RegistrationError(
+                f"The {self.kind} {cls.name!r} is bound to {cls.reaction!r} but sits in "
+                f"plugins/{plugins.REACTIONS}/{folder}: bind it to {folder!r} or move it "
+                f"to that reaction's folder"
+            )
+
         key = (cls.name.lower(), cls.reaction)
         if key in self._plugins:
             raise RegistrationError(

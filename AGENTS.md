@@ -387,8 +387,10 @@ docs/           # Documentation
   plugins of one kind keyed by `(name, reaction)` (`register` decorator; `find` prefers the
   reaction's own plugin, else a global one; shielding's registry is one); on first lookup it
   imports its packages, then `load_plugins()` imports the repo-root `plugins/` folder as
-  `jaff.plugins` (every public subpackage, any depth, once; each `__init__.py` imports its
-  modules). Repo-root folders (`plugins/`, `templates/`, `networks/`) are used from a git
+  `jaff.plugins` (every public package and module, any depth, once, so `@register` alone
+  registers; a `plugins/reactions/<exact serialization>/` folder is imported under
+  `module_name(folder)`, an escape that never collides, and its plugins must be bound to
+  that reaction). Repo-root folders (`plugins/`, `templates/`, `networks/`) are used from a git
   clone; packaging them is deferred. `config/plugin_table.py`: `PluginTable`, a flat
   `{type = "<plugin>", <settings>...}` config table selecting a registered plugin (settings
   validated by its `config_model()`, a `PluginParams`; one editor-schema branch per plugin);
