@@ -43,7 +43,7 @@ contains
     ! $$JAFF REPEAT idx, rate IN rates
     k(1) = 5.85d-11*sqrt(tgas)*exp(-157809.10000000001d0/tgas)
     k(2) = 2.6d-13*(tgas/10000.0d0)**(-0.8d0)
-    k(3) = nden(3)
+    k(3) = nden(4)
     ! $$JAFF END
   end subroutine rates
 
@@ -55,9 +55,9 @@ contains
     cse3 = log(tgas)
     cse4 = exp(0.19999999999999996d0*cse3)
     cse5 = sqrt(tgas)
-    cse1 = 4.1207223003989d-10*cse0*cse4*nden(1)*nden(2) - 5.85d-11*cse5*exp( -157809.10000000001d0*cse0)*nden(0)*&
-          &nden(1)
-    cse2 = nden(1)*(nden(3)*nden(3))
+    cse1 = 4.1207223003989d-10*cse0*cse4*nden(2)*nden(3) - 5.85d-11*cse5*exp( -157809.10000000001d0*cse0)*nden(1)*&
+          &nden(2)
+    cse2 = nden(2)*(nden(4)*nden(4))
     ! $$JAFF END
     ! $$JAFF REPEAT idx, rhs IN rhses { THERMAL { MODE -> dedt }  CSE { GROUP -> rhs } }
     f(1) = cse1
@@ -73,21 +73,21 @@ contains
     real(8), intent(out) :: J(:, :)
     real(8), intent(in) :: nden(nspec), tgas
     ! $$JAFF REPEAT idx, jac IN jacobian
-    J(1, 1) = -5.85d-11*sqrt(tgas)*exp(-157809.10000000001d0/tgas)*nden(1)
-    J(1, 2) = 4.1207223003989d-10*tgas**(-0.8d0)*nden(2) - 5.85d-11*sqrt(tgas)*exp( -157809.10000000001d0/tgas)*nden(0)
-    J(1, 3) = 4.1207223003989d-10*tgas**(-0.8d0)*nden(1)
-    J(2, 1) = 5.85d-11*sqrt(tgas)*exp(-157809.10000000001d0/tgas)*nden(1)
-    J(2, 2) = -4.1207223003989d-10*tgas**(-0.8d0)*nden(2) + 5.85d-11*sqrt(tgas)*exp( -157809.10000000001d0/tgas)*&
-          &nden(0) - (nden(3)*nden(3))
-    J(2, 3) = -4.1207223003989d-10*tgas**(-0.8d0)*nden(1)
-    J(2, 4) = -2*nden(1)*nden(3)
-    J(3, 1) = 5.85d-11*sqrt(tgas)*exp(-157809.10000000001d0/tgas)*nden(1)
-    J(3, 2) = -4.1207223003989d-10*tgas**(-0.8d0)*nden(2) + 5.85d-11*sqrt(tgas)*exp( -157809.10000000001d0/tgas)*nden(0)
-    J(3, 3) = -4.1207223003989d-10*tgas**(-0.8d0)*nden(1)
-    J(4, 2) = -(nden(3)*nden(3))
-    J(4, 4) = -2*nden(1)*nden(3)
-    J(5, 2) = nden(3)*nden(3)
-    J(5, 4) = 2*nden(1)*nden(3)
+    J(1, 1) = -5.85d-11*sqrt(tgas)*exp(-157809.10000000001d0/tgas)*nden(2)
+    J(1, 2) = 4.1207223003989d-10*tgas**(-0.8d0)*nden(3) - 5.85d-11*sqrt(tgas)*exp( -157809.10000000001d0/tgas)*nden(1)
+    J(1, 3) = 4.1207223003989d-10*tgas**(-0.8d0)*nden(2)
+    J(2, 1) = 5.85d-11*sqrt(tgas)*exp(-157809.10000000001d0/tgas)*nden(2)
+    J(2, 2) = -4.1207223003989d-10*tgas**(-0.8d0)*nden(3) + 5.85d-11*sqrt(tgas)*exp( -157809.10000000001d0/tgas)*&
+          &nden(1) - (nden(4)*nden(4))
+    J(2, 3) = -4.1207223003989d-10*tgas**(-0.8d0)*nden(2)
+    J(2, 4) = -2*nden(2)*nden(4)
+    J(3, 1) = 5.85d-11*sqrt(tgas)*exp(-157809.10000000001d0/tgas)*nden(2)
+    J(3, 2) = -4.1207223003989d-10*tgas**(-0.8d0)*nden(3) + 5.85d-11*sqrt(tgas)*exp( -157809.10000000001d0/tgas)*nden(1)
+    J(3, 3) = -4.1207223003989d-10*tgas**(-0.8d0)*nden(2)
+    J(4, 2) = -(nden(4)*nden(4))
+    J(4, 4) = -2*nden(2)*nden(4)
+    J(5, 2) = nden(4)*nden(4)
+    J(5, 4) = 2*nden(2)*nden(4)
     ! $$JAFF END
   end subroutine jacobian
 

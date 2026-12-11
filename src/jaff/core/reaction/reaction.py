@@ -920,9 +920,7 @@ class Reaction:
 
         language = Language(lang)
 
-        return language.code_gen(
-            self.get_sympy(), strict=False, allow_unknown_functions=True
-        )
+        return language.code(self.get_sympy())
 
     def get_sympy(self) -> Basic:
         """Return the rate as a canonical SymPy expression.

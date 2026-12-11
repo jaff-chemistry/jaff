@@ -63,7 +63,7 @@ contains
 
     ! Internal energy of the gas [erg cm^-3] from the EOS
     function internal_energy(nden, tgas) result(e)
-        real*8, intent(in) :: nden(0:nspecs-1), tgas
+        real*8, intent(in) :: nden(nspecs), tgas
         real*8 :: e
 
         $$JAFF SUB eos
@@ -74,7 +74,7 @@ contains
     ! dn/dt of every species [cm^-3 s^-1], then dT/dt [K s^-1]
     subroutine rhs(nden, tgas, dydt)
         implicit double precision (x)
-        real*8, intent(in) :: nden(0:nspecs-1), tgas
+        real*8, intent(in) :: nden(nspecs), tgas
         real*8, intent(out) :: dydt(nspecs+1)
 
         dydt = 0d0
@@ -89,7 +89,7 @@ contains
     ! d(rhs)/d(nden, tgas): jac(i, j) = d rhs(i) / d state(j)
     subroutine jacobian(nden, tgas, jac)
         implicit double precision (x)
-        real*8, intent(in) :: nden(0:nspecs-1), tgas
+        real*8, intent(in) :: nden(nspecs), tgas
         real*8, intent(out) :: jac(nspecs+1, nspecs+1)
 
         jac = 0d0

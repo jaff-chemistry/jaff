@@ -22,9 +22,7 @@ PROPERTIES: Dict[str, Tuple[str, _Getter]] = {
     "reaction_verbatim": ("reaction", lambda c, r: c.net.reactions[r].verbatim),
     "aux_func": (
         "aux",
-        lambda c, f: c.cg.lang.code_gen(
-            c.net.functions.value(f), strict=False, allow_unknown_functions=True
-        ),
+        lambda c, f: c.cg.lang.code(c.net.functions.value(f)),
     ),
 }
 PROPS: Tuple[str, ...] = tuple(PROPERTIES)

@@ -101,7 +101,7 @@ def _parameters(ctx: RenderContext, kwargs: Dict[str, Any]) -> list[str]:
     """The ODE system's free parameters, printed as in the generated code."""
     system = ctx.net.ode_system(**kwargs)
 
-    return [ctx.cg.lang.code_gen(p, strict=False) for p in system.parameters]
+    return [ctx.cg.lang.code(p, allow_unknown_functions=False) for p in system.parameters]
 
 
 def _specie_gammas(ctx: RenderContext) -> list[str]:
@@ -111,7 +111,11 @@ def _specie_gammas(ctx: RenderContext) -> list[str]:
         if specie.thermodynamics is None:
             missing.append(specie.name)
         else:
-            gammas.append(ctx.cg.lang.code_gen(specie.thermodynamics.gamma, strict=False))
+            gammas.append(
+                ctx.cg.lang.code(
+                    specie.thermodynamics.gamma, allow_unknown_functions=False
+                )
+            )
 
     if missing:
         eos = ctx.net.config.thermodynamics.eos.type

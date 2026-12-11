@@ -15,13 +15,14 @@ import copy
 import functools
 import inspect
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any, ClassVar
 
 import sympy as sp
 from sympy.core.function import AppliedUndef
 from sympy.printing.fortran import FCodePrinter
 
+from ..common.optimizations.optimize import Rule, optimize
 from ..errors import InvalidLanguageError
 
 # --------------------------------------------------------------------------- #
@@ -634,6 +635,50 @@ class Language:
             )
 
         return cls._register[cls.LOOKUP[lang]]
+
+    def code(self, expr: Any, rules: Sequence[Rule] = (), **settings: Any) -> str:
+        """Print *expr* in this language, array subscripts in its index base.
+
+        Every printed expression goes through here: one bottom-up pass applies
+        *rules* and, when :attr:`idx_offset` is not 0, shifts every ``Indexed``
+        subscript by it (``nden[0]`` is ``nden(1)`` in Fortran); then
+        :attr:`code_gen` prints the result.
+
+        Parameters
+        ----------
+        expr : Any
+            SymPy expression (or anything ``sympify`` accepts).
+        rules : sequence of callables, optional
+            Further per-node rewrites for the same pass, e.g.
+            :data:`~jaff.common.optimizations.RULES`.  Default none.
+        **settings : Any
+            Printer settings; ``strict=False`` and
+            ``allow_unknown_functions=True`` unless given.
+
+        Returns
+        -------
+        str
+            The source code.
+
+        Examples
+        --------
+        >>> import sympy as sp
+        >>> from jaff.codegen import Language
+        >>> n = sp.IndexedBase("nden", shape=(2,))
+        >>> Language("fortran").code(2 * n[0])
+        '2*nden(1)'
+        >>> Language("cxx").code(2 * n[0])
+        '2*nden[0]'
+        """
+        from ._indexing import shift_indices
+
+        if self.idx_offset:
+            rules = (*rules, shift_indices(self.idx_offset))
+        if rules:
+            expr = optimize(sp.sympify(expr), rules)
+        settings = {"strict": False, "allow_unknown_functions": True, **settings}
+
+        return self.code_gen(expr, **settings)
 
     def format_cse_declaration(
         self, var_name: str, expr: str, type_name: str = "double"

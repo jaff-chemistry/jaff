@@ -34,8 +34,8 @@ import sympy as sp
 
 from ..common.optimizations import (
     PRE_CSE_RULES,
+    RULES,
     bottom_up,
-    optimize,
     shared_cse,
     shared_logs,
 )
@@ -387,7 +387,7 @@ class Codegen:
         k[0] = 5.8515408231992116e-8*photden[1] + 1.1420465158197018e-10*photden[2];
         k[1] = 1.6594178159829075e-10*std::pow(tgas, -0.69999999999999996);
         >>> print(Codegen(net, lang="f90").get_rates_str(rate_variable="kr"), end="")
-        kr(1) = 5.85154082319921d-8*photden(1) + 1.1420465158197d-10*photden(2)
+        kr(1) = 5.85154082319921d-8*photden(2) + 1.1420465158197d-10*photden(3)
         kr(2) = 1.65941781598291d-10*tgas**(-0.7d0)
         """
         ioff = idx_offset if idx_offset >= 0 else self.lang.idx_offset
@@ -760,7 +760,7 @@ class Codegen:
         -2.29107354821899e-26*tgas**0.3*(0.684 - 0.0416*math.log(0.0001*tgas))*...
         """
         expr = self.net.thermodynamics.dEdt_tot().normaliser(energy)
-        return self.lang.code_gen(expr, strict=False, allow_unknown_functions=True)
+        return self.lang.code(expr)
 
     def get_dtdt(self) -> str:
         """Target-language code for the gas-temperature rate ``dT/dt``.
@@ -797,7 +797,7 @@ class Codegen:
         (-2.29107354821899e-26*tgas**0.3*...)/(2.0709734999999e-16*nden[0] + ...)
         """
         expr = self.net.thermodynamics.dTdt_tot()
-        return self.lang.code_gen(expr, strict=False, allow_unknown_functions=True)
+        return self.lang.code(expr)
 
     def get_eos(self) -> str:
         """Target-language code for the EOS volumetric internal energy ``E(T, n)``.
@@ -821,7 +821,7 @@ class Codegen:
         1.49999999999992*tgas*(1.380649e-16*nden[0] + 1.380649e-16*nden[1] + 1.380649e-16*nden[2])
         """
         expr = self.net.thermodynamics.eos.volumetric
-        return self.lang.code_gen(expr, strict=False, allow_unknown_functions=True)
+        return self.lang.code(expr)
 
     def get_eos_dt(self) -> str:
         """Target-language code for ``∂E/∂T``, the EOS energy's temperature derivative.
@@ -847,7 +847,7 @@ class Codegen:
         2.0709734999999e-16*nden[0] + 2.0709734999999e-16*nden[1] + 2.0709734999999e-16*nden[2]
         """
         expr = self.net.thermodynamics.dE_dT
-        return self.lang.code_gen(expr, strict=False, allow_unknown_functions=True)
+        return self.lang.code(expr)
 
     def get_indexed_odes(
         self,
@@ -2064,11 +2064,11 @@ class Codegen:
 
     def _code(self, expr: sp.Basic, cse_defs: dict[str, sp.Basic] | None = None) -> str:
         """*expr* printed in the target language, unknown derivatives resolved and
-        optimized (:func:`~jaff.common.optimizations.optimize`)."""
+        optimized (:data:`~jaff.common.optimizations.RULES`) and its array
+        subscripts in the language's index base (:meth:`Language.code`)."""
         expr = self.__convert_unknown_derivatives(expr, cse_defs)
         # Last, right before printing: any later SymPy rewrite would undo it.
-        expr = optimize(expr)
-        return self.lang.code_gen(expr, strict=False, allow_unknown_functions=True)
+        return self.lang.code(expr, rules=RULES)
 
     def _cse_declarations(
         self, printed: IndexedReturn, cse_var: str, cse_suffix: str = "", prefix: str = ""
