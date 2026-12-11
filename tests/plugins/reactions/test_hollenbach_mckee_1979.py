@@ -31,7 +31,7 @@ def _without_deltae14(tmp_path):
 
 
 def _values(*exprs):
-    """Random positive values for every input of *exprs* (symbols and densities)."""
+    """Positive values for every input of *exprs* (symbols and densities)."""
     rng = random.Random(7)
     inputs = set()
     for expr in exprs:
@@ -62,13 +62,9 @@ def plugin_network(tmp_path_factory):
     return Network(str(path), reactions={"reaction": {GRAIN_H2: PLUGIN}})
 
 
-def test_matches_gow_deltae14(plugin_network, reference):
-    energy = plugin_network.reactions[GRAIN_H2].energy.per_event
-    values = _values(energy, reference)
-
-    assert float(energy.xreplace(values)) == pytest.approx(
-        float(reference.xreplace(values))
-    )
+def test_is_gow_deltae14_exactly(plugin_network, reference):
+    # The same expression tree, not only the same values: generated code is identical
+    assert plugin_network.reactions[GRAIN_H2].energy.per_event == reference
 
 
 def test_uses_the_networks_h2_photodissociation_rate(plugin_network):

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sympy import Expr, Integer
+from sympy import Expr, Float, Integer
 
 if TYPE_CHECKING:
     from jaff.core.network import Network
@@ -34,10 +34,10 @@ def visser2018_critical_density(net: Network, k_photo: Expr) -> Expr:
         The critical H-nuclei density (cm⁻³).
     """
     s = net.symbols
-    n_h = s.ndens[net.species.from_name("H").index]
-    n_h2 = s.ndens[net.species.from_name("H2").index]
-    t = 1 + s.tgas / 1000
+    x_h = s.ndens[net.species.from_name("H").index] / s.n_hnuc
+    x_h2 = s.ndens[net.species.from_name("H2").index] / s.n_hnuc
+    t = 1 + s.tgas / Float(1e3)
     gamma_h = Integer(10) ** (-11.06 + 0.0555 / t - 2.390 / t**2)
     gamma_h2 = Integer(10) ** (-11.08 - 3.671 / t - 2.023 / t**2)
 
-    return (2e-7 + k_photo) / ((gamma_h * n_h + gamma_h2 * n_h2) / s.n_hnuc)
+    return (2e-7 + k_photo) / (gamma_h * x_h + gamma_h2 * x_h2)

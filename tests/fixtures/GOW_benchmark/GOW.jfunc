@@ -672,20 +672,9 @@
 
     @return eV_to_erg(0.4 + 8 * 2 * f)
 
-@function deltaE14(tgas, n_H_nuc, n_H, n_H2, chi, av)
-    # Reaction 14: H + H -> H2 (grain-assisted)
-    # tgas Gas temperature in K
-    # n_H_nuc Number density of H nuclei in cm^-3
-    # n_H Number densty of H0 atoms in cm^-3
-    # n_H2 Number densty of H2 molecules in cm^-3
-    # Energy released by H2 formation on grains; the model impelemented
-    # here is equation 6.43 of Hollenbach & McKee (1979), but with ncrH2
-    # updated using the model of Visser+ (2018)
-
-    k_photo = 5.7e-11 * chi * exp(-4.18 * av) * fshield_H2(ncol_H2)
-    f = 1 / (1 + ncrH2(tgas, n_H_nuc, n_H, n_H2, k_photo) / n_H_nuc)
-
-    @return eV_to_erg(0.2 + 4.2*f)
+# deltaE14 (H2 formation heating on grains) is given by the hollenbach_mckee_1979
+# energy_change plugin instead, selected in jaff.toml next to this file; it builds the
+# same expression.
 
 @function deltaE40()
     # Reaction 41: H2 + H -> H + H + H
