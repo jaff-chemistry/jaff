@@ -1,10 +1,11 @@
 # ABOUTME: Block types produced by the template engine's single pass over a template
-# ABOUTME: TextBlock holds plain lines; CommandBlock a command, its options and body
+# ABOUTME: TextBlock holds plain lines; CommandBlock a command, its options and body;
+# ABOUTME: IfBlock an IF and the blocks of its body
 
 from dataclasses import dataclass
 from typing import List, Optional, Union
 
-from .commands import Command
+from .commands import Command, If
 from .options import Options
 
 
@@ -33,4 +34,18 @@ class CommandBlock:
     line: int
 
 
-Block = Union[TextBlock, CommandBlock]
+@dataclass
+class IfBlock:
+    """A ``$$JAFF IF`` directive and the text and directive blocks of its body.
+
+    ``blocks`` hold the body in template order; none of them is an ``IfBlock``.
+    """
+
+    command: If
+    header_lines: List[str]
+    blocks: List[Union[TextBlock, CommandBlock]]
+    end_lines: List[str]
+    line: int
+
+
+Block = Union[TextBlock, CommandBlock, IfBlock]

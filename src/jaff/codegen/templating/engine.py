@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 from ...errors import ParserError
-from .blocks import Block, CommandBlock, TextBlock
-from .commands import Comment, Define, End, FileSetting
+from .blocks import Block, CommandBlock, IfBlock, TextBlock
+from .commands import Comment, Define, End, FileSetting, If
 from .options import Options
 from .syntax import (
     MARKER,
@@ -139,7 +139,7 @@ def _check_setting(
     if isinstance(block.command, Comment) and not block.command.token.strip():
         raise error('$$JAFF COMMENT needs a comment token, e.g. COMMENT "#"')
 
-    earlier = [b.command for b in blocks if isinstance(b, CommandBlock)]
+    earlier = [b.command for b in blocks if isinstance(b, (CommandBlock, IfBlock))]
     if any(not isinstance(command, FileSetting) for command in earlier):
         raise error(f"$$JAFF {keyword} must come before the other $$JAFF directives")
 
@@ -147,8 +147,102 @@ def _check_setting(
         raise error(f"$$JAFF {keyword} given twice")
 
 
+def _check_inside_if(command: object, lines: List[str], i: int, file: Path) -> None:
+    """An IF holds no IF, file setting or DEFINE; *i* is the directive's line index."""
+    if isinstance(command, If):
+        message = "Nested $$JAFF IF (missing $$JAFF END?)"
+    elif isinstance(command, (FileSetting, Define)):
+        message = f"$$JAFF {command.keyword} is not allowed inside $$JAFF IF"
+    else:
+        return
+
+    raise ParserError(message, _src(lines[i]), i + 1, file)
+
+
+def _add_text(blocks: List[Block], line: str, nline: int) -> None:
+    """Append *line* to the last text block, or start one at *nline*."""
+    if blocks and isinstance(blocks[-1], TextBlock):
+        blocks[-1].lines.append(line)
+    else:
+        blocks.append(TextBlock([line], nline))
+
+
+def _scan(
+    lines: List[str], start: int, file: Path, opened: Optional[int] = None
+) -> Tuple[List[Block], List[str], int]:
+    """Split lines from *start* into blocks, up to the end or the IF's END.
+
+    *opened* is the index of the IF line when scanning an IF body (whose END
+    ends the scan), else ``None``. Returns the blocks, the END line(s) closing
+    the IF (empty at top level) and the index after them.
+    """
+    blocks: List[Block] = []
+    i = start
+
+    while i < len(lines):
+        if not is_directive(lines[i]):
+            _add_text(blocks, lines[i], i + 1)
+            i += 1
+            continue
+
+        directive, after = _read_header(lines, i, file)
+        command, options = directive.command, directive.options
+        if isinstance(command, End):
+            if opened is None:
+                raise ParserError(
+                    "$$JAFF END without a directive", _src(lines[i]), i + 1, file
+                )
+            if options is not None:
+                raise ParserError(
+                    "$$JAFF END takes no options", _src(lines[i]), i + 1, file
+                )
+
+            return blocks, lines[i:after], after
+
+        if opened is not None:
+            _check_inside_if(command, lines, i, file)
+
+        if isinstance(command, If):
+            if options is not None:
+                raise ParserError(
+                    "$$JAFF IF takes no options", _src(lines[i]), i + 1, file
+                )
+
+            body, end_lines, end = _scan(lines, after, file, i)
+            # The body holds no IfBlock: _check_inside_if rejects a nested IF
+            inner = [b for b in body if not isinstance(b, IfBlock)]
+            blocks.append(IfBlock(command, lines[i:after], inner, end_lines, i + 1))
+            i = end
+            continue
+
+        if isinstance(command, Define):
+            _check_define(options, lines, i, file)
+
+        body_lines: List[str] = []
+        end_lines = []
+        end = after
+        if command.has_body:
+            body_lines, end_lines, end = _read_body(lines, i, after, file)
+
+        block = CommandBlock(
+            command, options, lines[i:after], body_lines, end_lines, i + 1
+        )
+        if isinstance(command, FileSetting):
+            _check_setting(block, blocks, lines, file)
+
+        blocks.append(block)
+        i = end
+
+    if opened is not None:
+        raise ParserError("Missing $$JAFF END", _src(lines[opened]), opened + 1, file)
+
+    return blocks, [], i
+
+
 def split_blocks(text: str, file: Path) -> List[Block]:
     """Split a template into text and directive blocks in one pass.
+
+    An IF becomes one :class:`IfBlock` holding the blocks of its body.
 
     Args:
         text: Full template text.
@@ -160,42 +254,6 @@ def split_blocks(text: str, file: Path) -> List[Block]:
     Raises:
         ParserError: On a malformed directive or block structure.
     """
-    lines = _split_lines(text)
-    blocks: List[Block] = []
-    i = 0
-
-    while i < len(lines):
-        if not is_directive(lines[i]):
-            if blocks and isinstance(blocks[-1], TextBlock):
-                blocks[-1].lines.append(lines[i])
-            else:
-                blocks.append(TextBlock([lines[i]], i + 1))
-
-            i += 1
-            continue
-
-        directive, after = _read_header(lines, i, file)
-        command, options = directive.command, directive.options
-        if isinstance(command, End):
-            raise ParserError(
-                "$$JAFF END without a directive", _src(lines[i]), i + 1, file
-            )
-
-        if isinstance(command, Define):
-            _check_define(options, lines, i, file)
-
-        body: List[str] = []
-        end_lines: List[str] = []
-        end = after
-        if command.has_body:
-            body, end_lines, end = _read_body(lines, i, after, file)
-
-        header = lines[i:after]
-        block = CommandBlock(command, options, header, body, end_lines, i + 1)
-        if isinstance(command, FileSetting):
-            _check_setting(block, blocks, lines, file)
-
-        blocks.append(block)
-        i = end
+    blocks, _, _ = _scan(_split_lines(text), 0, file)
 
     return blocks

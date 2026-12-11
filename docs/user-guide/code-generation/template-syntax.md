@@ -102,13 +102,14 @@ lines always end in `\n`, also for templates written with `\r\n`.
 | `HAS`     | Test whether a species, reaction, or element exists           |
 | `REDUCE`  | Build a summed expression over collections                   |
 | `CALL`    | Insert the text a Python function of yours returns (no body)  |
+| `IF`      | Keep a region of the template only when the network has a feature |
 | `END`     | Close the current directive block                             |
 | `DEFINE`  | Name a set of options for reuse with the `USE` option (no body) |
 | `LANG`    | Set the target language of the file (no body)                 |
 | `COMMENT` | Set the comment token used to echo directives (no body)       |
 
-Every command with a body, and `CALL`, accepts the global `REPLACE` and `USE`
-options (see [Options](#options)).
+Every command with a body except `IF`, and `CALL`, accepts the global `REPLACE`
+and `USE` options (see [Options](#options)).
 
 Each example below was rendered against a small test network with the species
 `H`, `e-`, `H+`, `He++`, `He+` (in that order) unless stated otherwise.
@@ -806,6 +807,61 @@ From Python, pass the functions to `TemplateParser` yourself:
 
 ---
 
+## IF
+
+```text
+$$JAFF IF CONDITION          # or: $$JAFF IF NOT CONDITION
+text and directives (REPEAT, SUB, GET, ...)
+$$JAFF END
+```
+
+Keep a region of the template only when the network has a feature. When the
+condition holds, the body is rendered as if the `IF` and its `END` were not
+there. When it does not, the body is **neither checked nor expanded**: its text
+is copied as written (`$token$` placeholders included), and its directive lines
+are echoed as comments like any other directive (dropped when
+[echo](#echo) is off). A template can so carry, say, the radiation code of a
+solver and still render for a network without radiation.
+
+**Conditions:**
+
+| Condition   | Holds when                                                   |
+| ----------- | ------------------------------------------------------------ |
+| `RADIATION` | the network has a [`[network.radiation]`](../configuration/reference.md) table |
+| `DUST`      | the network has a [`[network.dust]`](../configuration/reference.md) table |
+
+`NOT` inverts the condition. An unknown condition is an error, so a misspelt one
+never drops code silently.
+
+```cpp
+$$JAFF IF RADIATION
+$$JAFF SUB nspec
+const int NRAD_SPEC = $nspec$;
+$$JAFF END
+$$JAFF END
+```
+
+Output for a network without radiation:
+
+```cpp
+// $$JAFF IF RADIATION
+// $$JAFF SUB nspec
+const int NRAD_SPEC = $nspec$;
+// $$JAFF END
+// $$JAFF END
+```
+
+The body may hold text and any directive with a body or `CALL`; the first
+`$$JAFF END` after them closes the `IF`. An `IF` takes no option block, cannot
+hold another `IF`, and cannot hold `LANG`, `COMMENT` or `DEFINE` (they apply to
+the whole file; a `DEFINE` before the `IF` can be used inside it). The headers
+in a false body are still parsed, so a syntax error there is reported. A
+[CSE group](#cse-common-subexpression-elimination) only counts the blocks that
+are rendered: a group whose `REPEAT IN cses` block sits in a false `IF` does not
+exist for blocks outside it.
+
+---
+
 ## Placeholders
 
 Body lines are substituted as follows:
@@ -1111,8 +1167,9 @@ braces, an unknown command, property, variable, option group or key, a bad
 option value, an invalid regex or `\N` reference, a `USE` of an unknown or
 later `DEFINE`, a repeated `DEFINE` or `USE`, a `GET` entity that is not in the
 network, of the wrong kind, or a reaction name shared by several mechanisms
-(`HAS` only checks its kind; a missing entity simply gives `0`), options on `END`, a `$$JAFF` line inside a
-body, a misplaced or repeated `LANG`/`COMMENT`, an unknown language, no
+(`HAS` only checks its kind; a missing entity simply gives `0`), options on `END` or `IF`, a `$$JAFF` line inside a
+body other than an `IF`'s, an `IF` inside an `IF`, an unknown `IF` condition, a
+`LANG`/`COMMENT`/`DEFINE` inside an `IF`, a misplaced or repeated `LANG`/`COMMENT`, an unknown language, no
 language at all, and for `CALL`: no `jaffgen_template_functions.py`, a name it
 does not register, a file that fails to run, or two functions registered under
 one name.

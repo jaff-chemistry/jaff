@@ -12,6 +12,7 @@ command: "REPEAT" names "IN" ATOM       -> repeat
        | "LANG" ATOM                    -> lang
        | "COMMENT" STRING               -> comment
        | "CALL" ATOM                    -> call
+       | "IF" NOT? ATOM                 -> if_
        | "END"                          -> end
 
 options: "{" option* "}"
@@ -26,6 +27,7 @@ setting: ATOM "->" value
 names: ATOM ("," ATOM)*
 ?value: STRING | ATOM
 
+NOT: "NOT"
 %import common.ESCAPED_STRING -> STRING
 ATOM: /(?:[^\s{},"#\-]|-(?!>))+/
 COMMENT: /#[^\n]*/

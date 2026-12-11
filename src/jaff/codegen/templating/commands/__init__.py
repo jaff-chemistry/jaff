@@ -10,6 +10,7 @@ from .define import Define
 from .end import End
 from .get import Get
 from .has import Has
+from .if_ import If
 from .lang import Lang
 from .reduce import Reduce
 from .repeat import Repeat
@@ -26,6 +27,7 @@ COMMANDS: Dict[str, Type[Command]] = {
     "lang": Lang,
     "comment": Comment,
     "call": Call,
+    "if_": If,
 }
 
 __all__ = [
@@ -38,6 +40,7 @@ __all__ = [
     "FileSetting",
     "Get",
     "Has",
+    "If",
     "Lang",
     "Reduce",
     "Repeat",

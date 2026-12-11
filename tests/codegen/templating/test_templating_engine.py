@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from jaff.codegen.templating.blocks import CommandBlock, TextBlock
-from jaff.codegen.templating.commands import Comment, Define, Lang, Repeat, Sub
+from jaff.codegen.templating.blocks import CommandBlock, IfBlock, TextBlock
+from jaff.codegen.templating.commands import Comment, Define, If, Lang, Repeat, Sub
 from jaff.codegen.templating.engine import split_blocks
 from jaff.errors import ParserError
 
@@ -291,3 +291,96 @@ def test_file_setting_takes_no_options():
 def test_comment_needs_a_token(token):
     with pytest.raises(ParserError, match="COMMENT needs a comment token"):
         split(f"$$JAFF COMMENT {token}\n")
+
+
+def test_if_holds_text_and_directives():
+    text = (
+        "a\n"
+        "$$JAFF IF RADIATION\n"
+        "b\n"
+        "  $$JAFF SUB nspec\n"
+        "  n = $nspec$;\n"
+        "  $$JAFF END\n"
+        "c\n"
+        "$$JAFF END\n"
+        "d\n"
+    )
+    blocks = split(text)
+    assert [type(b) for b in blocks] == [TextBlock, IfBlock, TextBlock]
+    block = blocks[1]
+
+    assert block.command == If("RADIATION", False)
+    assert block.header_lines == ["$$JAFF IF RADIATION\n"]
+    assert block.end_lines == ["$$JAFF END\n"]
+    assert block.line == 2
+    assert [type(b) for b in block.blocks] == [TextBlock, CommandBlock, TextBlock]
+    assert block.blocks[0] == TextBlock(["b\n"], 3)
+    assert block.blocks[1].command == Sub(("nspec",))
+    assert block.blocks[1].end_lines == ["  $$JAFF END\n"]
+    assert block.blocks[2] == TextBlock(["c\n"], 7)
+    assert blocks[2] == TextBlock(["d\n"], 9)
+
+
+def test_if_not():
+    (block,) = split("$$JAFF IF NOT DUST\nx\n$$JAFF END\n")
+    assert block.command == If("DUST", True)
+    assert block.blocks == [TextBlock(["x\n"], 2)]
+
+
+def test_empty_if():
+    (block,) = split("$$JAFF IF DUST\n$$JAFF END\n")
+    assert block.blocks == []
+
+
+def test_if_with_multiline_inner_header():
+    text = (
+        "$$JAFF IF RADIATION\n"
+        "$$JAFF REPEAT idx, rhs IN rhses {\n"
+        '    REPLACE { "a" -> "b" }\n'
+        "}\n"
+        "f[$idx$] = $rhs$;\n"
+        "$$JAFF END\n"
+        "$$JAFF END\n"
+    )
+    (block,) = split(text)
+    (inner,) = block.blocks
+    assert len(inner.header_lines) == 3
+    assert inner.body_lines == ["f[$idx$] = $rhs$;\n"]
+
+
+def test_file_settings_may_precede_an_if():
+    blocks = split("$$JAFF LANG cpp\n$$JAFF IF DUST\nx\n$$JAFF END\n")
+    assert [type(b) for b in blocks] == [CommandBlock, IfBlock]
+
+
+@pytest.mark.parametrize(
+    "text, message, nline",
+    [
+        ("$$JAFF IF DUST\nx\n", "Missing \\$\\$JAFF END", 1),
+        ("$$JAFF IF DUST\n$$JAFF SUB x\ny\n$$JAFF END\n", "Missing \\$\\$JAFF END", 1),
+        ("$$JAFF IF DUST\n$$JAFF IF RADIATION\n$$JAFF END\n$$JAFF END\n", "Nested", 2),
+        ("$$JAFF IF DUST { USE m }\n$$JAFF END\n", "IF takes no options", 1),
+        ("$$JAFF IF DUST\n$$JAFF LANG cpp\n$$JAFF END\n", "LANG .*inside", 2),
+        ('$$JAFF IF DUST\n$$JAFF COMMENT "#"\n$$JAFF END\n', "COMMENT .*inside", 2),
+        (
+            "$$JAFF IF DUST\n$$JAFF DEFINE m { SORT { ENABLED -> True } }\n$$JAFF END\n",
+            "DEFINE .*inside",
+            2,
+        ),
+        ("$$JAFF IF DUST\n$$JAFF SUB x {\n  BAD { K }\n}\n$$JAFF END\n", "Invalid", 3),
+        ("$$JAFF IF\n$$JAFF END\n", "Invalid directive", 1),
+        ("$$JAFF IF NOT\n$$JAFF END\n", "Invalid directive", 1),
+        ("$$JAFF IF A B\n$$JAFF END\n", "Invalid directive", 1),
+    ],
+)
+def test_if_structure_errors(text, message, nline):
+    with pytest.raises(ParserError, match=message) as err:
+        split(text)
+    assert err.value.nline == nline
+
+
+def test_file_setting_after_an_if_is_an_error():
+    text = "$$JAFF IF DUST\nx\n$$JAFF END\n$$JAFF LANG python\n"
+    with pytest.raises(ParserError, match="must come before the other") as err:
+        split(text)
+    assert err.value.nline == 4
