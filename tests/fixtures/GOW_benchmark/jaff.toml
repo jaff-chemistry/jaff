@@ -1,0 +1,16 @@
+[network.reactions]
+t_cutoff = "extrapolate"
+
+# H2 formation heating on grains (GOW's deltaE14), from the plugin instead of the .jfunc
+[network.reactions.reaction."H.H._GRAIN__H2".thermodynamics]
+energy_change = { type = "hollenbach_mckee_1979" }
+
+# Cosmic-ray ionization of H and H2 with secondaries (GOW's chemRateCoeff0/1) and the
+# heating per ionization (GOW's deltaE0/1), from the plugins
+[network.reactions.reaction."H._CR__H+.e-"]
+rate_coefficient = { type = "glassgold_langer_1974" }
+thermodynamics = { energy_change = { type = "dalgarno_mccray_1972" } }
+
+[network.reactions.reaction."H2._CR__H2+.e-"]
+rate_coefficient = { type = "glassgold_langer_1974" }
+thermodynamics = { energy_change = { type = "glassgold_2012_krumholz_2014" } }
