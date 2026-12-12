@@ -8,3 +8,7 @@ energy_change = { type = "hollenbach_mckee_1979" }
 # Cosmic-ray ionization of H with secondaries (GOW's chemRateCoeff0), from the plugin
 [network.reactions.reaction."H._CR__H+.e-"]
 rate_coefficient = { type = "glassgold_langer_1974" }
+
+# Cosmic-ray heating by H2 ionization (GOW's deltaE1), from the plugin
+[network.reactions.reaction."H2._CR__H2+.e-".thermodynamics]
+energy_change = { type = "glassgold_2012_krumholz_2014" }

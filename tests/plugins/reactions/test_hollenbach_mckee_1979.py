@@ -81,12 +81,12 @@ def test_dense_cold_limit_is_4_4_ev(plugin_network):
     values = _values(energy)
     for s in values:
         if isinstance(s, Indexed):
-            values[s] = 1e12
+            values[s] = 1e16
         elif str(s) in ("chi", "av"):
             values[s] = 0.0 if str(s) == "chi" else 10.0
 
     assert float(energy.xreplace(values)) == pytest.approx(
-        4.4 * 1.602176634e-12, rel=1e-6
+        4.4 * 1.602176634e-12, rel=1e-6, abs=0
     )
 
 

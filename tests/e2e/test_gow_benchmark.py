@@ -4,8 +4,9 @@
 
 The network is ``tests/fixtures/GOW_benchmark``: ``networks/GOW`` without the
 He + CR heating term (``deltaE2``), and with the H2 formation heating on grains
-(``deltaE14``) and the H cosmic-ray ionization rate (``chemRateCoeff0``) given by the
-``hollenbach_mckee_1979`` and ``glassgold_langer_1974`` plugins (selected in its
+(``deltaE14``), the H cosmic-ray ionization rate (``chemRateCoeff0``) and the H2
+cosmic-ray heating (``deltaE1``) given by the ``hollenbach_mckee_1979``,
+``glassgold_langer_1974`` and ``glassgold_2012_krumholz_2014`` plugins (selected in its
 ``jaff.toml``) instead of the ``.jfunc`` functions; they build the same expressions,
 so the generated code is identical. The reference (``reference/equilibrium_chi*.txt``,
 set-up in ``reference/README.md``) is the equilibrium of Athena++'s hand-written

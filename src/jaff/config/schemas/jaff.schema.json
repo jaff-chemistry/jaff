@@ -83,25 +83,53 @@
       "description": "A volume emission spectrum in ph_E (erg cm⁻³ s⁻¹ eV⁻¹); `type` selects the model and its keys."
     },
     "EnergyChangeConfig": {
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "const": "hollenbach_mckee_1979"
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "glassgold_2012_krumholz_2014"
+            },
+            "secondary_ionizations": {
+              "default": "glassgold_langer_1974",
+              "description": "Secondary ionizations the reaction's rate coefficient counts, divided out so the heat is deposited once per primary: `\"glassgold_langer_1974\"` (the rate is the primary rate times `2.3 x_H2 + 1.5 x_H`, as GOW's) or `\"none\"` (the rate counts primaries only).",
+              "enum": [
+                "glassgold_langer_1974",
+                "none"
+              ],
+              "title": "Secondary Ionizations",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "glassgold_2012_krumholz_2014 energy change (only for H2._CR__H2+.e-)",
+          "type": "object"
         },
-        "critical_density": {
-          "const": "visser2018",
-          "default": "visser2018",
-          "description": "Model of the critical density of excited H2, which splits the formation energy between heating (collisional de-excitation) and radiation: `\"visser2018\"` (Visser et al. 2018; uses the network's H2 photodissociation rate coefficient).",
-          "title": "Critical Density",
-          "type": "string"
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "hollenbach_mckee_1979"
+            },
+            "critical_density": {
+              "const": "visser2018",
+              "default": "visser2018",
+              "description": "Model of the critical density of excited H2, which splits the formation energy between heating (collisional de-excitation) and radiation: `\"visser2018\"` (Visser et al. 2018; uses the network's H2 photodissociation rate coefficient).",
+              "title": "Critical Density",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "hollenbach_mckee_1979 energy change (only for H.H._GRAIN__H2)",
+          "type": "object"
         }
-      },
-      "required": [
-        "type"
       ],
-      "title": "Energy change",
-      "type": "object",
-      "description": "Energy one event of the reaction adds to the gas (erg; negative cools); `type` selects the model and its keys."
+      "description": "Energy one event of the reaction adds to the gas (erg; negative cools); `type` selects the model and its keys.",
+      "title": "Energy change"
     },
     "FermiDegenerateEosConfig": {
       "additionalProperties": false,
