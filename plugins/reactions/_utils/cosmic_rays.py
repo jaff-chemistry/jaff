@@ -1,13 +1,13 @@
 # ABOUTME: Cosmic-ray ionization helpers shared by the H and H2 plugins: secondaries per
-# ABOUTME: primary (Glassgold & Langer 1974), heat per primary in H2 (Krumholz 2014 fit)
+# ABOUTME: primary (Glassgold & Langer 1974), heat per primary in H (DM72) and H2 (K14)
 
 """Secondary cosmic-ray ionizations and cosmic-ray heating."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable
 
-from sympy import Expr, Float, Piecewise, log
+from sympy import Expr, Float, Integer, Piecewise, log
 
 if TYPE_CHECKING:
     from jaff.core.network import Network
@@ -63,3 +63,34 @@ def glassgold_2012_krumholz_2014_heat_h2(net: Network) -> Expr:
         (17 + (logn - 7) / 3, (logn >= 7) & (logn < 10)),
         (Float(18), True),
     )
+
+
+#: ``secondary_ionizations`` setting of the heating plugins -> ionizations per primary
+#: the reaction's rate coefficient counts, divided out of the heat per primary.
+SECONDARY_IONIZATIONS: dict[str, Callable[[Network], Expr]] = {
+    "glassgold_langer_1974": glassgold_langer_1974_secondary_factor,
+    "none": lambda net: Integer(1),
+}
+
+
+def dalgarno_mccray_1972_heat_h(net: Network) -> Expr:
+    """Heat per primary cosmic-ray ionization of H, Dalgarno & McCray (1972).
+
+    The fast electron loses more of its energy to heat, by Coulomb collisions with
+    free electrons, the more ionized the gas: ``6.5 + 26.4 sqrt(x_e / (x_e + 0.07))``,
+    with ``x_e`` the electron abundance per H nucleus.
+
+    Parameters
+    ----------
+    net : Network
+        The network; it must have ``e-``.
+
+    Returns
+    -------
+    Expr
+        The heat per primary ionization (eV).
+    """
+    s = net.symbols
+    x_e = s.ndens[net.species.from_name("e-").index] / s.n_hnuc
+
+    return 6.5 + 26.4 * (x_e / (x_e + 0.07)) ** 0.5

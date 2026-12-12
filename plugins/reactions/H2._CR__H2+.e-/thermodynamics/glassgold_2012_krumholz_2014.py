@@ -9,9 +9,9 @@ Krumholz, M. R. 2014, MNRAS, 437, 1662 (DESPOTIC).
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Callable, Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
-from sympy import Expr, Integer
+from sympy import Expr
 
 from jaff.physics.thermodynamics.energy_change import (
     EnergyChangeFunction,
@@ -21,19 +21,12 @@ from jaff.physics.thermodynamics.energy_change import (
 from jaff.physics.units import eV_to_erg
 
 from ..._utils import (  # ty: ignore[unresolved-import]
+    SECONDARY_IONIZATIONS,
     glassgold_2012_krumholz_2014_heat_h2,
-    glassgold_langer_1974_secondary_factor,
 )
 
 if TYPE_CHECKING:
-    from jaff.core.network import Network
     from jaff.core.reaction import Reaction
-
-#: ``secondary_ionizations`` setting -> ionizations per primary counted by the rate.
-SECONDARY_IONIZATIONS: dict[str, Callable[[Network], Expr]] = {
-    "glassgold_langer_1974": glassgold_langer_1974_secondary_factor,
-    "none": lambda net: Integer(1),
-}
 
 
 class Glassgold2012Krumholz2014Params(EnergyChangeParams):

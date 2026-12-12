@@ -88,6 +88,29 @@
           "additionalProperties": false,
           "properties": {
             "type": {
+              "const": "dalgarno_mccray_1972"
+            },
+            "secondary_ionizations": {
+              "default": "glassgold_langer_1974",
+              "description": "Secondary ionizations the reaction's rate coefficient counts, divided out so the heat is deposited once per primary: `\"glassgold_langer_1974\"` (the rate is the primary rate times `2.3 x_H2 + 1.5 x_H`, as GOW's) or `\"none\"` (the rate counts primaries only).",
+              "enum": [
+                "glassgold_langer_1974",
+                "none"
+              ],
+              "title": "Secondary Ionizations",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "dalgarno_mccray_1972 energy change (only for H._CR__H+.e-)",
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
               "const": "glassgold_2012_krumholz_2014"
             },
             "secondary_ionizations": {
@@ -521,18 +544,36 @@
       "type": "object"
     },
     "RateCoefficientConfig": {
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "const": "glassgold_langer_1974"
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "glassgold_langer_1974"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "glassgold_langer_1974 rate coefficient (only for H._CR__H+.e-)",
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "glassgold_langer_1974"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "glassgold_langer_1974 rate coefficient (only for H2._CR__H2+.e-)",
+          "type": "object"
         }
-      },
-      "required": [
-        "type"
       ],
-      "title": "Rate coefficient",
-      "type": "object",
-      "description": "Rate coefficient of the reaction, replacing the network file's formula; `type` selects the model and its keys."
+      "description": "Rate coefficient of the reaction, replacing the network file's formula; `type` selects the model and its keys.",
+      "title": "Rate coefficient"
     },
     "ReactionConfig": {
       "additionalProperties": false,

@@ -197,14 +197,9 @@
 # rate_coefficient plugin instead, selected in jaff.toml next to this file; it builds
 # the same expression.
 
-@function chemRateCoeff1(crate, n_H_nuc, n_H, n_H2)
-    # Reaction 1: H2 + CR -> H2+ + e-
-    # crate Primary ionization rate per H nucleon in s^-1
-    # n_H_nuc Number density of H nuclei in cm^-3
-    # n_H Number densty of H0 atoms in cm^-3
-    # n_H2 Number density of H2 molecules in cm^-3
-
-    @return 2 * kcr_H_fac(n_H_nuc, n_H, n_H2) * crate
+# chemRateCoeff1 (cosmic-ray ionization of H2) is given by the glassgold_langer_1974
+# rate_coefficient plugin instead, selected in jaff.toml next to this file; it builds
+# the same expression.
 
 @function chemRateCoeff4(crate, n_H)
     # Reaction 4: CO + H -> HCO+ + e^-
@@ -612,26 +607,9 @@
 # Chemical energy change functions
 ################################################################
 
-@function deltaE0(n_H_nuc, n_e, n_H, n_H2)
-    # Reaction 0: H + CR -> H+ + e-
-    # n_H_nuc Number density of H nuclei in cm^-3
-    # n_e Number density of free electrons in cm^-3
-    # n_H Number densty of H0 atoms in cm^-3
-    # n_H2 Number density of H2 molecules in cm^-3
-    # The energy change here is Draine (2011)'s fit to
-    # Note that qCR is energy change per primary ionization,
-    # while our rate coefficient expressions also include secondaries,
-    # so we need to divide those out to get the right energy
-    # deposition per primary. The reaction rate already counts H atoms
-    # only, so the energy per event is the atomic qcr_H, not the
-    # abundance-weighted qcr (which would weight by x_H a second time).
-
-    sec_per_prim = kcr_H_fac(n_H_nuc, n_H, n_H2)
-    @return eV_to_erg(qcr_H(n_H_nuc, n_e)) / sec_per_prim
-
-# deltaE1 (cosmic-ray heating by H2 ionization) is given by the
-# glassgold_2012_krumholz_2014 energy_change plugin instead, selected in jaff.toml
-# next to this file; it builds the same expression.
+# deltaE0 (cosmic-ray heating by H ionization) is given by the dalgarno_mccray_1972
+# energy_change plugin instead, selected in jaff.toml next to this file; it builds the
+# same expression.
 
 @function deltaE13(tgas, n_H_nuc, n_H, n_H2, chi, av)
     # Reaction 13: H2 + photon -> H + H
