@@ -130,6 +130,18 @@ def test_parameter_defaults_must_be_numbers(make_network, value):
         make_network(INTROSPECT, funcfile=False, parameter_defaults={"av": value})
 
 
+def test_species_floor_defaults_to_1e_30_and_is_settable(make_network):
+    assert make_network(TWO_SPECIES, funcfile=False).species_floor == 1e-30
+    net = make_network(TWO_SPECIES, funcfile=False, species_floor=1e-100)
+    assert net.species_floor == 1e-100
+
+
+@pytest.mark.parametrize("value", [0, -1e-30, True, "1e-30"])
+def test_species_floor_must_be_a_positive_number(make_network, value):
+    with pytest.raises(ParserError, match="species floor"):
+        make_network(TWO_SPECIES, funcfile=False, species_floor=value)
+
+
 def test_introspection_sets_are_cached_frozensets(make_network):
     net = make_network(INTROSPECT, funcfile=False)
     for name in ("variables", "interp_functions", "undefined_functions"):

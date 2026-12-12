@@ -88,6 +88,7 @@ duplicate_policy = "preserve-first"
 | `expand_nuclei`    | `bool`          | `true`             | Expand `n_<element>_nuc` element-nucleus shorthands in rate expressions                                                                                                                                                                           |
 | `errors`           | `bool`          | `false`            | Treat conservation violations as fatal                                                                                                                                                                                                            |
 | `duplicate_policy` | `str`           | `"preserve-first"` | Resolve duplicate rate coefficients over the same temperature range: `preserve-first`, `preserve-last`, or `error`. The `--duplicate-policy` CLI flag overrides this; this in turn overrides the network `jaff.toml` `[network].duplicate_policy` |
+| `species_floor`    | `float`         | `1e-30`            | Floor the host code applies to the species abundances after a burn, a positive number; templates write it with the `species_floor` token of `SUB` (the Quokka template as the default of `network.small_x`)                                    |
 
 Besides these scalar keys, `[network]` also holds the subtables below
 (`radiation`, `rates`, `reactions`).

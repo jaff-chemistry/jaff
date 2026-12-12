@@ -138,6 +138,7 @@ $$JAFF END
 | `dedt`     | `str`  | Language-specific total `dE/dt` expression |
 | `dtdt`     | `str`  | Language-specific total `dT/dt` expression |
 | `ninterp`  | `int`  | Number of [interpolation functions](table-interpolation.md) the network calls |
+| `species_floor` | `str` | Floor of the species abundances (`species_floor` in [`[network]`](jaffgen-toml.md), default `1e-30`), written as the shortest decimal that reads back as the same double |
 
 Integer tokens accept inline arithmetic with `+`, `-`, `*`, `/` (see
 [Placeholders](#placeholders)):

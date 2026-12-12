@@ -260,6 +260,8 @@ class JaffGen:
             sn.funcfile = v if isinstance(v, bool) else self.resolve_path(v, cdir).abspath
         if (v := np.get("duplicate_policy")) is not None:
             sn.duplicate_policy = v
+        if (v := np.get("species_floor")) is not None:
+            sn.species_floor = v
 
         nr = np.get("radiation") or {}
         if nr:
@@ -708,6 +710,7 @@ class JaffGen:
             use_proxy_photoreaction=sn.use_proxy_photoreaction,
             eos_props=EosProps(**sn.eos) if sn.eos is not None else None,
             parameter_defaults=sn.parameter_defaults,
+            species_floor=sn.species_floor,
             _from_cli=sn._from_cli,
             _metadata=sn._metadata,
         )
