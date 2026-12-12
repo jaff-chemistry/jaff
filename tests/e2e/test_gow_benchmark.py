@@ -4,9 +4,10 @@
 
 The network is ``tests/fixtures/GOW_benchmark``: ``networks/GOW`` without the
 He + CR heating term (``deltaE2``), and with the H2 formation heating on grains
-(``deltaE14``) given by the ``hollenbach_mckee_1979`` plugin (selected in its
-``jaff.toml``) instead of the ``.jfunc`` function; it builds the same expression, so
-the generated code is identical. The reference (``reference/equilibrium_chi*.txt``,
+(``deltaE14``) and the H cosmic-ray ionization rate (``chemRateCoeff0``) given by the
+``hollenbach_mckee_1979`` and ``glassgold_langer_1974`` plugins (selected in its
+``jaff.toml``) instead of the ``.jfunc`` functions; they build the same expressions,
+so the generated code is identical. The reference (``reference/equilibrium_chi*.txt``,
 set-up in ``reference/README.md``) is the equilibrium of Athena++'s hand-written
 Gong+17 network (``gow17``, CVODE at rtol 1e-12) at 26 densities n_H = 10-900 cm^-3
 for each FUV field chi: T and the abundances per H nucleus. Every run starts from the

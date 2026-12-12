@@ -193,14 +193,9 @@
 # Rate coefficient functions
 ################################################################
 
-@function chemRateCoeff0(crate, n_H_nuc, n_H, n_H2)
-    # Reaction 0: H + CR -> H+ + e-
-    # crate Primary ionization rate per H nucleon in s^-1
-    # n_H_nuc Number density of H nuclei in cm^-3
-    # n_H Number densty of H0 atoms in cm^-3
-    # n_H2 Number density of H2 molecules in cm^-3
-
-    @return kcr_H_fac(n_H_nuc, n_H, n_H2) * crate
+# chemRateCoeff0 (cosmic-ray ionization of H) is given by the glassgold_langer_1974
+# rate_coefficient plugin instead, selected in jaff.toml next to this file; it builds
+# the same expression.
 
 @function chemRateCoeff1(crate, n_H_nuc, n_H, n_H2)
     # Reaction 1: H2 + CR -> H2+ + e-

@@ -430,10 +430,10 @@
       "type": "object"
     },
     "RateCoefficientConfig": {
-      "additionalProperties": true,
+      "additionalProperties": false,
       "properties": {
         "type": {
-          "type": "string"
+          "const": "glassgold_langer_1974"
         }
       },
       "required": [
