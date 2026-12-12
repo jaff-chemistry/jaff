@@ -289,20 +289,25 @@ def resolve_dependencies(
                 subs_dict[f] = v
                 break
 
-        # Built-in: ``merge(a, b, cond)`` → Piecewise
+        # Built-in: ``merge(a, b, cond)`` → Piecewise. Its arguments are resolved
+        # first: the replacement is not searched again, so a call nested inside
+        # it (e.g. ``merge(log10(x), ...)``) would otherwise survive.
         if name == "merge":
+            args = [resolve_dependencies(arg, subs_dict, aux_funcs) for arg in f.args]
             subs_dict[f] = float_piecewise_branches(
                 Piecewise(
-                    (f.args[0], f.args[2]),
-                    (f.args[1], True),
+                    (args[0], args[2]),
+                    (args[1], True),
                 )
             )
 
-        # Built-in: ``log10(x)`` → sympy natural-log form
+        # Built-in: ``log10(x)`` → sympy natural-log form, its argument resolved
+        # first as for ``merge`` (e.g. ``log10(1 + log10(x))``)
         elif name == "log10":
             import sympy
 
-            subs_dict[f] = sympy.log(f.args[0]) / sympy.log(10)
+            arg = resolve_dependencies(f.args[0], subs_dict, aux_funcs)
+            subs_dict[f] = sympy.log(arg) / sympy.log(10)
 
         # User-defined auxiliary function: inline-expand with argument mapping
         elif name in aux_funcs:

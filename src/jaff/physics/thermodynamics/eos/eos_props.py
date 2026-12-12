@@ -2,7 +2,7 @@
 # ABOUTME: consumed by EosFactory
 
 from numbers import Real
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 
 class EosProps:
@@ -18,7 +18,7 @@ class EosProps:
     type : str
         EOS type, one of the keys of :attr:`_REQUIRED`.
     gamma : float
-        Adiabatic index (``ideal``); must be > 1.  Default ``1.6666666666667``
+        Adiabatic index (``ideal``); must be > 1.  Default ``5/3``
         (monoatomic ideal gas).
     default_gamma : float
         Adiabatic index for species absent from ``gamma_map``
@@ -36,7 +36,8 @@ class EosProps:
     }
 
     _DEFAULTS: Dict[str, Dict[str, Any]] = {
-        "ideal": {"gamma": 1.6666666666667},
+        # 5/3 to the last bit: a decimal such as 1.6666666666667 is a different double
+        "ideal": {"gamma": 5.0 / 3.0},
     }
 
     def __init__(self, type: str, **kwargs: Any) -> None:
@@ -85,6 +86,33 @@ class EosProps:
             self.gamma_map: Dict[str, float] = self._validate_gamma_map(
                 kwargs["gamma_map"]
             )
+
+    def species_gammas(self, names: Sequence[str]) -> List[float]:
+        """The adiabatic index of each species in *names*, in order.
+
+        ``ideal`` gives every species ``gamma``; ``multi_gamma`` gives a species
+        its ``gamma_map`` entry, or ``default_gamma`` if it has none.
+
+        Raises
+        ------
+        ValueError
+            If ``gamma_map`` names a species not in *names* (e.g. a misspelt
+            name, which would otherwise get ``default_gamma`` silently), or the
+            EOS type has no adiabatic index.
+        """
+        if self.type == "ideal":
+            return [self.gamma for _ in names]
+
+        if self.type == "multi_gamma":
+            unknown = [name for name in self.gamma_map if name not in names]
+            if unknown:
+                raise ValueError(
+                    f"'gamma_map' names species not in the network: {', '.join(unknown)}"
+                )
+
+            return [self.gamma_map.get(name, self.default_gamma) for name in names]
+
+        raise ValueError(f"eos '{self.type}' has no adiabatic index per species")
 
     @staticmethod
     def _validate_gamma(name: str, value: Any) -> float:

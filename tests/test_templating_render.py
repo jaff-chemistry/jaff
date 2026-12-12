@@ -35,6 +35,13 @@ def test_sub_block_without_echo(net, tmp_path):
     assert render(net, tmp_path, text) == "x\nn = 5\ny\n"
 
 
+def test_sub_species_floor_is_the_shortest_round_trip_decimal(net, tmp_path):
+    text = "$$JAFF SUB species_floor\nx = $species_floor$\n$$JAFF END\n"
+    assert render(net, tmp_path, text) == "x = 1e-30\n"
+    floored = Network(str(FIXTURES / "react_cie_hepp.jet"), species_floor=1e-100)
+    assert render(floored, tmp_path, text) == "x = 1e-100\n"
+
+
 @pytest.mark.parametrize(
     "name, comment", [("t.py", "#"), ("t.cpp", "//"), ("t.f90", "!")]
 )

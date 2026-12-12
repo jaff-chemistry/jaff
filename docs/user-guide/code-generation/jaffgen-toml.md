@@ -88,6 +88,7 @@ duplicate_policy = "preserve-first"
 | `expand_nuclei`    | `bool`          | `true`             | Expand `n_<element>_nuc` element-nucleus shorthands in rate expressions                                                                                                                                                                           |
 | `errors`           | `bool`          | `false`            | Treat conservation violations as fatal                                                                                                                                                                                                            |
 | `duplicate_policy` | `str`           | `"preserve-first"` | Resolve duplicate rate coefficients over the same temperature range: `preserve-first`, `preserve-last`, or `error`. The `--duplicate-policy` CLI flag overrides this; this in turn overrides the network `jaff.toml` `[network].duplicate_policy` |
+| `species_floor`    | `float`         | `1e-30`            | Floor the host code applies to the species abundances after a burn, a positive number; templates write it with the `species_floor` token of `SUB` (the Quokka template as the default of `network.small_x`)                                    |
 
 Besides these scalar keys, `[network]` also holds the subtables below
 (`radiation`, `rates`, `reactions`).
@@ -274,7 +275,11 @@ Selects the equation of state used for the internal-energy equation and the
 Jacobian temperature column. The table maps to the
 `eos_props=EosProps(**table)` constructor argument; `type` picks the EOS and
 the remaining keys are that type's parameters. Without this table an ideal gas
-with `gamma = 1.6666666666667` is used.
+with `gamma = 5/3` is used.
+
+An adiabatic index is a decimal (TOML has no fractions). For a fraction to the
+last bit, give 17 significant digits: `1.6666666666666667` is exactly the
+double of 5/3, while `1.6666666666667` is not; `1.4` is already exactly 7/5.
 
 ```toml
 [network.eos]
@@ -282,12 +287,44 @@ type  = "ideal"
 gamma = 1.4
 ```
 
-| `type`        | Keys                                                                         | Default                   |
-| ------------- | ---------------------------------------------------------------------------- | ------------------------- |
-| `ideal`       | `gamma` (float > 1)                                                          | `gamma = 1.6666666666667` |
-| `multi_gamma` | `default_gamma` (float > 1), `gamma_map` (table of species name → float > 1) | —                         |
+| `type`        | Keys                                                                         | Default       |
+| ------------- | ---------------------------------------------------------------------------- | ------------- |
+| `ideal`       | `gamma` (float > 1)                                                          | `gamma = 5/3` |
+| `multi_gamma` | `default_gamma` (float > 1), `gamma_map` (table of species name → float > 1) | —             |
+
+For example, diatomic molecules with γ = 7/5 and everything else monatomic:
+
+```toml
+[network.eos]
+type          = "multi_gamma"
+default_gamma = 1.6666666666666667
+gamma_map     = { "H2" = 1.4, "HD" = 1.4, "H2+" = 1.4, "HD+" = 1.4 }
+```
+
+Templates read the per-species values with the `specie_gammas` property of
+`REPEAT`.
 
 See [eos](../../api/core/network/thermodynamics.md#eosprops) for the full list of types.
+
+---
+
+## `[network.parameters]` section
+
+Gives defaults to the network's runtime parameters: the free scalars of its
+expressions that the host code supplies, such as a redshift a `.jfunc` uses (see
+`parameters` in [REPEAT](template-syntax.md)). Each key is a parameter's name and
+its value the default, a number. The table maps to the
+`parameter_defaults=` constructor argument. A parameter left out has no default,
+and the host code must set it; a key that is not a parameter of the network is an
+error when code is generated.
+
+```toml
+[network.parameters]
+redshift = 30.0
+```
+
+Templates read the defaults with the `parameter_default` variable of the
+`parameters` property of `REPEAT`.
 
 ---
 

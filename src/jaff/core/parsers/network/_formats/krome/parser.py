@@ -27,9 +27,12 @@ class KromeParser(Parser):
     BASE_GLOBALS = {
         "invt32": "1e0 / t32",
         "invte": "1e0 / te",
+        "lnte": "log(te)",
         "t32": "tgas/3e2",
         "te": "tgas*8.617343e-5",
         "invtgas": "1e0 / tgas",
+        "invt": "1e0 / tgas",
+        "invsqrt": "1e0 / sqrt(tgas)",
         "sqrtgas": "sqrt(tgas)",
         "user_tdust": "tdust",
         "user_av": "av",

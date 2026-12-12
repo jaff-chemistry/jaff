@@ -4,11 +4,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Callable, Dict, Mapping, Optional, Set, Tuple
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, Optional, Set, Tuple
 
+import sympy as sp
+
+from .....errors import ParserError
 from ...errors import TemplateError
 from ...resolve import check_groups
-from ...values import parse_bool, parse_choice, parse_int, parse_text
+from ...values import parse_bool_or_auto, parse_choice, parse_int, parse_text
 
 if TYPE_CHECKING:
     from ...context import RenderContext
@@ -65,7 +68,8 @@ _THERMAL = {
         ),
     },
     "RADIATION": {
-        "ENABLED": Setting("radiation", parse_bool),
+        # auto: the radiation ODEs exactly when the network has radiation bands
+        "ENABLED": Setting("radiation", parse_bool_or_auto),
         "ORDER": Setting("rad_order", parse_int),
     },
 }
@@ -85,9 +89,60 @@ def _expressions(
     """A property of codegen expressions with CSE; *method* is a Codegen method."""
     return RepeatProp(
         ("idx", item, "cse"),
-        lambda c, kw: getattr(c.cg, method)(**kw),
+        lambda c, kw: getattr(c.cg, method)(**_resolve_auto(c, kw)),
         groups or {},
     )
+
+
+def _resolve_auto(c: RenderContext, kw: Dict[str, Any]) -> Dict[str, Any]:
+    """*kw* with ``RADIATION ENABLED -> auto`` replaced by whether the network has
+    radiation bands."""
+    if kw.get("radiation") == "auto":
+        return {**kw, "radiation": c.net.radiation is not None}
+
+    return kw
+
+
+def _band_edges(c: RenderContext) -> List[Any]:
+    """The radiation band edges; an open top edge (``"inf"`` in the config, parsed to
+    ``sympy.oo``, or ``float("inf")``) is written in the target language, e.g.
+    ``INFINITY`` in C++."""
+    if not c.net.radiation:
+        return []
+
+    return [
+        c.cg.lang.code_gen(sp.oo, strict=False) if sp.sympify(edge) is sp.oo else edge
+        for edge in c.net.radiation.bands
+    ]
+
+
+def _specie_gammas(c: RenderContext) -> List[float]:
+    """The adiabatic index of each species from the network's EOS. Like the species
+    masses, each is written as the shortest decimal that reads back as the same
+    double, e.g. 1.4, or 1.6666666666666667 for the default 5/3."""
+    try:
+        return c.net.eos_props.species_gammas(c.net.species.names())
+    except ValueError as e:
+        raise TemplateError(f"specie_gammas: {e}") from None
+
+
+def _parameters(c: RenderContext) -> Dict[str, Any]:
+    """The network's runtime parameters, with the default of each as the special
+    variable ``parameter_default``: the shortest decimal that reads back as the same
+    double, like the species masses, or the target language's NaN for a parameter
+    without a default, e.g. ``NAN`` in C++."""
+    try:
+        defaults = c.net.symbols.parameter_defaults
+    except ParserError as e:
+        raise TemplateError(f"parameters: {e}") from None
+
+    nan = c.cg.lang.code_gen(sp.nan, strict=False)
+    return {
+        "extras": {
+            "parameter_default": [nan if d is None else repr(d) for d in defaults]
+        },
+        "expressions": list(c.net.symbols.parameters),
+    }
 
 
 PROPERTIES: Dict[str, RepeatProp] = {
@@ -124,6 +179,10 @@ PROPERTIES: Dict[str, RepeatProp] = {
     ),
     "elements": _items("element", lambda c: c.net.elements.symbols()),
     "specie_masses": _items("specie_mass", lambda c: c.net.species.masses()),
+    "specie_gammas": _items("specie_gamma", _specie_gammas),
+    "parameters": RepeatProp(
+        ("idx", "parameter", "parameter_default"), lambda c, kw: _parameters(c)
+    ),
     "reactants": _items("reactant", lambda c: c.net.reactions.reactants()),
     "products": _items("product", lambda c: c.net.reactions.products()),
     "photo_reactions": _items(
@@ -172,9 +231,12 @@ PROPERTIES: Dict[str, RepeatProp] = {
     "charged_specie_masses": _items(
         "charged_specie_mass", lambda c: c.net.species.charged("mass")
     ),
-    "radiation_boundaries": _items(
-        "radiation_boundary",
-        lambda c: c.net.radiation.bands if c.net.radiation else [],
+    "radiation_boundaries": _items("radiation_boundary", _band_edges),
+    "profile_indices": _items(
+        "profile_index",
+        lambda c: (
+            c.net.radiation.group_property("profile_idx") if c.net.radiation else []
+        ),
     ),
 }
 

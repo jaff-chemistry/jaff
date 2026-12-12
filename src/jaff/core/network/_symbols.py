@@ -313,6 +313,66 @@ class NetworkSymbols:
         )
 
     @cached_property
+    def parameters(self) -> tuple[str, ...]:
+        """Names of the free scalars a host code supplies at runtime, sorted.
+
+        These are the :attr:`variables` that are plain symbols, other than the gas
+        temperature ``tgas``, the radiation densities and fluxes (``photden``,
+        ``radeden``, ``rflux``), the reduced speed of light when ``rsl`` names a
+        symbol, and the column densities ``ncol_<species>``. For GOW these are e.g.
+        ``crate`` and ``d2g``; a ``.jfunc`` can add its own, e.g. a redshift.
+        """
+        excluded = {self.tgas.name, "photden", "radeden", "rflux"}
+        radiation = self._net.radiation
+        if radiation is not None and isinstance(radiation.c, (str, Symbol)):
+            excluded.add(str(radiation.c))
+
+        names = {
+            s.name
+            for s in self.variables
+            if isinstance(s, Symbol)
+            and s.name not in excluded
+            and not s.name.startswith("ncol_")
+        }
+        # The dust absorption of the bands, added to the radiation equations when they
+        # are built, scales with the dust abundance Zd (physics._equations).
+        dust = self._net.dust
+        if (
+            radiation is not None
+            and dust is not None
+            and (
+                dust.u_reduction not in (None, "none")
+                or dust.f_reduction not in (None, "none")
+            )
+        ):
+            names.add(self.zd.name)
+
+        return tuple(sorted(names))
+
+    @cached_property
+    def parameter_defaults(self) -> tuple[float | None, ...]:
+        """The default of each of :attr:`parameters`, in its order, or ``None``.
+
+        The defaults are the network's ``parameter_defaults`` (``[network.parameters]``
+        in ``jaffgen.toml``); a parameter without one is ``None``, and the host code
+        must then set it.
+
+        Raises
+        ------
+        ParserError
+            If a default names something that is not a parameter of the network.
+        """
+        defaults = self._net.parameter_defaults
+        unknown = sorted(set(defaults) - set(self.parameters))
+        if unknown:
+            raise ParserError(
+                f"Defaults given for {', '.join(unknown)}, which are not parameters of "
+                f"the network; its parameters are: {', '.join(self.parameters) or 'none'}"
+            )
+
+        return tuple(defaults.get(name) for name in self.parameters)
+
+    @cached_property
     def interp_functions(self) -> frozenset[str]:
         """Names of interpolation functions (containing ``"interp"``)."""
         return frozenset(name for name in self._applied_functions if "interp" in name)
@@ -343,7 +403,7 @@ class NetworkSymbols:
     def standardize(self, expr: Basic) -> Expr:
         """Replace convenience symbols with ``nden``-based expressions.
 
-        ``ntot`` → :attr:`ntot`; ``n_<species>`` → that species' density;
+        ``ntot`` → :attr:`ntot`; ``rho`` → :attr:`rho`; ``n_<species>`` → that species' density;
         ``n_e`` → electron density; ``n_<element>_nuc`` → :meth:`element_sum`
         (or the free symbol ``n<element>_nuc`` when the network was built with
         ``expand_nuclei=False``); ``rc_<int>`` → the rate of the reaction whose
@@ -395,6 +455,9 @@ class NetworkSymbols:
 
         if low_name == "ntot":
             return self.ntot
+
+        if low_name == "rho":
+            return self.rho
 
         if low_name == self.chi_pe.name:
             if net.radiation is None:

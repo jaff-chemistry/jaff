@@ -21,4 +21,7 @@ TOKENS: Dict[str, Getter] = {
     "dedt": lambda c: c.cg.get_dedt(),
     "dtdt": lambda c: c.cg.get_dtdt(),
     "e_idx": lambda c: c.net.species.e_idx(),
+    "ninterp": lambda c: len(c.net.symbols.interp_functions),
+    # the shortest decimal that reads back as the same double, like the parameter defaults
+    "species_floor": lambda c: repr(c.net.species_floor),
 }

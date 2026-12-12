@@ -179,7 +179,9 @@ class KromeReaction:
             return "photo"
         if "crate" in r:
             return "cosmic_ray"
-        if "av" in r:
+        # Av (visual extinction) as a whole name, e.g. user_Av, not "av" inside
+        # another name such as sumsav
+        if re.search(r"(?<![a-z0-9])(user_)?av(?![a-z0-9_])", r):
             return "photo"
         if "ntot" in r:
             return "3_body"

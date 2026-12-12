@@ -110,6 +110,36 @@ def test_introspection_sets(make_network):
     )
     assert net.symbols.interp_functions == frozenset({"foo_interp"})
     assert net.symbols.undefined_functions == frozenset({"bar"})
+    assert net.symbols.parameters == ("av", "crate")
+
+
+def test_parameter_defaults_follow_the_parameters(make_network):
+    net = make_network(INTROSPECT, funcfile=False, parameter_defaults={"crate": 2})
+    assert net.symbols.parameter_defaults == (None, 2.0)
+
+
+def test_parameter_defaults_reject_unknown_names(make_network):
+    net = make_network(INTROSPECT, funcfile=False, parameter_defaults={"redshift": 30})
+    with pytest.raises(ParserError, match="redshift"):
+        net.symbols.parameter_defaults
+
+
+@pytest.mark.parametrize("value", [True, "30", None])
+def test_parameter_defaults_must_be_numbers(make_network, value):
+    with pytest.raises(ParserError, match="real number"):
+        make_network(INTROSPECT, funcfile=False, parameter_defaults={"av": value})
+
+
+def test_species_floor_defaults_to_1e_30_and_is_settable(make_network):
+    assert make_network(TWO_SPECIES, funcfile=False).species_floor == 1e-30
+    net = make_network(TWO_SPECIES, funcfile=False, species_floor=1e-100)
+    assert net.species_floor == 1e-100
+
+
+@pytest.mark.parametrize("value", [0, -1e-30, True, "1e-30"])
+def test_species_floor_must_be_a_positive_number(make_network, value):
+    with pytest.raises(ParserError, match="species floor"):
+        make_network(TWO_SPECIES, funcfile=False, species_floor=value)
 
 
 def test_introspection_sets_are_cached_frozensets(make_network):
@@ -124,6 +154,11 @@ def test_standardize_resolves_species_density(make_network):
     net = make_network(TWO_SPECIES, funcfile=False)
     idx = net.species["H2"].index
     assert net.symbols.standardize(Symbol("n_H2")) == net.symbols.ndens[idx]
+
+
+def test_standardize_resolves_mass_density(make_network):
+    net = make_network(TWO_SPECIES, funcfile=False)
+    assert net.symbols.standardize(Symbol("rho")) == net.symbols.rho
 
 
 def test_standardize_keeps_nucleus_symbol_when_not_expanded(make_network):

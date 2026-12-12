@@ -86,3 +86,19 @@ def test_zero_arg_func_called_with_arg(tmp_path: Path) -> None:
     )
     with pytest.raises(ParserError, match="nullary"):
         AuxiliaryFunctionParser(path)
+
+
+def test_builtin_log10_is_resolved_in_every_function(tmp_path: Path) -> None:
+    """log10, also inside a helper, becomes log(x)/log(10), so any user of the
+    function (e.g. a heatingCoolingRate body) can differentiate it."""
+    path = _write(
+        tmp_path,
+        "@function lt(t)\n"
+        "@return log10(t)\n"
+        "@function heatingCoolingRate(tgas)\n"
+        "@return lt(tgas) + log10(2*tgas)\n",
+    )
+    expr = AuxiliaryFunctionParser(path).get_dict()["heatingcoolingrate"].expr
+    tgas = sp.Symbol("tgas")
+    assert not expr.atoms(sp.core.function.AppliedUndef)
+    assert sp.simplify(expr - (sp.log(tgas) + sp.log(2 * tgas)) / sp.log(10)) == 0

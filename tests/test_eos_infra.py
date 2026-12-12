@@ -64,7 +64,7 @@ class TestEosPropsValidation:
             EosProps("multi_gamma", default_gamma=GAMMA)
 
     def test_ideal_gamma_defaults_to_monoatomic(self) -> None:
-        assert EosProps("ideal").gamma == 1.6666666666667
+        assert EosProps("ideal").gamma == 5.0 / 3.0
 
     def test_unknown_key_raises_value_error(self) -> None:
         with pytest.raises(ValueError, match="gama"):
@@ -192,7 +192,7 @@ class TestNetworkEos:
     def test_without_props_defaults_to_ideal(self) -> None:
         fresh = Network(str(Path(__file__).parent / "fixtures" / "react_cie_hepp.jet"))
         sym = fresh.symbols
-        expected = sym.ntot * k_B.cgs.value * TGAS / (1.6666666666667 - 1.0)
+        expected = sym.ntot * k_B.cgs.value * TGAS / (5.0 / 3.0 - 1.0)
         assert sp.simplify(fresh.thermodynamics.eos.volumetric - expected) == 0
 
     def test_constructor_props_used(self) -> None:

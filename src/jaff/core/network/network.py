@@ -202,6 +202,8 @@ class Network:
         dust_props: DustProps | None = None,
         use_proxy_photoreaction: bool = True,
         eos_props: EosProps | None = None,
+        parameter_defaults: dict[str, float] | None = None,
+        species_floor: float = 1e-30,
         _from_cli: bool = False,
         _metadata: dict[str, Any] = {},
     ):
@@ -266,6 +268,17 @@ class Network:
             Equation-of-state configuration used by
             :attr:`Thermodynamics.eos`.  When ``None`` (default), an ideal gas
             with the default adiabatic index (``EosProps("ideal")``) is used.
+        parameter_defaults : dict[str, float] | None, optional
+            Default values of some of the network's runtime parameters
+            (:attr:`NetworkSymbols.parameters`), by name, for the host code to
+            use when its inputs do not set them.  A parameter left out has no
+            default.  Names that are not parameters of the network are
+            rejected when the defaults are read
+            (:attr:`NetworkSymbols.parameter_defaults`).
+        species_floor : float, optional
+            The floor the host code applies to the species abundances after a
+            burn, for templates to write as its default.  Must be a positive
+            real number.  Default ``1e-30``.
 
         Raises
         ------
@@ -273,7 +286,9 @@ class Network:
             If *fname* is neither an existing file nor a predefined network
             name, or a predefined network directory has no ``.jet`` file.
         ParserError
-            If a predefined network directory has more than one ``.jet`` file.
+            If a predefined network directory has more than one ``.jet`` file,
+            a parameter default is not a real number, or the species floor is
+            not a positive real number.
         """
         self.logger: logging.Logger = JaffLogger().get_logger()
 
@@ -312,6 +327,22 @@ class Network:
         self.eos_props: EosProps = (
             eos_props if eos_props is not None else EosProps("ideal")
         )
+        self.parameter_defaults: dict[str, float] = {}
+        for name, value in (parameter_defaults or {}).items():
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ParserError(
+                    f"The default of parameter '{name}' must be a real number, got {value!r}"
+                )
+            self.parameter_defaults[name] = float(value)
+        if (
+            isinstance(species_floor, bool)
+            or not isinstance(species_floor, (int, float))
+            or not species_floor > 0
+        ):
+            raise ParserError(
+                f"The species floor must be a positive real number, got {species_floor!r}"
+            )
+        self.species_floor: float = float(species_floor)
         self._use_proxy_photoreaction: bool = use_proxy_photoreaction
         self._photochemistry: None | Photochemistry = None
         self.dust: Dust | None = (

@@ -47,7 +47,7 @@ The `Network` class is the most important class in JAFF. It reads a reaction net
 : Look up photo-reaction cross-sections under the proxy key from `Reaction.normalized_proxy_reaction_str()`, which strips a trailing `x` from species names, so `CHx`/`OHx` resolve to the `CH`/`OH` entries. A custom `.jfunc` rate still takes precedence over the cross-sections. Default `True`.
 
 **eos_props** : _EosProps or None, optional_
-: Equation-of-state configuration used by [`thermodynamics.eos`](thermodynamics.md). `None` (default) uses an ideal gas, `EosProps("ideal")` with `gamma = 1.6666666666667`.
+: Equation-of-state configuration used by [`thermodynamics.eos`](thermodynamics.md). `None` (default) uses an ideal gas, `EosProps("ideal")` with `gamma = 5/3`.
 
 **Raises**
 

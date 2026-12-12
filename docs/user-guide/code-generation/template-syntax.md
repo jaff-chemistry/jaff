@@ -137,6 +137,8 @@ $$JAFF END
 | `e_idx`    | `int`  | Index of the electron species              |
 | `dedt`     | `str`  | Language-specific total `dE/dt` expression |
 | `dtdt`     | `str`  | Language-specific total `dT/dt` expression |
+| `ninterp`  | `int`  | Number of [interpolation functions](table-interpolation.md) the network calls |
+| `species_floor` | `str` | Floor of the species abundances (`species_floor` in [`[network]`](jaffgen-toml.md), default `1e-30`), written as the shortest decimal that reads back as the same double |
 
 Integer tokens accept inline arithmetic with `+`, `-`, `*`, `/` (see
 [Placeholders](#placeholders)):
@@ -340,6 +342,7 @@ with a `cse` variable support CSE.
 | `species`                      | `idx, specie`                              | —              |
 | `species_with_normalized_sign` | `idx, specie_with_normalized_sign`         | `SIGN` |
 | `specie_masses`                | `idx, specie_mass`                         | —              |
+| `specie_gammas`                | `idx, specie_gamma`                        | —              |
 | `specie_charges`               | `idx, specie_charge`                       | —              |
 | `specie_masses_ne`             | `idx, specie_mass_ne`                      | —              |
 | `specie_charges_ne`            | `idx, specie_charge_ne`                    | —              |
@@ -355,6 +358,30 @@ with a `cse` variable support CSE.
 | `charged_specie_masses_ne`     | `idx, charged_specie_mass_ne`              | —              |
 | `charge_truths`                | `idx, charge_truth`                        | —              |
 | `charge_truths_ne`             | `idx, charge_truth_ne`                     | —              |
+| `parameters`                   | `idx, parameter, parameter_default`        | —              |
+
+`parameters` lists, sorted, the free scalars of the network's expressions that the
+host code supplies at runtime, e.g. `crate` and `d2g` for GOW, or a symbol a
+`.jfunc` uses such as a redshift. It leaves out the gas temperature `tgas`, the
+radiation densities and fluxes, the reduced speed of light when `rsl` names a
+symbol, and the column densities `ncol_<species>`. `parameter_default` is each
+one's default from [`[network.parameters]`](jaffgen-toml.md), written as the
+shortest decimal that reads back as the same double, or the target language's NaN
+(`NAN` in C++) for a parameter without one. A line may hold both, and each output
+line takes the name and the default of the same parameter:
+
+```cpp
+$$JAFF REPEAT idx, parameter, parameter_default IN parameters
+amrex::Real $parameter$ = $parameter_default$;
+$$JAFF END
+```
+
+`specie_gammas` is each species' adiabatic index from the network's EOS
+(`[network.eos]`): `gamma` for `ideal`, the `gamma_map` entry or `default_gamma`
+for `multi_gamma`. Each is written as the shortest decimal that reads back as the
+same double, e.g. `1.4`, or `1.6666666666666667` for the default 5/3. A
+`gamma_map` naming a species the network does not have, or an EOS type without
+an adiabatic index, is an error.
 
 The `_ne` variants exclude the electron. `neutral_indices` and `charged_indices`
 list the same values as `neutral_specie_indices` and `charged_specie_indices`
@@ -381,6 +408,7 @@ under shorter variable names.
 | `element_density_matrix` | `idx, element`                 | Element content of each species (2D)               | —             |
 | `element_truth_matrix`   | `idx, element`                 | Whether each species contains each element (2D)    | —             |
 | `radiation_boundaries`   | `idx, radiation_boundary`      | Band edges, length `nbands + 1`; empty without radiation | —       |
+| `profile_indices`        | `idx, profile_index`           | Spectral index α of each band's photon-number spectrum `n(E) ∝ E^(α-2)`; empty without radiation | — |
 
 ### REPEAT option groups
 
@@ -392,7 +420,7 @@ everywhere; see [Options](#options) for their general rules.
 | ----------- | --------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `THERMAL`   | `MODE`    | `none`, `dedt`, `dtdt`                       | Thermal ODE row: none, `dE/dt` or `dT/dt`. Default `dedt` for `rhses`, `none` for `jacobian`.     |
 | `THERMAL`   | `ENERGY`  | `volumetric`, `specific`, `per_particle`, `molar` | Internal-energy form used when `MODE` is `dedt` (default `volumetric`).                      |
-| `RADIATION` | `ENABLED` | `True`/`False`                               | Include radiation ODE / Jacobian terms (`rhses`, `jacobian`).                                     |
+| `RADIATION` | `ENABLED` | `True`/`False`/`auto`                        | Include radiation ODE / Jacobian terms (`rhses`, `jacobian`). `True` requires radiation bands; `auto` includes them only if the network has bands, so one template serves networks with and without radiation. |
 | `RADIATION` | `ORDER`   | integer                                      | Order of the radiation moments (`rhses`, `jacobian`, `radodes`).                                  |
 | `SIGN`      | `POS`     | text                                         | String for the `+` charge marker (`species_with_normalized_sign`, default `j`).                   |
 | `SIGN`      | `NEG`     | text                                         | String for the `-` charge marker (`species_with_normalized_sign`, default `k`).                   |
