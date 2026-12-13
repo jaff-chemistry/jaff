@@ -1,5 +1,8 @@
 <div align="center">
-  <img src="assets/logo.png" alt="JAFF logo" width="120" />
+  <picture>
+    <source srcset="assets/jaff-mark.svg" media="(prefers-reduced-motion: reduce)" />
+    <img src="assets/jaff-mark-animated.svg" alt="JAFF logo" width="120" />
+  </picture>
 
   <h1>JAFF</h1>
 

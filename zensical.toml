@@ -707,9 +707,9 @@ nav = [
 [project.theme]
 variant = "modern"  # This enables the floating cards + dot matrix background
 custom_dir = "overrides"  # hosts vendored phosphor icons in overrides/.icons/phosphor
-logo = "assets/brand/logo.webp"
+logo = "assets/brand/jaff-mark.svg"  # TEMP trial; was assets/brand/logo.webp
 icon.repo = "fontawesome/brands/github"
-favicon = "assets/brand/favicon.ico"
+favicon = "assets/brand/jaff-mark.ico"  # TEMP trial; was assets/brand/favicon.ico
 font.text = "Inter"
 font.code = "JetBrains Mono"
 

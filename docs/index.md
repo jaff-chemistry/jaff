@@ -8,7 +8,10 @@ icon: phosphor/house
 
 <div align="left" markdown>
 <div style="display: flex; align-items: center;">
-    <img class="jaff-logo" src="assets/brand/logo.png" alt="JAFF Logo" width="60" style="margin-right: 20px;">
+    <picture>
+        <source srcset="assets/brand/jaff-mark.svg" media="(prefers-reduced-motion: reduce)">
+        <img class="jaff-logo" src="assets/brand/jaff-mark-animated.svg" alt="JAFF Logo" width="60" style="margin-right: 20px;">
+    </picture>
     <div>
     <strong>Just Another Fancy Format</strong>
     <br>
