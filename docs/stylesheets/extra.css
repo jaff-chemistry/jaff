@@ -1,20 +1,50 @@
-@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@600&display=swap");
+
+/* Deep-sea blue from the logo. Light: #276ea3 (5:1 on the off-white);
+   dark: #7aafd6, slightly desaturated (7.4:1 on the charcoal). */
+[data-md-color-primary="custom"],
+[data-md-color-accent="custom"] {
+    --md-primary-fg-color: #276ea3;
+    --md-primary-fg-color--light: #2f7db5;
+    --md-primary-fg-color--dark: #1f6497;
+    --md-primary-bg-color: #ffffff;
+    --md-primary-bg-color--light: rgba(255, 255, 255, 0.7);
+    --md-accent-fg-color: #276ea3;
+    --md-accent-fg-color--transparent: rgba(39, 110, 163, 0.1);
+    --md-accent-bg-color: #ffffff;
+    --md-accent-bg-color--light: rgba(255, 255, 255, 0.7);
+}
+
+[data-md-color-scheme="slate"][data-md-color-primary="custom"],
+[data-md-color-scheme="slate"][data-md-color-accent="custom"] {
+    --md-primary-fg-color: #7aafd6;
+    --md-primary-fg-color--light: #9cc3e0;
+    --md-primary-fg-color--dark: #2f7db5;
+    --md-primary-bg-color: #161615;
+    --md-primary-bg-color--light: rgba(22, 22, 21, 0.7);
+    --md-accent-fg-color: #7aafd6;
+    --md-accent-fg-color--transparent: rgba(122, 175, 214, 0.1);
+    --md-accent-bg-color: #161615;
+    --md-accent-bg-color--light: rgba(22, 22, 21, 0.7);
+}
 
 :root {
-    /* Soft cool off-white (not pure #fff) so the indigo gradient reads */
-    --md-default-bg-color: #f4f6fa;
+    /* Near-neutral off-white with a trace of warmth (not pure #fff) */
+    --md-default-bg-color: #f6f6f4;
+    --md-code-bg-color: #efefec;
 
-    --jaff-grid-primary: rgba(75, 85, 99, 0.04);
-    --jaff-grid-secondary: rgba(55, 65, 81, 0.05);
-    --jaff-grid: rgba(75, 85, 99, 0.1);
+    --jaff-grid-primary: rgba(70, 70, 65, 0.04);
+    --jaff-grid-secondary: rgba(60, 60, 55, 0.05);
+    --jaff-grid: rgba(70, 70, 65, 0.11);
 
     /* Slightly lighter text for the main body */
-    --md-text-color: #374151;
-    --md-heading-color: #111827;
+    --md-text-color: #3a3a38;
+    --md-heading-color: #1c1c1b;
 
     /* Solid black for card headings in light mode */
-    --jaff-card-heading: #000000;
+    --jaff-card-heading: #141413;
     --jaff-code-titlebar: rgba(0, 0, 0, 0.03);
+    --jaff-code-inline-bg: rgba(50, 50, 40, 0.065);
 
     /* Distinct shade of accent for API type pills (deeper than link accent) */
     --jaff-pill-accent: color-mix(
@@ -26,30 +56,29 @@
     /* Param name chip color (full accent in light mode) */
     --jaff-name-accent: var(--md-accent-fg-color);
 
-    /* Background glow/vignette strengths (stronger in light: indigo on white
-       reads faint) */
-    --jaff-glow-strength: 34%;
-    --jaff-vignette-strength: 11%;
-
     /* Floating header tint — light grey so it isn't near-white */
-    --jaff-header-bg: rgba(231, 232, 236, 0.72);
+    --jaff-header-bg: rgba(234, 234, 230, 0.72);
 }
 
 [data-md-color-scheme="slate"] {
-    /* Lift dark background off near-black to a neutral charcoal */
-    --md-default-bg-color: #141518;
+    /* Near-neutral charcoal, lifted off near-black; code blocks set to match
+       (the theme's slate greys are blue-tinted) */
+    --md-default-bg-color: #1a1a19;
+    --md-code-bg-color: #222221;
 
-    --jaff-grid-primary: rgba(255, 255, 255, 0.05);
-    --jaff-grid-secondary: rgba(255, 255, 255, 0.05);
-    --jaff-grid: rgba(255, 255, 255, 0.1);
+    --jaff-grid-primary: rgba(255, 252, 245, 0.045);
+    --jaff-grid-secondary: rgba(255, 252, 245, 0.045);
+    --jaff-grid: rgba(255, 252, 245, 0.09);
 
-    /* Dimmer body text and brighter headings for dark mode */
-    --md-text-color: #d1d5db;
-    --md-heading-color: #f9fafb;
+    /* Softened text: headings 13.8:1 and body 11:1 on the background
+       (was 17.5:1 / 12.4:1, too glaring) */
+    --md-text-color: #cecdca;
+    --md-heading-color: #e6e5e2;
 
-    /* Solid white for card headings in dark mode */
-    --jaff-card-heading: #ffffff;
+    /* Brightest off-white for card headings in dark mode */
+    --jaff-card-heading: #efeeeb;
     --jaff-code-titlebar: rgba(0, 0, 0, 0.18);
+    --jaff-code-inline-bg: rgba(255, 252, 245, 0.07);
 
     /* Distinct shade of accent for API type pills (lighter than link accent) */
     --jaff-pill-accent: color-mix(
@@ -58,12 +87,8 @@
         var(--md-heading-color) 35%
     );
 
-    /* Dimmer param name chip in dark mode (orange accent runs too bright) */
+    /* Dimmer param name chip in dark mode (the accent runs too bright) */
     --jaff-name-accent: color-mix(in srgb, var(--md-accent-fg-color) 72%, #000 28%);
-
-    /* Subtler glow in dark mode (orange on charcoal already reads well) */
-    --jaff-glow-strength: 7%;
-    --jaff-vignette-strength: 3%;
 
     /* Floating header tint — translucent charcoal */
     --jaff-header-bg: color-mix(in srgb, var(--md-default-bg-color) 70%, transparent);
@@ -89,94 +114,137 @@ kbd {
     color: var(--md-heading-color);
 }
 
-/* Heading size hierarchy + tight tracking for editorial feel */
+/* Heading hierarchy by size and weight (not by fading), tight tracking.
+   Space above a heading is larger than below, so it binds to its section. */
 .md-typeset h1 {
     font-size: 2rem;
+    font-weight: 700;
     letter-spacing: -0.02em;
+    margin: 0 0 1em;
 }
 
 .md-typeset h2 {
-    font-size: 1.4rem;
+    font-size: 1.45rem;
+    font-weight: 600;
     letter-spacing: -0.02em;
+    margin: 2.2em 0 0.6em;
+}
+
+/* A page-level h2 opens a section: a hairline above separates it from the
+   previous one (not inside cards, admonitions or tabs) */
+.md-content .md-typeset > h2 {
+    padding-top: 0.9em;
+    border-top: 1px solid var(--jaff-grid);
+}
+
+.md-content .md-typeset > h1 + h2,
+.md-content .md-typeset > hr + h2 {
+    border-top: none;
+    padding-top: 0;
+    margin-top: 1.2em;
 }
 
 .md-typeset h3 {
-    font-size: 1.1rem;
+    font-size: 1.15rem;
+    font-weight: 600;
     letter-spacing: -0.01em;
+    margin: 1.9em 0 0.5em;
 }
 
-.md-content .md-typeset h1 {
-    opacity: 1;
-}
-.md-content .md-typeset h2 {
-    opacity: 0.92;
-}
-.md-content .md-typeset h3 {
-    opacity: 0.82;
-}
-.md-content .md-typeset h4 {
-    opacity: 0.72;
-}
-.md-content .md-typeset h5 {
-    opacity: 0.62;
-}
-.md-content .md-typeset h6 {
-    opacity: 0.52;
+.md-typeset h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    margin: 1.6em 0 0.4em;
 }
 
-/* Apply distinct color and Space Grotesk to the main body text */
+/* Smallest levels as quiet uppercase labels */
+.md-typeset h5,
+.md-typeset h6 {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 1.5em 0 0.4em;
+}
+
+.md-typeset h6 {
+    color: var(--md-default-fg-color--light);
+}
+
+/* Inter for body text (zensical's font.text); Space Grotesk stays on headings */
 body,
 .md-typeset {
-    font-family: "Space Grotesk", sans-serif;
+    font-family: var(--md-text-font, "Inter"), -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
     color: var(--md-text-color);
-    font-size: 0.825rem;
-    line-height: 1.6;
+    font-size: 0.8rem;
+    line-height: 1.65;
     font-weight: 400;
+    font-feature-settings: "cv11" 1, "ss01" 1;
 }
 
-/* Viewport-wide subtle depth: top-right accent corner glow + center vignette
-   lift. Layers ride on the solid bg-color (transparent stops let it show). */
+/* Flat page background: no glow or vignette */
 body {
     background-color: var(--md-default-bg-color);
-    background-image:
-        radial-gradient(
-            55rem 55rem at 100% 0%,
-            color-mix(
-                in srgb,
-                var(--md-accent-fg-color) var(--jaff-glow-strength),
-                transparent
-            ),
-            transparent 60%
-        ),
-        radial-gradient(
-            130% 95% at 50% 22%,
-            color-mix(
-                in srgb,
-                var(--md-heading-color) var(--jaff-vignette-strength),
-                transparent
-            ),
-            transparent 55%
-        );
-    background-repeat: no-repeat;
-    background-attachment: fixed;
 }
 
-/* Paragraph breathing room */
+/* Vertical rhythm: one paragraph gap; lists sit close to the sentence that
+   introduces them, items closer still */
 .md-typeset p {
-    margin-bottom: 1.1em;
+    margin: 0 0 1em;
 }
 
-.md-content .md-typeset p {
-    opacity: 0.78;
+.md-typeset ul,
+.md-typeset ol {
+    margin: 0.5em 0 1.1em;
 }
 
-/* macOS-style window chrome */
+.md-typeset li {
+    margin-bottom: 0.4em;
+}
+
+.md-typeset li > p {
+    margin-bottom: 0.4em;
+}
+
+.md-typeset li > ul,
+.md-typeset li > ol {
+    margin: 0.4em 0 0.4em;
+}
+
+/* Prose line length capped for reading; code, tables, cards keep full width */
+.md-content .md-typeset > p,
+.md-content .md-typeset > ul,
+.md-content .md-typeset > ol,
+.md-content .md-typeset > blockquote,
+.md-content .md-typeset > dl {
+    max-width: 80ch;
+}
+
+/* Bold in prose: heading colour and weight, not a second shade of grey */
+.md-typeset strong {
+    color: var(--md-heading-color);
+    font-weight: 600;
+}
+
+/* macOS-style window chrome, framed by a hairline border (no shadow) */
 .md-typeset pre {
     border-radius: 0.65rem;
     overflow: hidden;
-    box-shadow:
-        0 4px 16px rgba(0, 0, 0, 0.07),
-        0 1px 4px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--jaff-grid);
+}
+
+/* A block with a title: one frame around title and code, not just the code */
+.md-typeset .highlight:has(> .filename) {
+    border: 1px solid var(--jaff-grid);
+    border-radius: 0.65rem;
+    overflow: hidden;
+}
+
+.md-typeset .highlight:has(> .filename) pre {
+    border: none;
+    border-radius: 0;
 }
 
 /* Push code content below the title bar */
@@ -185,13 +253,15 @@ body {
     border-radius: 0 !important;
 }
 
-/* Inline code: tinted background + slightly smaller to not loom over prose */
-.md-typeset code:not(.md-code) {
-    font-size: 0.85em;
-    background-color: var(--jaff-grid-primary);
-    border: 1px solid var(--jaff-grid);
-    border-radius: 0.25em;
-    padding: 0.2em 0.55em;
+/* Inline code: light tint, no border, tight padding so it sits in the line */
+.md-typeset :not(pre) > code:not(.md-code) {
+    font-size: 0.84em;
+    color: var(--md-heading-color);
+    background-color: var(--jaff-code-inline-bg);
+    border-radius: 0.3em;
+    padding: 0.15em 0.38em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
 }
 
 /* Accent color for headings inside grid cards */
@@ -391,19 +461,24 @@ table,
 }
 
 /* TOC sidebar: nested links progressively smaller + lighter */
+/* TOC labels: tight line height (the body's 1.65 spreads wrapped entries) */
 .md-nav--secondary .md-nav__link .md-typeset {
-    font-size: 0.73rem !important;
+    font-size: 0.7rem !important;
     font-weight: 450 !important;
+    line-height: 1.35;
 }
 
+/* Sub-items: smaller and packed closer under their parent */
 .md-nav--secondary .md-nav .md-nav__link .md-typeset {
-    font-size: 0.73rem !important;
+    font-size: 0.64rem !important;
     font-weight: 400 !important;
+    line-height: 1.3;
 }
 
 .md-nav--secondary .md-nav .md-nav__link {
-    padding-top: 0.075rem !important;
-    padding-bottom: 0.075rem !important;
+    margin-top: 0.3em;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
 }
 
 .md-nav--secondary .md-nav .md-nav__link:not(.jaff-toc-active) .md-typeset {
@@ -458,16 +533,18 @@ table,
     transform: none !important;
 }
 
-/* Links: semibold + clean underline so they pop from body text */
+/* Links: accent colour, thin underline set low; hover strengthens the
+   underline instead of fading the text */
 .md-typeset a {
-    text-underline-offset: 3px;
-    text-decoration-thickness: 1.5px;
-    transition: opacity 0.15s ease;
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    transition: text-decoration-color 0.15s ease;
 }
 
 .md-typeset a:hover {
-    opacity: 0.75;
-    text-decoration-thickness: 2px;
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 1.5px;
 }
 
 /* Page transitions */

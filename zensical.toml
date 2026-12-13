@@ -7,7 +7,7 @@ copyright = "Copyright &copy; 2025 JAFF Team"
 docs_dir = "docs"
 site_dir = "site"
 dev_addr = "localhost:8000"
-extra_css = ["stylesheets/extra.css?v=16"]
+extra_css = ["stylesheets/extra.css?v=23"]
 repo_url = "https://github.com/jaff-chemistry/jaff"
 repo_name = "jaff-chemistry/jaff"
 edit_uri = "edit/main/docs/"
@@ -744,16 +744,16 @@ toggle.name = "Switch to light mode"
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
-primary = "indigo"
-accent = "indigo"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to dark mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
 scheme = "slate"
-primary = "orange"
-accent = "orange"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to light mode"
 
