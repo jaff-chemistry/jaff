@@ -195,7 +195,7 @@ class Network:
         config: str | Path | None = None,
         errors: bool = False,
         label: str | None = None,
-        funcfile: bool | str | Path = True,
+        funcfile: bool | str | Path | list[str | Path] = True,
         duplicate_policy: str | None = None,  # preserve-first, preserve-last, error
         expand_nuclei: bool = True,
         radiation_props: RadiationProps | None = None,
@@ -204,6 +204,9 @@ class Network:
         eos_props: EosProps | None = None,
         parameter_defaults: dict[str, float] | None = None,
         species_floor: float = 1e-30,
+        state_variables: list[str] | dict[str, str] | None = None,
+        analytic_jacobian: bool = True,
+        cooling_jacobian: str = "analytic",
         _from_cli: bool = False,
         _metadata: dict[str, Any] = {},
     ):
@@ -229,11 +232,13 @@ class Network:
             temperature-cutoff keys are read from it.
         label : str | None, optional
             Human-readable name for this network.  Defaults to the file stem.
-        funcfile : bool | str | Path, optional
+        funcfile : bool | str | Path | list[str | Path], optional
             Path to a ``.jfunc`` auxiliary function file.  When ``True``
             (default), JAFF scans the network's directory for
             ``<network>.jfunc``.  Pass ``False`` to skip auxiliary-function
-            loading entirely.
+            loading entirely.  A list of paths is parsed in order as one set
+            of globals and functions, so that networks can share a common
+            file; a function defined in two of the files is an error.
         duplicate_policy : str | None, optional
             How to resolve two rate coefficients sharing a reaction, mechanism,
             and temperature range: ``"preserve-first"`` (keep the first, drop
@@ -279,6 +284,32 @@ class Network:
             The floor the host code applies to the species abundances after a
             burn, for templates to write as its default.  Must be a positive
             real number.  Default ``1e-30``.
+        state_variables : list[str] | dict[str, str] | None, optional
+            Names of free symbols of the network's expressions that the host
+            code supplies per cell, from its state, rather than as runtime
+            parameters, e.g. ``["G0"]`` for a local FUV field.  A dict maps
+            each name to the member of the host's state it is read from, e.g.
+            ``{"rho_gas": "rho"}``; a list reads each from the member of the
+            same name.  They are left out of
+            :attr:`NetworkSymbols.parameters`; names that are not free symbols
+            of the network are rejected when they are read
+            (:attr:`NetworkSymbols.state_variables`).
+        analytic_jacobian : bool, optional
+            Whether templates get the analytic Jacobian.  With ``False`` the
+            ``jacobian`` property of templates is empty, so the symbolic
+            Jacobian is never built, and the ``analytic_jacobian`` token is
+            ``0``: the host code then uses e.g. a finite-difference Jacobian.
+            Default ``True``.
+        cooling_jacobian : str, optional
+            How the Jacobian treats the heating and cooling not tied to a
+            reaction (the ``heatingCoolingRate`` of the ``.jfunc``,
+            :attr:`Thermodynamics.dEdt_extra`): ``"analytic"`` differentiates it
+            symbolically with the rest; ``"numerical"`` leaves it out of the
+            analytic Jacobian, and templates differentiate it by finite
+            differences with the ``cooling``, ``cooling_species`` and
+            ``cooling_eos`` properties of ``REPEAT``.  This keeps table lookups,
+            ``Max`` and ``Piecewise`` out of the symbolic derivatives.  Default
+            ``"analytic"``.
 
         Raises
         ------
@@ -343,6 +374,33 @@ class Network:
                 f"The species floor must be a positive real number, got {species_floor!r}"
             )
         self.species_floor: float = float(species_floor)
+        members = (
+            state_variables
+            if isinstance(state_variables, dict)
+            else {name: name for name in state_variables or []}
+            if state_variables is None or isinstance(state_variables, (list, tuple))
+            else None
+        )
+        if members is None or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in members.items()
+        ):
+            raise ParserError(
+                "The state variables must be a list of names or a table of name = "
+                f"member, got {state_variables!r}"
+            )
+        # each state variable's name -> the member of the host's state it is read from
+        self.state_variables: dict[str, str] = dict(members)
+        if not isinstance(analytic_jacobian, bool):
+            raise ParserError(
+                f"analytic_jacobian must be true or false, got {analytic_jacobian!r}"
+            )
+        self.analytic_jacobian: bool = analytic_jacobian
+        if cooling_jacobian not in ("analytic", "numerical"):
+            raise ParserError(
+                "cooling_jacobian must be 'analytic' or 'numerical', "
+                f"got {cooling_jacobian!r}"
+            )
+        self.cooling_jacobian: str = cooling_jacobian
         self._use_proxy_photoreaction: bool = use_proxy_photoreaction
         self._photochemistry: None | Photochemistry = None
         self.dust: Dust | None = (

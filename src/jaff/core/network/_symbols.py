@@ -15,7 +15,7 @@ from __future__ import annotations
 from functools import cached_property, reduce
 from typing import TYPE_CHECKING, ClassVar, Sequence
 
-from sympy import Basic, Expr, Float, Function, IndexedBase, S, Symbol
+from sympy import Basic, Expr, Float, Function, Indexed, IndexedBase, S, Symbol
 from sympy.core.function import AppliedUndef, UndefinedFunction
 
 from ...errors import ParserError
@@ -113,7 +113,16 @@ class NetworkSymbols:
         set[Basic]
             Free symbols that do not involve ``"nden"``.
         """
-        return {fs for fs in expr.free_symbols if "nden" not in str(fs)}
+        # the nden base (a Symbol) and its entries nden[i] (Indexed); matching the name
+        # as a substring would also drop e.g. a parameter named "..._dependent"
+        return {
+            fs
+            for fs in expr.free_symbols
+            if not (
+                (isinstance(fs, Indexed) and str(fs.base) == "nden")
+                or (isinstance(fs, Symbol) and fs.name == "nden")
+            )
+        }
 
     @cached_property
     def ndens(self) -> IndexedBase:
@@ -327,6 +336,7 @@ class NetworkSymbols:
         if radiation is not None and isinstance(radiation.c, (str, Symbol)):
             excluded.add(str(radiation.c))
 
+        excluded.update(self.state_variables)
         names = {
             s.name
             for s in self.variables
@@ -348,6 +358,29 @@ class NetworkSymbols:
             names.add(self.zd.name)
 
         return tuple(sorted(names))
+
+    @cached_property
+    def state_variables(self) -> tuple[str, ...]:
+        """Names of the free scalars a host code supplies per cell from its state.
+
+        These are the network's ``state_variables`` (``[network] state_variables`` in
+        ``jaffgen.toml``), e.g. a local FUV field ``G0``. They are not
+        :attr:`parameters`.
+
+        Raises
+        ------
+        ParserError
+            If a name is not a free symbol of the network's expressions.
+        """
+        names = {s.name for s in self.variables if isinstance(s, Symbol)}
+        unknown = [name for name in self._net.state_variables if name not in names]
+        if unknown:
+            raise ParserError(
+                f"State variables {', '.join(unknown)} are not free symbols of the "
+                f"network's expressions"
+            )
+
+        return tuple(self._net.state_variables)
 
     @cached_property
     def parameter_defaults(self) -> tuple[float | None, ...]:

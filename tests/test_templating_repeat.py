@@ -202,3 +202,32 @@ def test_parameters_give_each_name_its_default_on_one_line(tmp_path):
     )
     out = TemplateParser(params, template, echo_directives=False).parse_file()
     assert out == "double av = NAN;\ndouble crate = 2.5e-17;\n"
+
+
+def test_state_variables_repeat_their_names(tmp_path):
+    network = tmp_path / "state.dat"
+    network.write_text("@format:idx,R,R,P,rate\n1,H,H,H2,1e-10*av\n2,H2,H,H,1e-10*fuv\n")
+    net = Network(str(network), funcfile=False, state_variables=["fuv"])
+    template = tmp_path / "t.cpp"
+    template.write_text(
+        block(
+            "REPEAT idx, state_variable, state_member IN state_variables",
+            "double $state_variable$ = state.$state_member$;",
+        )
+    )
+    out = TemplateParser(net, template, echo_directives=False).parse_file()
+    assert out == "double fuv = state.fuv;\n"
+    # a table maps each name to the member of the host's state it is read from
+    renamed = Network(str(network), funcfile=False, state_variables={"fuv": "G0"})
+    out = TemplateParser(renamed, template, echo_directives=False).parse_file()
+    assert out == "double fuv = state.G0;\n"
+
+
+def test_jacobian_is_empty_without_an_analytic_jacobian(tmp_path):
+    network = tmp_path / "nojac.dat"
+    network.write_text("@format:idx,R,R,P,rate\n1,H,H,H2,1e-10*av\n")
+    net = Network(str(network), funcfile=False, analytic_jacobian=False)
+    template = tmp_path / "t.cpp"
+    template.write_text(block("REPEAT idx, expr IN jacobian", "jac($idx$) = $expr$;"))
+    out = TemplateParser(net, template, echo_directives=False).parse_file()
+    assert out == ""

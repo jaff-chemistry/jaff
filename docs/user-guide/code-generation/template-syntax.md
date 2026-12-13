@@ -139,6 +139,8 @@ $$JAFF END
 | `dtdt`     | `str`  | Language-specific total `dT/dt` expression |
 | `ninterp`  | `int`  | Number of [interpolation functions](table-interpolation.md) the network calls |
 | `species_floor` | `str` | Floor of the species abundances (`species_floor` in [`[network]`](jaffgen-toml.md), default `1e-30`), written as the shortest decimal that reads back as the same double |
+| `analytic_jacobian` | `int` | `1`, or `0` with `analytic_jacobian = false` in [`[network]`](jaffgen-toml.md), e.g. for a preprocessor condition around the Jacobian |
+| `numerical_cooling` | `int` | `1` with `cooling_jacobian = "numerical"` in [`[network]`](jaffgen-toml.md) and a `heatingCoolingRate` term, else `0` |
 
 Integer tokens accept inline arithmetic with `+`, `-`, `*`, `/` (see
 [Placeholders](#placeholders)):
@@ -332,6 +334,9 @@ with a `cse` variable support CSE.
 | `rhses`            | `idx, rhs, cse`        | RHS including the thermal row    | `THERMAL`, `RADIATION`              |
 | `jacobian`         | `idx, expr, cse`       | Jacobian matrix elements (2D)    | `THERMAL`, `RADIATION`              |
 | `radodes`          | `idx, radode, cse`     | Radiation moment ODEs            | `RADIATION` (`ORDER` only)          |
+| `cooling`          | `idx, expr, cse`       | The `heatingCoolingRate` term, volumetric (one item) | — |
+| `cooling_eos`      | `idx, expr, cse`       | $\partial E/\partial n_j$ for each species, then $\partial E/\partial T$, of the EOS | — |
+| `cooling_species`  | `idx, species_index`   | Indices of the species `cooling` depends on | — |
 | `flux_expressions` | `idx, flux_expression` | Flux = rate × reactant densities | —                                           |
 | `ode_expressions`  | `idx, ode_expression`  | ODE terms without assignment     | —                                           |
 
@@ -359,6 +364,7 @@ with a `cse` variable support CSE.
 | `charge_truths`                | `idx, charge_truth`                        | —              |
 | `charge_truths_ne`             | `idx, charge_truth_ne`                     | —              |
 | `parameters`                   | `idx, parameter, parameter_default`        | —              |
+| `state_variables`              | `idx, state_variable, state_member`        | —              |
 
 `parameters` lists, sorted, the free scalars of the network's expressions that the
 host code supplies at runtime, e.g. `crate` and `d2g` for GOW, or a symbol a
@@ -375,6 +381,17 @@ $$JAFF REPEAT idx, parameter, parameter_default IN parameters
 amrex::Real $parameter$ = $parameter_default$;
 $$JAFF END
 ```
+
+`state_variables` lists the network's state variables (`state_variables` in
+[`[network]`](jaffgen-toml.md)): free symbols of its expressions that the host code
+takes from its per-cell state, e.g. a local FUV field `G0`. They are not in
+`parameters`. `state_member` is the member of the host's state each is read from:
+the name itself, or its value in a table `state_variables = { rho_gas = "rho" }`.
+
+`jacobian` is empty for a network with `analytic_jacobian = false` in
+[`[network]`](jaffgen-toml.md): its symbolic Jacobian is never built.
+
+With `cooling_jacobian = "numerical"` in [`[network]`](jaffgen-toml.md), the energy row of `jacobian` leaves out the `heatingCoolingRate` term of the `.jfunc` (`dEdt_extra`), and the template differentiates that term itself by finite differences. `cooling` gives the term as one expression of `nden`, `tgas`, the parameters and the state variables, in erg cm$^{-3}$ s$^{-1}$; `cooling_species` gives the species it depends on; and `cooling_eos` gives the derivatives of the EOS energy $E(n, T)$ that turn differences at fixed $T$ into the columns of `jacobian`, which are taken at fixed $E$: $\partial X/\partial E = (\partial X/\partial T)/(\partial E/\partial T)$ and $\partial X/\partial n_j|_E = \partial X/\partial n_j|_T - (\partial X/\partial T)(\partial E/\partial n_j)/(\partial E/\partial T)$. The three are empty without `cooling_jacobian = "numerical"`. The option needs the volumetric `dedt` row (`THERMAL { MODE -> dedt  ENERGY -> volumetric }`) and a term that does not depend on the radiation field, and `rhs_jacobian` does not support it. A `REPEAT` emits each line of its body for all items before the next line, so a template that perturbs one species at a time puts each step on one line, as the Quokka template does.
 
 `specie_gammas` is each species' adiabatic index from the network's EOS
 (`[network.eos]`): `gamma` for `ideal`, the `gamma_map` entry or `default_gamma`

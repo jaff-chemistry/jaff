@@ -14,17 +14,19 @@ $$JAFF END
 /// Jacobian. A Quokka problem names the network type with Microphysics_Traits::Network.
 
 #include <cmath> // INFINITY, for an open top band edge; NAN and std::isnan, for a parameter without a default
+#include <limits> // the step of the finite differences of the heating and cooling
 
 #include <AMReX.H>
+#include <AMReX_Algorithm.H>
 #include <AMReX_Array.H>
 #include <AMReX_Extension.H>
 #include <AMReX_GpuQualifiers.H>
 #include <AMReX_ParmParse.H>
 #include <AMReX_REAL.H>
 
-// The table lookups the expressions call (functions named *interp*, and their derivatives
-// *_partial_N, the derivative with respect to argument N) are written by hand in tables.hpp next
-// to this file, in namespace quokka::networks. jaff does not write or overwrite tables.hpp. The
+// The table lookups the expressions call (functions named *interp*, and, for the analytic Jacobian,
+// their derivatives *_partial_N, the derivative with respect to argument N) are written by hand in
+// tables.hpp next to this file, in namespace quokka::networks. jaff does not write or overwrite tables.hpp. The
 // condition below is a constant once generated, so clang-tidy's check for constant conditions is off on it.
 $$JAFF SUB ninterp
 #if $ninterp$ > 0 // NOLINT(readability-avoid-unconditional-preprocessor-if)
@@ -41,7 +43,7 @@ namespace quokka::networks
 // radiation bands ([network.radiation] in jaffgen.toml) gets a density and a flux moment per band,
 // interleaved in state.rn, so it integrates the photon flux (integrate_rad_flux). A network without
 // them is chemistry only: NumChemBands = 0 and no radiation equations.
-$$JAFF DEFINE quokka {
+$$JAFF DEFINE quokka_names {
     REPLACE {
         "radeden\[\s*(\d+)\s*\]" -> "state.rn[2*\1]"
         "photden\[\s*(\d+)\s*\]" -> "state.rn[2*\1]"
@@ -50,6 +52,8 @@ $$JAFF DEFINE quokka {
         "tgas" -> "state.T"
         "c_hat" -> "state.c_hat"
     }
+}
+$$JAFF DEFINE quokka_equations {
     THERMAL { MODE -> dedt  ENERGY -> volumetric }
     RADIATION { ENABLED -> auto }
 }
@@ -152,9 +156,17 @@ $$JAFF END
 	AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE static void rhs(const BurnT &state, [[maybe_unused]] const Params &p, Vector &ydot)
 	{
 		$$JAFF REPEAT idx, parameter IN parameters
-		const amrex::Real $parameter$ = p.$parameter$;
+		[[maybe_unused]] const amrex::Real $parameter$ = p.$parameter$;
 		$$JAFF END
-		$$JAFF REPEAT idx, rhs, cse IN rhses { USE quokka }
+		// The network's state variables ([network] state_variables in jaffgen.toml), e.g. a local FUV field, are
+		// members of the burn state.
+		$$JAFF REPEAT idx, state_variable, state_member IN state_variables
+		[[maybe_unused]] const amrex::Real $state_variable$ = state.$state_member$;
+		$$JAFF END
+		$$JAFF REPEAT idx, rhs, cse IN rhses {
+			USE quokka_names
+			USE quokka_equations
+		}
 		const amrex::Real cse$idx$ = $cse$;
 		ydot[$idx$] = $rhs$;
 		$$JAFF END
@@ -162,17 +174,108 @@ $$JAFF END
 		ydot[NumSpec] /= state.rho;
 	}
 
+	// With cooling_jacobian = "numerical" in [network] of jaffgen.toml, the heating and cooling not tied to a reaction
+	// (the .jfunc's heatingCoolingRate) are left out of the analytic Jacobian, and jac adds their derivatives by forward
+	// differences. This keeps table lookups, max() and piecewise fits out of the symbolic derivatives.
+	$$JAFF SUB numerical_cooling
+#if $numerical_cooling$ // NOLINT(readability-avoid-unconditional-preprocessor-if)
+	$$JAFF END
+	/// The heating minus cooling not tied to a reaction [erg cm^-3 s^-1], at the species and temperature of state.
+	template <typename BurnT>
+	AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE static auto heating_cooling_rate(const BurnT &state, [[maybe_unused]] const Params &p) -> amrex::Real
+	{
+		$$JAFF REPEAT idx, parameter IN parameters
+		[[maybe_unused]] const amrex::Real $parameter$ = p.$parameter$;
+		$$JAFF END
+		$$JAFF REPEAT idx, state_variable, state_member IN state_variables
+		[[maybe_unused]] const amrex::Real $state_variable$ = state.$state_member$;
+		$$JAFF END
+		$$JAFF REPEAT idx, expr, cse IN cooling { USE quokka_names }
+		const amrex::Real cse$idx$ = $cse$;
+		return $expr$;
+		$$JAFF END
+	}
+
+	/// The forward difference of heating_cooling_rate in species j, with step h; s is a copy of state, restored on return.
+	template <typename BurnT>
+	AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE static auto CoolingSpeciesDerivative(const BurnT &state, const Params &p, BurnT &s, const amrex::Real x0,
+										   const int j, const amrex::Real h) -> amrex::Real
+	{
+		s.xn[j] = state.xn[j] + h;
+		const amrex::Real d = (heating_cooling_rate(s, p) - x0) / (s.xn[j] - state.xn[j]);
+		s.xn[j] = state.xn[j];
+		return d;
+	}
+
+	/// Add to jac (in jaff's variables: the species and the volumetric energy E) the derivatives of heating_cooling_rate,
+	/// by forward differences in T and in each species it depends on. At fixed E the temperature changes with the
+	/// species, through the EOS: dX/dn_j|_E = dX/dn_j|_T - (dX/dT) (dE/dn_j) / (dE/dT), and dX/dE = (dX/dT) / (dE/dT).
+	template <typename BurnT, typename MatrixType>
+	AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE static void add_cooling_jacobian(const BurnT &state, const Params &p, MatrixType &jac)
+	{
+		// the derivatives of E(n, T) of the EOS: dE/dn_j for each species, then dE/dT
+		amrex::GpuArray<amrex::Real, NumSpec + 1> deos{};
+		$$JAFF REPEAT idx, expr, cse IN cooling_eos { USE quokka_names }
+		const amrex::Real cse$idx$ = $cse$;
+		deos[$idx$] = $expr$;
+		$$JAFF END
+		// the relative step of a forward difference, sqrt of the machine epsilon. A species step is relative to the
+		// species, as a step relative to the total density would change a trace species by a large fraction and bias
+		// the difference by the curvature of the rate; it is at least epsilon times the total density, so that a species
+		// at zero still gets a step.
+		const amrex::Real eps = std::numeric_limits<amrex::Real>::epsilon();
+		const amrex::Real rel_step = std::sqrt(eps);
+		amrex::Real ntot = 0.0;
+		for (int j = 0; j < NumSpec; ++j) {
+			ntot += std::abs(state.xn[j]);
+		}
+		const amrex::Real x0 = heating_cooling_rate(state, p);
+		BurnT s = state;
+		s.T = state.T * (1.0 + rel_step);
+		const amrex::Real dx_dT = (heating_cooling_rate(s, p) - x0) / (s.T - state.T);
+		s.T = state.T;
+		// one line per species: REPEAT emits each line of its body for all the items before the next line
+		$$JAFF REPEAT idx, species_index IN cooling_species
+		jac(NumSpec, $species_index$) += CoolingSpeciesDerivative(state, p, s, x0, $species_index$, rel_step * amrex::max(std::abs(state.xn[$species_index$]), eps * ntot));
+		$$JAFF END
+		for (int j = 0; j < NumSpec; ++j) {
+			jac(NumSpec, j) -= dx_dT * deos[j] / deos[NumSpec];
+		}
+		jac(NumSpec, NumSpec) += dx_dT / deos[NumSpec];
+	}
+#endif
+
+	// Without an analytic Jacobian ([network] analytic_jacobian = false in jaffgen.toml) the network has no jac, and
+	// the problem must set Microphysics_Traits::analytic_jacobian = false, so that the burn uses finite differences.
+	// The condition is a constant once generated, so clang-tidy's check for constant conditions is off on it.
+	$$JAFF SUB analytic_jacobian
+#if $analytic_jacobian$ // NOLINT(readability-avoid-unconditional-preprocessor-if)
+	$$JAFF END
 	/// The Jacobian of rhs. The caller zeroes jac first, so only the nonzero entries are written.
 	template <typename BurnT, typename MatrixType>
 	AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE static void jac(const BurnT &state, [[maybe_unused]] const Params &p, MatrixType &jac)
 	{
 		$$JAFF REPEAT idx, parameter IN parameters
-		const amrex::Real $parameter$ = p.$parameter$;
+		[[maybe_unused]] const amrex::Real $parameter$ = p.$parameter$;
 		$$JAFF END
-		$$JAFF REPEAT idx, expr, cse IN jacobian { USE quokka }
+		// The network's state variables ([network] state_variables in jaffgen.toml), e.g. a local FUV field, are
+		// members of the burn state.
+		$$JAFF REPEAT idx, state_variable, state_member IN state_variables
+		[[maybe_unused]] const amrex::Real $state_variable$ = state.$state_member$;
+		$$JAFF END
+		$$JAFF REPEAT idx, expr, cse IN jacobian {
+			USE quokka_names
+			USE quokka_equations
+		}
 		const amrex::Real cse$idx$ = $cse$;
 		jac($idx$, $idx$) = $expr$;
 		$$JAFF END
+		$$JAFF SUB numerical_cooling
+#if $numerical_cooling$ // NOLINT(readability-avoid-unconditional-preprocessor-if)
+		$$JAFF END
+		// the heating and cooling not tied to a reaction, which the analytic entries above leave out
+		add_cooling_jacobian(state, p, jac);
+#endif
 		// jaff's energy row and column are those of E = rho e: the row is d(dE/dt) and the column
 		// d/dE. Change them to e, with rho fixed during the burn: the row divides by rho, the column
 		// multiplies by rho, and d(de/dt)/de = d(dE/dt)/dE is unchanged. The equations are the
@@ -186,6 +289,7 @@ $$JAFF END
 			}
 		}
 	}
+#endif
 
 	// NOLINTEND
 };

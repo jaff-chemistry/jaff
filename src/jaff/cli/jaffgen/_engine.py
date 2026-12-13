@@ -256,12 +256,24 @@ class JaffGen:
         if (v := np.get("expand_nuclei")) is not None:
             sn.expand_nuclei = v
         if (v := np.get("funcfile")) is not None:
-            # Booleans toggle the sibling-file scan; anything else is a path.
-            sn.funcfile = v if isinstance(v, bool) else self.resolve_path(v, cdir).abspath
+            # Booleans toggle the sibling-file scan; a list holds several paths,
+            # parsed in order; anything else is a path.
+            if isinstance(v, bool):
+                sn.funcfile = v
+            elif isinstance(v, list):
+                sn.funcfile = [self.resolve_path(f, cdir).abspath for f in v]
+            else:
+                sn.funcfile = self.resolve_path(v, cdir).abspath
         if (v := np.get("duplicate_policy")) is not None:
             sn.duplicate_policy = v
         if (v := np.get("species_floor")) is not None:
             sn.species_floor = v
+        if (v := np.get("state_variables")) is not None:
+            sn.state_variables = v
+        if (v := np.get("analytic_jacobian")) is not None:
+            sn.analytic_jacobian = v
+        if (v := np.get("cooling_jacobian")) is not None:
+            sn.cooling_jacobian = v
 
         nr = np.get("radiation") or {}
         if nr:
@@ -711,6 +723,9 @@ class JaffGen:
             eos_props=EosProps(**sn.eos) if sn.eos is not None else None,
             parameter_defaults=sn.parameter_defaults,
             species_floor=sn.species_floor,
+            state_variables=sn.state_variables,
+            analytic_jacobian=sn.analytic_jacobian,
+            cooling_jacobian=sn.cooling_jacobian,
             _from_cli=sn._from_cli,
             _metadata=sn._metadata,
         )

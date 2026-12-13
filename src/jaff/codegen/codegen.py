@@ -596,6 +596,143 @@ class Codegen:
 
         return []
 
+    def _jacobian_thermal_rows(self, thermal: str, energy: str) -> list[sp.Expr]:
+        """Thermal row of the analytic Jacobian: :meth:`_thermal_rows`, except that
+        with ``cooling_jacobian = "numerical"`` the energy row is
+        :attr:`Thermodynamics.dEdt_chemical` alone, since templates differentiate
+        :attr:`Thermodynamics.dEdt_extra` by finite differences.
+
+        Raises
+        ------
+        ValueError
+            If ``cooling_jacobian`` is ``"numerical"`` and the row is not the
+            volumetric ``dedt`` (the finite differences of the templates are of
+            the volumetric dE/dt).
+        """
+        if self.net.cooling_jacobian != "numerical" or thermal == "none":
+            return self._thermal_rows(thermal, energy)
+
+        if thermal != "dedt" or energy != "volumetric":
+            raise ValueError(
+                "cooling_jacobian = 'numerical' needs the thermal row dedt with the "
+                f"volumetric energy, got {thermal!r} and {energy!r}"
+            )
+
+        return [self.net.thermodynamics.dEdt_chemical.volumetric]
+
+    def _cooling_expr(self) -> sp.Expr:
+        """The volumetric dE/dt not tied to a reaction (``heatingCoolingRate``).
+
+        Raises
+        ------
+        ValueError
+            If it depends on the radiation field, which the finite differences of
+            the templates do not perturb.
+        """
+        expr = self.net.thermodynamics.dEdt_extra.volumetric
+        names = {str(getattr(s, "base", s)) for s in expr.free_symbols}
+        radiation = names & {"photden", "radeden", "rflux"}
+        if radiation:
+            raise ValueError(
+                "cooling_jacobian = 'numerical' needs a heatingCoolingRate that does "
+                f"not depend on the radiation field, but it uses {', '.join(sorted(radiation))}"
+            )
+
+        return expr
+
+    def get_indexed_cooling(
+        self, use_cse: bool = True, cse_var: str = "cse", cse_suffix: str = ""
+    ) -> IndexedReturn:
+        """The volumetric heating minus cooling not tied to a reaction, as one
+        expression, for a template to differentiate by finite differences.
+
+        This is :attr:`Thermodynamics.dEdt_extra` (the ``heatingCoolingRate`` of the
+        ``.jfunc``) in erg cm⁻³ s⁻¹, in terms of ``nden``, ``tgas`` and the
+        network's parameters and state variables.
+
+        Parameters
+        ----------
+        use_cse : bool, optional
+            Apply CSE.  Default ``True``.
+        cse_var : str, optional
+            Prefix for CSE temporary variable names.  Default ``"cse"``.
+        cse_suffix : str, optional
+            Text appended after the index of each CSE temporary name.  Default ``""``.
+
+        Returns
+        -------
+        IndexedReturn
+            ``"extras"["cse"]`` holds the CSE temporaries and ``"expressions"`` the
+            one expression, at index 0.
+
+        Raises
+        ------
+        ValueError
+            If the expression depends on the radiation field.
+        """
+        return self._indexed_with_cse(
+            [self._cooling_expr()], use_cse, cse_var, cse_suffix
+        )
+
+    def _indexed_with_cse(
+        self, exprs: list[sp.Expr], use_cse: bool, cse_var: str, cse_suffix: str
+    ) -> IndexedReturn:
+        """*exprs* as code, at indices 0, 1, ..., with optional joint CSE."""
+        ir: IndexedReturn = {
+            "extras": {"cse": IndexedList()},
+            "expressions": IndexedList(),
+        }
+        if use_cse:
+            symbols = self._cse_symbols(cse_var, cse_suffix)
+            replacements, exprs = sp.cse(exprs, symbols=symbols)
+            replacements = self.__prune_cse(replacements, exprs)
+            for var, expr in replacements:
+                idx = self._cse_index(var, cse_var, cse_suffix)
+                code = self.lang.code_gen(
+                    expr, strict=False, allow_unknown_functions=True
+                )
+                ir["extras"]["cse"].append(IndexedValue([idx], code))
+        for i, expr in enumerate(exprs):
+            code = self.lang.code_gen(expr, strict=False, allow_unknown_functions=True)
+            ir["expressions"].append(IndexedValue([i], code))
+        return ir
+
+    def get_cooling_species(self) -> list[int]:
+        """Indices of the species that :meth:`get_indexed_cooling` depends on, sorted.
+
+        Raises
+        ------
+        ValueError
+            If the expression depends on the radiation field.
+        """
+        ndens = self.net.symbols.ndens
+        atoms = self._cooling_expr().free_symbols
+        return [i for i in range(self.net.species.count) if ndens[i] in atoms]
+
+    def get_indexed_cooling_eos(
+        self, use_cse: bool = True, cse_var: str = "cse", cse_suffix: str = ""
+    ) -> IndexedReturn:
+        """The derivatives of the volumetric internal energy E(n, T) of the EOS
+        that a template needs to turn finite differences in T and the species
+        densities into the Jacobian columns of the densities and of E.
+
+        Items ``0 .. nspec-1`` are ∂E/∂n_j at fixed T, and item ``nspec`` is ∂E/∂T.
+        With them ``∂X/∂E = (∂X/∂T)/(∂E/∂T)`` and
+        ``∂X/∂n_j|_E = ∂X/∂n_j|_T − (∂X/∂T)(∂E/∂n_j)/(∂E/∂T)``, as in the analytic
+        Jacobian.
+
+        Returns
+        -------
+        IndexedReturn
+            ``"expressions"`` holds the ``nspec + 1`` derivatives, and
+            ``"extras"["cse"]`` the CSE temporaries.
+        """
+        e_form = self.net.thermodynamics.eos.normaliser("volumetric")
+        ndens = self.net.symbols.ndens
+        derivs = [sp.diff(e_form, ndens[j]) for j in range(self.net.species.count)]
+        derivs.append(sp.diff(e_form, self.net.symbols.tgas))
+        return self._indexed_with_cse(derivs, use_cse, cse_var, cse_suffix)
+
     def _energy_column(
         self,
         jacobian_matrix: sp.Matrix,
@@ -1191,7 +1328,7 @@ class Codegen:
             n_rad_eqns = (
                 2 * self.net.radiation.nbands if radiation and self.net.radiation else 0
             )
-            thermal_rows = self._thermal_rows(thermal, energy)
+            thermal_rows = self._jacobian_thermal_rows(thermal, energy)
             n_ode_eqns = n_species + len(thermal_rows) + n_rad_eqns
 
             # Scalar differentiation symbols for each state variable.
@@ -1636,6 +1773,13 @@ class Codegen:
         self, thermal: str, cse_var: str, energy: str, cse_suffix: str
     ) -> Tuple[IndexedReturn, IndexedReturn]:
         """Build both parts of :meth:`get_indexed_rhs_jacobian`."""
+        if self.net.cooling_jacobian == "numerical" and thermal != "none":
+            # the RHS and the Jacobian share one thermal row here, but the Jacobian's
+            # would have to leave out the heatingCoolingRate term
+            raise ValueError(
+                "cooling_jacobian = 'numerical' is not supported by rhs_jacobian; "
+                "use the rhses and jacobian properties"
+            )
         with jaff_progress.indeterminate("Generating shared rhs/jacobian"):
             n_species = self.net.species.count
             tgas = self.net.symbols.tgas

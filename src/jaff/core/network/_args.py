@@ -24,7 +24,7 @@ class NetworkArgs:
     config: str | Path | None = None
     errors: bool = False
     label: str | None = None
-    funcfile: bool | str | Path = True
+    funcfile: bool | str | Path | list[str | Path] = True
     duplicate_policy: str | None = None
     expand_nuclei: bool = True
     rad_bands: list = field(default_factory=list)
@@ -40,6 +40,9 @@ class NetworkArgs:
     eos: dict[str, Any] | None = None
     parameter_defaults: dict[str, Any] | None = None
     species_floor: float = 1e-30
+    state_variables: list[str] | dict[str, str] | None = None
+    analytic_jacobian: bool = True
+    cooling_jacobian: str = "analytic"
     background_field: str = "draine"
     c: float = constants.c.cgs.value
     pi_database: str = "norad"

@@ -50,6 +50,14 @@ def test_free_symbols_excludes_nden_entries():
     assert NetworkSymbols.free_symbols(expr) == {Symbol("tgas"), Symbol("av")}
 
 
+def test_free_symbols_keeps_names_containing_nden():
+    # only the nden entries are dropped, not every name that contains "nden"
+    nden = sympy.IndexedBase("nden")
+    dependent = Symbol("temperature_dependent")
+    expr = nden[0] * dependent + Symbol("nden_scale")
+    assert NetworkSymbols.free_symbols(expr) == {dependent, Symbol("nden_scale")}
+
+
 def _h_h2(make_network):
     net = make_network(TWO_SPECIES, funcfile=False)
     return net, net.species["H"].index, net.species["H2"].index
@@ -111,6 +119,35 @@ def test_introspection_sets(make_network):
     assert net.symbols.interp_functions == frozenset({"foo_interp"})
     assert net.symbols.undefined_functions == frozenset({"bar"})
     assert net.symbols.parameters == ("av", "crate")
+
+
+def test_state_variables_are_not_parameters(make_network):
+    net = make_network(INTROSPECT, funcfile=False, state_variables=["crate"])
+    assert net.symbols.state_variables == ("crate",)
+    assert net.symbols.parameters == ("av",)
+
+
+@pytest.mark.parametrize("value", ["crate", ["crate", 1], {"crate": 1}])
+def test_state_variables_must_be_names(make_network, value):
+    with pytest.raises(ParserError, match="state variables"):
+        make_network(INTROSPECT, funcfile=False, state_variables=value)
+
+
+def test_state_variables_must_be_free_symbols_of_the_network(make_network):
+    net = make_network(INTROSPECT, funcfile=False, state_variables=["G0"])
+    with pytest.raises(ParserError, match="G0"):
+        net.symbols.state_variables
+
+
+def test_state_variables_take_no_parameter_default(make_network):
+    net = make_network(
+        INTROSPECT,
+        funcfile=False,
+        state_variables=["crate"],
+        parameter_defaults={"crate": 1.0},
+    )
+    with pytest.raises(ParserError, match="crate"):
+        net.symbols.parameter_defaults
 
 
 def test_parameter_defaults_follow_the_parameters(make_network):

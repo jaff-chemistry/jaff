@@ -94,6 +94,19 @@ def _expressions(
     )
 
 
+def _numerical_cooling(prop: RepeatProp) -> RepeatProp:
+    """*prop*, empty unless the network has ``cooling_jacobian = "numerical"``."""
+
+    def source(c: RenderContext, kw: Dict[str, Any]) -> Any:
+        if c.net.cooling_jacobian != "numerical":
+            return (
+                {"expressions": [], "extras": {"cse": []}} if "cse" in prop.vars else []
+            )
+        return prop.source(c, kw)
+
+    return RepeatProp(prop.vars, source, prop.groups)
+
+
 def _resolve_auto(c: RenderContext, kw: Dict[str, Any]) -> Dict[str, Any]:
     """*kw* with ``RADIATION ENABLED -> auto`` replaced by whether the network has
     radiation bands."""
@@ -126,6 +139,20 @@ def _specie_gammas(c: RenderContext) -> List[float]:
         raise TemplateError(f"specie_gammas: {e}") from None
 
 
+def _state_variables(c: RenderContext) -> Dict[str, Any]:
+    """The network's state variables, with the member of the host's state each is
+    read from as the special variable ``state_member``."""
+    try:
+        names = c.net.symbols.state_variables
+    except ParserError as e:
+        raise TemplateError(f"state_variables: {e}") from None
+
+    return {
+        "extras": {"state_member": [c.net.state_variables[n] for n in names]},
+        "expressions": list(names),
+    }
+
+
 def _parameters(c: RenderContext) -> Dict[str, Any]:
     """The network's runtime parameters, with the default of each as the special
     variable ``parameter_default``: the shortest decimal that reads back as the same
@@ -156,7 +183,15 @@ PROPERTIES: Dict[str, RepeatProp] = {
     "odes": _expressions("ode", "get_indexed_odes"),
     "radodes": _expressions("radode", "get_indexed_radodes", _RADODES),
     "rhses": _expressions("rhs", "get_indexed_rhs", _THERMAL),
-    "jacobian": _expressions("expr", "get_indexed_jacobian", _THERMAL),
+    "jacobian": RepeatProp(
+        ("idx", "expr", "cse"),
+        lambda c, kw: (
+            c.cg.get_indexed_jacobian(**_resolve_auto(c, kw))
+            if c.net.analytic_jacobian
+            else {"expressions": [], "extras": {"cse": []}}
+        ),
+        _THERMAL,
+    ),
     # One evaluation of the RHS and the Jacobian with shared temporaries: emit
     # rhs_jacobian (temporaries and RHS rows) first, then rhs_jacobian_entries
     # (Jacobian entries only) in the same scope, with the same options.
@@ -180,6 +215,18 @@ PROPERTIES: Dict[str, RepeatProp] = {
     "elements": _items("element", lambda c: c.net.elements.symbols()),
     "specie_masses": _items("specie_mass", lambda c: c.net.species.masses()),
     "specie_gammas": _items("specie_gamma", _specie_gammas),
+    # cooling_jacobian = "numerical": the heatingCoolingRate term, the species it
+    # depends on, and the EOS derivatives (dE/dn_j, then dE/dT) that turn its finite
+    # differences into Jacobian columns
+    # (all empty otherwise, so a template may hold them unconditionally)
+    "cooling": _numerical_cooling(_expressions("expr", "get_indexed_cooling")),
+    "cooling_species": _numerical_cooling(
+        _items("species_index", lambda c: c.cg.get_cooling_species())
+    ),
+    "cooling_eos": _numerical_cooling(_expressions("expr", "get_indexed_cooling_eos")),
+    "state_variables": RepeatProp(
+        ("idx", "state_variable", "state_member"), lambda c, kw: _state_variables(c)
+    ),
     "parameters": RepeatProp(
         ("idx", "parameter", "parameter_default"), lambda c, kw: _parameters(c)
     ),
