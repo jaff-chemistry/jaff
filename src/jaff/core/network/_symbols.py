@@ -336,6 +336,7 @@ class NetworkSymbols:
         if radiation is not None and isinstance(radiation.c, (str, Symbol)):
             excluded.add(str(radiation.c))
 
+        excluded.update(self.state_variables)
         names = {
             s.name
             for s in self.variables
@@ -357,6 +358,29 @@ class NetworkSymbols:
             names.add(self.zd.name)
 
         return tuple(sorted(names))
+
+    @cached_property
+    def state_variables(self) -> tuple[str, ...]:
+        """Names of the free scalars a host code supplies per cell from its state.
+
+        These are the network's ``state_variables`` (``[network] state_variables`` in
+        ``jaffgen.toml``), e.g. a local FUV field ``G0``. They are not
+        :attr:`parameters`.
+
+        Raises
+        ------
+        ParserError
+            If a name is not a free symbol of the network's expressions.
+        """
+        names = {s.name for s in self.variables if isinstance(s, Symbol)}
+        unknown = [name for name in self._net.state_variables if name not in names]
+        if unknown:
+            raise ParserError(
+                f"State variables {', '.join(unknown)} are not free symbols of the "
+                f"network's expressions"
+            )
+
+        return self._net.state_variables
 
     @cached_property
     def parameter_defaults(self) -> tuple[float | None, ...]:

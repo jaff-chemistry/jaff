@@ -24,4 +24,6 @@ TOKENS: Dict[str, Getter] = {
     "ninterp": lambda c: len(c.net.symbols.interp_functions),
     # the shortest decimal that reads back as the same double, like the parameter defaults
     "species_floor": lambda c: repr(c.net.species_floor),
+    # 1 or 0, e.g. for a preprocessor condition around the Jacobian
+    "analytic_jacobian": lambda c: int(c.net.analytic_jacobian),
 }

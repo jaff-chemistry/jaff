@@ -156,7 +156,15 @@ PROPERTIES: Dict[str, RepeatProp] = {
     "odes": _expressions("ode", "get_indexed_odes"),
     "radodes": _expressions("radode", "get_indexed_radodes", _RADODES),
     "rhses": _expressions("rhs", "get_indexed_rhs", _THERMAL),
-    "jacobian": _expressions("expr", "get_indexed_jacobian", _THERMAL),
+    "jacobian": RepeatProp(
+        ("idx", "expr", "cse"),
+        lambda c, kw: (
+            c.cg.get_indexed_jacobian(**_resolve_auto(c, kw))
+            if c.net.analytic_jacobian
+            else {"expressions": [], "extras": {"cse": []}}
+        ),
+        _THERMAL,
+    ),
     # One evaluation of the RHS and the Jacobian with shared temporaries: emit
     # rhs_jacobian (temporaries and RHS rows) first, then rhs_jacobian_entries
     # (Jacobian entries only) in the same scope, with the same options.
@@ -180,6 +188,9 @@ PROPERTIES: Dict[str, RepeatProp] = {
     "elements": _items("element", lambda c: c.net.elements.symbols()),
     "specie_masses": _items("specie_mass", lambda c: c.net.species.masses()),
     "specie_gammas": _items("specie_gamma", _specie_gammas),
+    "state_variables": _items(
+        "state_variable", lambda c: list(c.net.symbols.state_variables)
+    ),
     "parameters": RepeatProp(
         ("idx", "parameter", "parameter_default"), lambda c, kw: _parameters(c)
     ),

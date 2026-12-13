@@ -262,6 +262,10 @@ class JaffGen:
             sn.duplicate_policy = v
         if (v := np.get("species_floor")) is not None:
             sn.species_floor = v
+        if (v := np.get("state_variables")) is not None:
+            sn.state_variables = v
+        if (v := np.get("analytic_jacobian")) is not None:
+            sn.analytic_jacobian = v
 
         nr = np.get("radiation") or {}
         if nr:
@@ -711,6 +715,8 @@ class JaffGen:
             eos_props=EosProps(**sn.eos) if sn.eos is not None else None,
             parameter_defaults=sn.parameter_defaults,
             species_floor=sn.species_floor,
+            state_variables=sn.state_variables,
+            analytic_jacobian=sn.analytic_jacobian,
             _from_cli=sn._from_cli,
             _metadata=sn._metadata,
         )

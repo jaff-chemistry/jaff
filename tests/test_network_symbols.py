@@ -121,6 +121,29 @@ def test_introspection_sets(make_network):
     assert net.symbols.parameters == ("av", "crate")
 
 
+def test_state_variables_are_not_parameters(make_network):
+    net = make_network(INTROSPECT, funcfile=False, state_variables=["crate"])
+    assert net.symbols.state_variables == ("crate",)
+    assert net.symbols.parameters == ("av",)
+
+
+def test_state_variables_must_be_free_symbols_of_the_network(make_network):
+    net = make_network(INTROSPECT, funcfile=False, state_variables=["G0"])
+    with pytest.raises(ParserError, match="G0"):
+        net.symbols.state_variables
+
+
+def test_state_variables_take_no_parameter_default(make_network):
+    net = make_network(
+        INTROSPECT,
+        funcfile=False,
+        state_variables=["crate"],
+        parameter_defaults={"crate": 1.0},
+    )
+    with pytest.raises(ParserError, match="crate"):
+        net.symbols.parameter_defaults
+
+
 def test_parameter_defaults_follow_the_parameters(make_network):
     net = make_network(INTROSPECT, funcfile=False, parameter_defaults={"crate": 2})
     assert net.symbols.parameter_defaults == (None, 2.0)

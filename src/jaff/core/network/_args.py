@@ -40,6 +40,8 @@ class NetworkArgs:
     eos: dict[str, Any] | None = None
     parameter_defaults: dict[str, Any] | None = None
     species_floor: float = 1e-30
+    state_variables: list[str] | None = None
+    analytic_jacobian: bool = True
     background_field: str = "draine"
     c: float = constants.c.cgs.value
     pi_database: str = "norad"

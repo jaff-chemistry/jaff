@@ -42,6 +42,13 @@ def test_sub_species_floor_is_the_shortest_round_trip_decimal(net, tmp_path):
     assert render(floored, tmp_path, text) == "x = 1e-100\n"
 
 
+def test_sub_analytic_jacobian_is_1_by_default_and_0_without_it(net, tmp_path):
+    text = "$$JAFF SUB analytic_jacobian\n#if $analytic_jacobian$\n$$JAFF END\n"
+    assert render(net, tmp_path, text) == "#if 1\n"
+    without = Network(str(FIXTURES / "react_cie_hepp.jet"), analytic_jacobian=False)
+    assert render(without, tmp_path, text) == "#if 0\n"
+
+
 @pytest.mark.parametrize(
     "name, comment", [("t.py", "#"), ("t.cpp", "//"), ("t.f90", "!")]
 )

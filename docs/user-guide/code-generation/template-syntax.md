@@ -139,6 +139,7 @@ $$JAFF END
 | `dtdt`     | `str`  | Language-specific total `dT/dt` expression |
 | `ninterp`  | `int`  | Number of [interpolation functions](table-interpolation.md) the network calls |
 | `species_floor` | `str` | Floor of the species abundances (`species_floor` in [`[network]`](jaffgen-toml.md), default `1e-30`), written as the shortest decimal that reads back as the same double |
+| `analytic_jacobian` | `int` | `1`, or `0` with `analytic_jacobian = false` in [`[network]`](jaffgen-toml.md), e.g. for a preprocessor condition around the Jacobian |
 
 Integer tokens accept inline arithmetic with `+`, `-`, `*`, `/` (see
 [Placeholders](#placeholders)):
@@ -359,6 +360,7 @@ with a `cse` variable support CSE.
 | `charge_truths`                | `idx, charge_truth`                        | —              |
 | `charge_truths_ne`             | `idx, charge_truth_ne`                     | —              |
 | `parameters`                   | `idx, parameter, parameter_default`        | —              |
+| `state_variables`              | `idx, state_variable`                      | —              |
 
 `parameters` lists, sorted, the free scalars of the network's expressions that the
 host code supplies at runtime, e.g. `crate` and `d2g` for GOW, or a symbol a
@@ -375,6 +377,14 @@ $$JAFF REPEAT idx, parameter, parameter_default IN parameters
 amrex::Real $parameter$ = $parameter_default$;
 $$JAFF END
 ```
+
+`state_variables` lists the network's state variables (`state_variables` in
+[`[network]`](jaffgen-toml.md)): free symbols of its expressions that the host code
+takes from its per-cell state, e.g. a local FUV field `G0`. They are not in
+`parameters`.
+
+`jacobian` is empty for a network with `analytic_jacobian = false` in
+[`[network]`](jaffgen-toml.md): its symbolic Jacobian is never built.
 
 `specie_gammas` is each species' adiabatic index from the network's EOS
 (`[network.eos]`): `gamma` for `ideal`, the `gamma_map` entry or `default_gamma`

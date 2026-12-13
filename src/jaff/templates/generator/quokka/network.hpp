@@ -22,9 +22,9 @@ $$JAFF END
 #include <AMReX_ParmParse.H>
 #include <AMReX_REAL.H>
 
-// The table lookups the expressions call (functions named *interp*, and their derivatives
-// *_partial_N, the derivative with respect to argument N) are written by hand in tables.hpp next
-// to this file, in namespace quokka::networks. jaff does not write or overwrite tables.hpp. The
+// The table lookups the expressions call (functions named *interp*, and, for the analytic Jacobian,
+// their derivatives *_partial_N, the derivative with respect to argument N) are written by hand in
+// tables.hpp next to this file, in namespace quokka::networks. jaff does not write or overwrite tables.hpp. The
 // condition below is a constant once generated, so clang-tidy's check for constant conditions is off on it.
 $$JAFF SUB ninterp
 #if $ninterp$ > 0 // NOLINT(readability-avoid-unconditional-preprocessor-if)
@@ -154,6 +154,11 @@ $$JAFF END
 		$$JAFF REPEAT idx, parameter IN parameters
 		const amrex::Real $parameter$ = p.$parameter$;
 		$$JAFF END
+		// The network's state variables ([network] state_variables in jaffgen.toml), e.g. a local FUV field, are
+		// members of the burn state.
+		$$JAFF REPEAT idx, state_variable IN state_variables
+		const amrex::Real $state_variable$ = state.$state_variable$;
+		$$JAFF END
 		$$JAFF REPEAT idx, rhs, cse IN rhses { USE quokka }
 		const amrex::Real cse$idx$ = $cse$;
 		ydot[$idx$] = $rhs$;
@@ -162,12 +167,23 @@ $$JAFF END
 		ydot[NumSpec] /= state.rho;
 	}
 
+	// Without an analytic Jacobian ([network] analytic_jacobian = false in jaffgen.toml) the network has no jac, and
+	// the problem must set Microphysics_Traits::analytic_jacobian = false, so that the burn uses finite differences.
+	// The condition is a constant once generated, so clang-tidy's check for constant conditions is off on it.
+	$$JAFF SUB analytic_jacobian
+#if $analytic_jacobian$ // NOLINT(readability-avoid-unconditional-preprocessor-if)
+	$$JAFF END
 	/// The Jacobian of rhs. The caller zeroes jac first, so only the nonzero entries are written.
 	template <typename BurnT, typename MatrixType>
 	AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE static void jac(const BurnT &state, [[maybe_unused]] const Params &p, MatrixType &jac)
 	{
 		$$JAFF REPEAT idx, parameter IN parameters
 		const amrex::Real $parameter$ = p.$parameter$;
+		$$JAFF END
+		// The network's state variables ([network] state_variables in jaffgen.toml), e.g. a local FUV field, are
+		// members of the burn state.
+		$$JAFF REPEAT idx, state_variable IN state_variables
+		const amrex::Real $state_variable$ = state.$state_variable$;
 		$$JAFF END
 		$$JAFF REPEAT idx, expr, cse IN jacobian { USE quokka }
 		const amrex::Real cse$idx$ = $cse$;
@@ -186,6 +202,7 @@ $$JAFF END
 			}
 		}
 	}
+#endif
 
 	// NOLINTEND
 };
