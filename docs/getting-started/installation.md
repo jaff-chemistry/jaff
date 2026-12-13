@@ -23,7 +23,37 @@ python --version
 
 We recommend installing JAFF inside a virtual environment to avoid conflicts with other packages.
 
-### 1. Create and activate a virtual environment
+### Quick setup (Linux/macOS)
+
+The repository ships a script that sets up the environment in one step:
+
+```bash
+git clone https://github.com/jaff-chemistry/jaff.git
+cd jaff
+./scripts/setup_venv.sh
+source .venv/bin/activate
+```
+
+The script:
+
+1. installs [uv](https://docs.astral.sh/uv/) into `~/.local/bin` if it is not
+   already on your `PATH` (this needs `curl`);
+2. creates (or updates) a virtual environment in `.venv/` at the repository
+   root with `uv sync --locked`: the exact dependency versions of `uv.lock`, the
+   ones JAFF is tested with, and a suitable Python if yours is older than 3.11;
+3. installs JAFF itself in editable mode, so changes to the source take effect
+   without reinstalling.
+
+Run it again after a `git pull` to bring the environment up to date.
+
+It prints the `source` command to activate the environment when it finishes.
+Pass `--dev` to also install the development tools (tests, linters, docs);
+`--user`, the default, installs JAFF alone. It is a Bash script: on Windows, use
+the manual steps below.
+
+### Manual setup
+
+#### 1. Create and activate a virtual environment
 
 === "venv"
 
@@ -61,7 +91,7 @@ We recommend installing JAFF inside a virtual environment to avoid conflicts wit
     .venv\Scripts\activate
     ```
 
-### 2. Install from source
+#### 2. Install from source
 
 === "pip"
 

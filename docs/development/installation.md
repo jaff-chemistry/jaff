@@ -48,6 +48,18 @@ Install JAFF in editable mode with all development dependencies:
     (it leaves them in place if they are already installed), so keep the
     `--extra dev`.
 
+=== "Setup script"
+
+    ```bash
+    ./scripts/setup_venv.sh --dev
+    source .venv/bin/activate
+    ```
+
+    Linux/macOS only. Installs `uv` into `~/.local/bin` if it is missing (needs
+    `curl`), then runs `uv sync --locked --extra dev`: the same environment as the
+    uv tab, from the same lock. It stops, rather than rewriting `uv.lock`, if the
+    lock is out of date with `pyproject.toml` (run `uv lock` first).
+
 === "pip"
 
     ```bash
