@@ -50,6 +50,14 @@ def test_free_symbols_excludes_nden_entries():
     assert NetworkSymbols.free_symbols(expr) == {Symbol("tgas"), Symbol("av")}
 
 
+def test_free_symbols_keeps_names_containing_nden():
+    # only the nden entries are dropped, not every name that contains "nden"
+    nden = sympy.IndexedBase("nden")
+    dependent = Symbol("temperature_dependent")
+    expr = nden[0] * dependent + Symbol("nden_scale")
+    assert NetworkSymbols.free_symbols(expr) == {dependent, Symbol("nden_scale")}
+
+
 def _h_h2(make_network):
     net = make_network(TWO_SPECIES, funcfile=False)
     return net, net.species["H"].index, net.species["H2"].index

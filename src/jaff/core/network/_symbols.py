@@ -15,7 +15,7 @@ from __future__ import annotations
 from functools import cached_property, reduce
 from typing import TYPE_CHECKING, ClassVar, Sequence
 
-from sympy import Basic, Expr, Float, Function, IndexedBase, S, Symbol
+from sympy import Basic, Expr, Float, Function, Indexed, IndexedBase, S, Symbol
 from sympy.core.function import AppliedUndef, UndefinedFunction
 
 from ...errors import ParserError
@@ -113,7 +113,16 @@ class NetworkSymbols:
         set[Basic]
             Free symbols that do not involve ``"nden"``.
         """
-        return {fs for fs in expr.free_symbols if "nden" not in str(fs)}
+        # the nden base (a Symbol) and its entries nden[i] (Indexed); matching the name
+        # as a substring would also drop e.g. a parameter named "..._dependent"
+        return {
+            fs
+            for fs in expr.free_symbols
+            if not (
+                (isinstance(fs, Indexed) and str(fs.base) == "nden")
+                or (isinstance(fs, Symbol) and fs.name == "nden")
+            )
+        }
 
     @cached_property
     def ndens(self) -> IndexedBase:
