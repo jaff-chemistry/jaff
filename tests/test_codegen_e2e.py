@@ -45,6 +45,20 @@ ALL_TEMPLATES = [
 ]
 
 
+def test_quokka_differentiates_the_cooling_numerically(tmp_path):
+    """With cooling_jacobian = "numerical", the quokka jac adds finite differences of
+    heating_cooling_rate, one call per species the term depends on."""
+    config = tmp_path / "jaffgen.toml"
+    config.write_text(
+        '[network]\ncooling_jacobian = "numerical"\n\n' + FIXTURE_CONFIG.read_text()
+    )
+    _jaffgen(GOW, template="quokka", outdir=tmp_path, config=config)
+    code = (tmp_path / "network.hpp").read_text()
+    assert code.count("#if 1 // NOLINT") >= 3
+    assert "add_cooling_jacobian(state, p, jac);" in code
+    assert code.count("+= CoolingSpeciesDerivative(") >= 1
+
+
 # --------------------------------------------------------------------------- #
 # GOW generates for every template                                           #
 # --------------------------------------------------------------------------- #

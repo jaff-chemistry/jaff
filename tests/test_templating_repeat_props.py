@@ -40,6 +40,9 @@ NEW_PROPS = {
     "specie_gammas",
     "parameters",
     "state_variables",
+    "cooling",
+    "cooling_species",
+    "cooling_eos",
 }
 
 

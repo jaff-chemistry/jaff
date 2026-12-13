@@ -206,6 +206,7 @@ class Network:
         species_floor: float = 1e-30,
         state_variables: list[str] | dict[str, str] | None = None,
         analytic_jacobian: bool = True,
+        cooling_jacobian: str = "analytic",
         _from_cli: bool = False,
         _metadata: dict[str, Any] = {},
     ):
@@ -297,6 +298,16 @@ class Network:
             Jacobian is never built, and the ``analytic_jacobian`` token is
             ``0``: the host code then uses e.g. a finite-difference Jacobian.
             Default ``True``.
+        cooling_jacobian : str, optional
+            How the Jacobian treats the heating and cooling not tied to a
+            reaction (the ``heatingCoolingRate`` of the ``.jfunc``,
+            :attr:`Thermodynamics.dEdt_extra`): ``"analytic"`` differentiates it
+            symbolically with the rest; ``"numerical"`` leaves it out of the
+            analytic Jacobian, and templates differentiate it by finite
+            differences with the ``cooling``, ``cooling_species`` and
+            ``cooling_eos`` properties of ``REPEAT``.  This keeps table lookups,
+            ``Max`` and ``Piecewise`` out of the symbolic derivatives.  Default
+            ``"analytic"``.
 
         Raises
         ------
@@ -382,6 +393,12 @@ class Network:
                 f"analytic_jacobian must be true or false, got {analytic_jacobian!r}"
             )
         self.analytic_jacobian: bool = analytic_jacobian
+        if cooling_jacobian not in ("analytic", "numerical"):
+            raise ParserError(
+                "cooling_jacobian must be 'analytic' or 'numerical', "
+                f"got {cooling_jacobian!r}"
+            )
+        self.cooling_jacobian: str = cooling_jacobian
         self._use_proxy_photoreaction: bool = use_proxy_photoreaction
         self._photochemistry: None | Photochemistry = None
         self.dust: Dust | None = (

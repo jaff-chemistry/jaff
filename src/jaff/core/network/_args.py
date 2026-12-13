@@ -42,6 +42,7 @@ class NetworkArgs:
     species_floor: float = 1e-30
     state_variables: list[str] | dict[str, str] | None = None
     analytic_jacobian: bool = True
+    cooling_jacobian: str = "analytic"
     background_field: str = "draine"
     c: float = constants.c.cgs.value
     pi_database: str = "norad"

@@ -94,6 +94,19 @@ def _expressions(
     )
 
 
+def _numerical_cooling(prop: RepeatProp) -> RepeatProp:
+    """*prop*, empty unless the network has ``cooling_jacobian = "numerical"``."""
+
+    def source(c: RenderContext, kw: Dict[str, Any]) -> Any:
+        if c.net.cooling_jacobian != "numerical":
+            return (
+                {"expressions": [], "extras": {"cse": []}} if "cse" in prop.vars else []
+            )
+        return prop.source(c, kw)
+
+    return RepeatProp(prop.vars, source, prop.groups)
+
+
 def _resolve_auto(c: RenderContext, kw: Dict[str, Any]) -> Dict[str, Any]:
     """*kw* with ``RADIATION ENABLED -> auto`` replaced by whether the network has
     radiation bands."""
@@ -202,6 +215,15 @@ PROPERTIES: Dict[str, RepeatProp] = {
     "elements": _items("element", lambda c: c.net.elements.symbols()),
     "specie_masses": _items("specie_mass", lambda c: c.net.species.masses()),
     "specie_gammas": _items("specie_gamma", _specie_gammas),
+    # cooling_jacobian = "numerical": the heatingCoolingRate term, the species it
+    # depends on, and the EOS derivatives (dE/dn_j, then dE/dT) that turn its finite
+    # differences into Jacobian columns
+    # (all empty otherwise, so a template may hold them unconditionally)
+    "cooling": _numerical_cooling(_expressions("expr", "get_indexed_cooling")),
+    "cooling_species": _numerical_cooling(
+        _items("species_index", lambda c: c.cg.get_cooling_species())
+    ),
+    "cooling_eos": _numerical_cooling(_expressions("expr", "get_indexed_cooling_eos")),
     "state_variables": RepeatProp(
         ("idx", "state_variable", "state_member"), lambda c, kw: _state_variables(c)
     ),

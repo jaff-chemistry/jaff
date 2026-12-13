@@ -266,6 +266,8 @@ class JaffGen:
             sn.state_variables = v
         if (v := np.get("analytic_jacobian")) is not None:
             sn.analytic_jacobian = v
+        if (v := np.get("cooling_jacobian")) is not None:
+            sn.cooling_jacobian = v
 
         nr = np.get("radiation") or {}
         if nr:
@@ -717,6 +719,7 @@ class JaffGen:
             species_floor=sn.species_floor,
             state_variables=sn.state_variables,
             analytic_jacobian=sn.analytic_jacobian,
+            cooling_jacobian=sn.cooling_jacobian,
             _from_cli=sn._from_cli,
             _metadata=sn._metadata,
         )
