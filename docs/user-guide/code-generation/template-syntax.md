@@ -437,6 +437,7 @@ under shorter variable names.
 | `element_density_matrix` | `idx, element`                 | Element content of each species (2D)               | —             |
 | `element_truth_matrix`   | `idx, element`                 | Whether each species contains each element (2D)    | —             |
 | `radiation_boundaries`   | `idx, radiation_boundary`      | Band edges, length `nbands + 1`; empty without radiation | —       |
+| `radiation_spectral_indices` | `idx, radiation_spectral_index` | Spectral index *α* of each band (`n(E) ∝ E^(α-2)`, config `profile_index`), length `nbands`; empty without radiation | — |
 
 ### REPEAT option groups
 
@@ -543,13 +544,16 @@ content with $property1$, $property2$ tokens
 $$JAFF END
 ```
 
-Retrieve properties of a named entity (species, reaction, element, or
-auxiliary function). Each property is substituted as `$property$` in the body.
+Retrieve properties of a named entity (species, reaction, element,
+auxiliary function or radiation band). Each property is substituted as `$property$` in the body.
 The entity must exist in the network and be of the kind the property needs;
 this is checked before anything renders. A reaction is named by its verbatim
 text, which contains spaces, so it must be a quoted string, e.g.
 `GET reaction_idx IN "H+ + e- -> H"`. A reaction name shared by several
 mechanisms is rejected by `GET`.
+A radiation band is named by its 0-based number (`0` to `nbands - 1`, the
+`$idx$` of `REPEAT IN radiation_spectral_indices`), e.g.
+`GET radiation_spectral_index IN 1`; without radiation no band exists.
 
 **Available properties:**
 
@@ -565,6 +569,7 @@ mechanisms is rejected by `GET`.
 | `reaction_tmax`     | verbatim reaction  | `float` — maximum temperature       |
 | `reaction_verbatim` | verbatim reaction  | `str` — verbatim string             |
 | `aux_func`          | auxiliary function | `str` — the function definition as target-language code |
+| `radiation_spectral_index` | band number | `float` — spectral index *α* of the band (`n(E) ∝ E^(α-2)`, config `profile_index`) |
 
 ```cpp
 $$JAFF GET specie_idx IN H+

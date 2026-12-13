@@ -42,6 +42,7 @@ def test_properties_are_the_old_engine_ones_and_the_new_ones():
         "rhs_dt",
         "temperature_gradient",
         "specie_gammas",
+        "radiation_spectral_indices",
     }
 
 

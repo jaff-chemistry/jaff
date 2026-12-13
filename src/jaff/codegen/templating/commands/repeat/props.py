@@ -237,6 +237,12 @@ PROPERTIES: Dict[str, RepeatProp] = {
         "radiation_boundary",
         lambda c: c.net.radiation.bands if c.net.radiation else [],
     ),
+    "radiation_spectral_indices": _items(
+        "radiation_spectral_index",
+        lambda c: (
+            [g.profile_idx for g in c.net.radiation.groups] if c.net.radiation else []
+        ),
+    ),
 }
 
 

@@ -6,7 +6,17 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Callable, Dict, Tuple
 
 if TYPE_CHECKING:
+    from jaff.physics import RadiationGroup
+
     from ...context import RenderContext
+
+
+def _band(ctx: RenderContext, band: str) -> RadiationGroup:
+    """The radiation group of band number *band* (GET has checked it exists)."""
+    assert ctx.net.radiation is not None
+
+    return ctx.net.radiation.groups[int(band)]
+
 
 # Property name -> (entity kind, getter taking the context and the entity)
 _Getter = Callable[["RenderContext", str], Any]
@@ -24,5 +34,7 @@ PROPERTIES: Dict[str, Tuple[str, _Getter]] = {
         "aux",
         lambda c, f: c.cg.lang.code(c.net.functions.value(f)),
     ),
+    # A band is named by its 0-based number, as $idx$ counts bands in REPEAT
+    "radiation_spectral_index": ("band", lambda c, b: _band(c, b).profile_idx),
 }
 PROPS: Tuple[str, ...] = tuple(PROPERTIES)
