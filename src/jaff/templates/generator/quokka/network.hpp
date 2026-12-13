@@ -219,9 +219,12 @@ $$JAFF END
 		const amrex::Real cse$idx$ = $cse$;
 		deos[$idx$] = $expr$;
 		$$JAFF END
-		// the relative step of a forward difference, sqrt of the machine epsilon; the species steps are relative to the
-		// total density, so that a trace species gets a step that registers
-		const amrex::Real rel_step = std::sqrt(std::numeric_limits<amrex::Real>::epsilon());
+		// the relative step of a forward difference, sqrt of the machine epsilon. A species step is relative to the
+		// species, as a step relative to the total density would change a trace species by a large fraction and bias
+		// the difference by the curvature of the rate; it is at least epsilon times the total density, so that a species
+		// at zero still gets a step.
+		const amrex::Real eps = std::numeric_limits<amrex::Real>::epsilon();
+		const amrex::Real rel_step = std::sqrt(eps);
 		amrex::Real ntot = 0.0;
 		for (int j = 0; j < NumSpec; ++j) {
 			ntot += std::abs(state.xn[j]);
@@ -233,7 +236,7 @@ $$JAFF END
 		s.T = state.T;
 		// one line per species: REPEAT emits each line of its body for all the items before the next line
 		$$JAFF REPEAT idx, species_index IN cooling_species
-		jac(NumSpec, $species_index$) += CoolingSpeciesDerivative(state, p, s, x0, $species_index$, rel_step * amrex::max(std::abs(state.xn[$species_index$]), ntot));
+		jac(NumSpec, $species_index$) += CoolingSpeciesDerivative(state, p, s, x0, $species_index$, rel_step * amrex::max(std::abs(state.xn[$species_index$]), eps * ntot));
 		$$JAFF END
 		for (int j = 0; j < NumSpec; ++j) {
 			jac(NumSpec, j) -= dx_dT * deos[j] / deos[NumSpec];
