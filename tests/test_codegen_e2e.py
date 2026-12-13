@@ -6,6 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from jaff.errors import ParserError
+
 from jaff.cli import JaffGen
 
 
@@ -57,6 +59,26 @@ def test_quokka_differentiates_the_cooling_numerically(tmp_path):
     assert code.count("#if 1 // NOLINT") >= 3
     assert "add_cooling_jacobian(state, p, jac);" in code
     assert code.count("+= CoolingSpeciesDerivative(") >= 1
+
+
+def test_jaffgen_reads_a_list_of_funcfiles_relative_to_the_config(tmp_path):
+    """[network] funcfile may list several .jfunc files, each relative to the config."""
+    (tmp_path / "extra.jfunc").write_text("@function extraTerm(x)\n    @return 2 * x\n")
+    gow_funcs = GOW.parent / "GOW.jfunc"
+    text = f'[network]\nfuncfile = ["{gow_funcs}", "extra.jfunc"]\n\n'
+    config = tmp_path / "jaffgen.toml"
+    config.write_text(text + FIXTURE_CONFIG.read_text())
+    _jaffgen(GOW, template="quokka", outdir=tmp_path, config=config)
+    assert (tmp_path / "network.hpp").stat().st_size > 0
+
+    # both files are read: a function of GOW.jfunc defined again is an error. A new
+    # directory, since jaffgen writes its resolved config over the one in its outdir
+    again = tmp_path / "again"
+    again.mkdir()
+    (again / "extra.jfunc").write_text("@function qcr_H(x)\n    @return x\n")
+    (again / "jaffgen.toml").write_text(text + FIXTURE_CONFIG.read_text())
+    with pytest.raises(ParserError, match="already defined"):
+        _jaffgen(GOW, template="quokka", outdir=again, config=again / "jaffgen.toml")
 
 
 # --------------------------------------------------------------------------- #

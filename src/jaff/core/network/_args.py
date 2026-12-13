@@ -24,7 +24,7 @@ class NetworkArgs:
     config: str | Path | None = None
     errors: bool = False
     label: str | None = None
-    funcfile: bool | str | Path = True
+    funcfile: bool | str | Path | list[str | Path] = True
     duplicate_policy: str | None = None
     expand_nuclei: bool = True
     rad_bands: list = field(default_factory=list)

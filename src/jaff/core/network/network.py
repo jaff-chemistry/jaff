@@ -195,7 +195,7 @@ class Network:
         config: str | Path | None = None,
         errors: bool = False,
         label: str | None = None,
-        funcfile: bool | str | Path = True,
+        funcfile: bool | str | Path | list[str | Path] = True,
         duplicate_policy: str | None = None,  # preserve-first, preserve-last, error
         expand_nuclei: bool = True,
         radiation_props: RadiationProps | None = None,
@@ -232,11 +232,13 @@ class Network:
             temperature-cutoff keys are read from it.
         label : str | None, optional
             Human-readable name for this network.  Defaults to the file stem.
-        funcfile : bool | str | Path, optional
+        funcfile : bool | str | Path | list[str | Path], optional
             Path to a ``.jfunc`` auxiliary function file.  When ``True``
             (default), JAFF scans the network's directory for
             ``<network>.jfunc``.  Pass ``False`` to skip auxiliary-function
-            loading entirely.
+            loading entirely.  A list of paths is parsed in order as one set
+            of globals and functions, so that networks can share a common
+            file; a function defined in two of the files is an error.
         duplicate_policy : str | None, optional
             How to resolve two rate coefficients sharing a reaction, mechanism,
             and temperature range: ``"preserve-first"`` (keep the first, drop

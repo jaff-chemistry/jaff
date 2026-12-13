@@ -1,7 +1,7 @@
 """The :class:`NetworkSpec` normalized parameters of a :class:`~jaff.Network`."""
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 from ...config import NETWORKS_DIR, predefined_networks
 from ...drivers import Toml
@@ -22,7 +22,7 @@ class NetworkSpec:
     * ``config`` (a ``jaff.toml`` path, or auto-detected next to the network
       file) is loaded into its parsed ``[network]`` section — a dict, since
       that is what the network actually consumes.
-    * ``funcfile`` is coerced to ``bool`` / :class:`~pathlib.Path`, then
+    * ``funcfile`` is coerced to ``bool`` / :class:`~pathlib.Path` / a list of them, then
       resolved to the actual ``.jfunc`` file (scanning next to the network
       file when ``True``) and its contents are parsed into :attr:`aux_funcs`.
 
@@ -40,9 +40,10 @@ class NetworkSpec:
         If ``True``, conservation violations and duplicate reactions are fatal.
     label : str or None
         Optional human-readable label for the network.
-    funcfile : bool | Path
-        ``True`` to scan the network directory, ``False`` to skip, or the
-        resolved path of the ``.jfunc`` file actually used.
+    funcfile : bool | Path | list[Path]
+        ``True`` to scan the network directory, ``False`` to skip, the
+        resolved path of the ``.jfunc`` file actually used, or the paths of
+        several ``.jfunc`` files parsed in order as one set.
     aux_funcs : dict[str, AuxiliaryFunctionProps]
         Parsed auxiliary functions from the ``.jfunc`` file, keyed by lower-cased
         name (``{}`` when none).
@@ -77,7 +78,7 @@ class NetworkSpec:
         config: str | Path | None,
         errors: bool,
         label: str | None,
-        funcfile: bool | str | Path,
+        funcfile: bool | str | Path | Sequence[str | Path],
         duplicate_policy: str | None,
         expand_nuclei: bool,
         _from_cli: bool,
@@ -88,12 +89,9 @@ class NetworkSpec:
         self.errors: bool = errors
         self.label: str | None = label
 
-        if not isinstance(funcfile, (bool, str, Path)):
-            raise ParserError(f"funcfile accepts True/False/str/Path, got {funcfile!r}")
         # True: scan the network directory.  False: skip.  Path: use as given.
-        self.funcfile: bool | Path = (
-            funcfile if isinstance(funcfile, bool) else Path(funcfile)
-        )
+        # A list of paths: parse them in order as one set of functions.
+        self.funcfile: bool | Path | list[Path] = self._coerce_funcfile(funcfile)
         resolved_policy = (
             duplicate_policy or self.config.get("duplicate_policy") or "preserve-first"
         )
@@ -108,6 +106,32 @@ class NetworkSpec:
         self.expand_nuclei: bool = expand_nuclei
         self._from_cli: bool = _from_cli
         self._metadata: dict[str, Any] = _metadata
+
+    @staticmethod
+    def _coerce_funcfile(
+        funcfile: bool | str | Path | Sequence[str | Path],
+    ) -> bool | Path | list[Path]:
+        """Check *funcfile* and turn paths into :class:`~pathlib.Path` objects.
+
+        Raises
+        ------
+        ParserError
+            If *funcfile* is not a bool, a path or a non-empty list of paths.
+        """
+        if isinstance(funcfile, bool):
+            return funcfile
+        if isinstance(funcfile, (str, Path)):
+            return Path(funcfile)
+        if (
+            isinstance(funcfile, (list, tuple))
+            and funcfile
+            and all(isinstance(f, (str, Path)) for f in funcfile)
+        ):
+            return [Path(f) for f in funcfile]
+        raise ParserError(
+            "funcfile accepts True/False/str/Path or a non-empty list of paths, "
+            f"got {funcfile!r}"
+        )
 
     def _load_aux_funcs(self) -> dict[str, AuxiliaryFunctionProps]:
         """Detect and parse the auxiliary ``.jfunc`` file into a dict.
@@ -141,9 +165,11 @@ class NetworkSpec:
             else:
                 return {}
 
-        assert isinstance(self.funcfile, Path)
-        if not self.funcfile.exists():
-            raise FileNotFoundError(self.funcfile)
+        files = self.funcfile if isinstance(self.funcfile, list) else [self.funcfile]
+        for path in files:
+            assert isinstance(path, Path)
+            if not path.exists():
+                raise FileNotFoundError(path)
 
         with AuxiliaryFunctionParser(self.funcfile) as afp:
             return afp.get_dict()

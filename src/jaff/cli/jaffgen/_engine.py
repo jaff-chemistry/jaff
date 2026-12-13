@@ -256,8 +256,14 @@ class JaffGen:
         if (v := np.get("expand_nuclei")) is not None:
             sn.expand_nuclei = v
         if (v := np.get("funcfile")) is not None:
-            # Booleans toggle the sibling-file scan; anything else is a path.
-            sn.funcfile = v if isinstance(v, bool) else self.resolve_path(v, cdir).abspath
+            # Booleans toggle the sibling-file scan; a list holds several paths,
+            # parsed in order; anything else is a path.
+            if isinstance(v, bool):
+                sn.funcfile = v
+            elif isinstance(v, list):
+                sn.funcfile = [self.resolve_path(f, cdir).abspath for f in v]
+            else:
+                sn.funcfile = self.resolve_path(v, cdir).abspath
         if (v := np.get("duplicate_policy")) is not None:
             sn.duplicate_policy = v
         if (v := np.get("species_floor")) is not None:

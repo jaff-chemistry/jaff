@@ -21,12 +21,16 @@ fully-substituted SymPy expressions.
 
 Cross-function dependencies are resolved with a DFS to support one function
 calling another, while detecting circular references.
+
+Several files may be parsed as one set, in order: a later file uses the globals
+and functions of the earlier ones, so networks can share a common file.  A
+function defined in two of the files is an error.
 """
 
 from functools import cached_property
 from pathlib import Path
 from tokenize import TokenError
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 import sympy as sp
 from sympy.core.function import AppliedUndef
@@ -65,36 +69,43 @@ class AuxiliaryFunctionParser:
     ...     funcs = afp.get_dict()
     """
 
-    def __init__(self, file: Path | str):
-        """Parse a ``.jfunc`` file and resolve all symbolic dependencies.
+    def __init__(self, file: Path | str | Sequence[Path | str]):
+        """Parse ``.jfunc`` files and resolve all symbolic dependencies.
 
         Parameters
         ----------
-        file : Path | str
-            Path to the ``.jfunc`` file.
+        file : Path | str | Sequence[Path | str]
+            Path to the ``.jfunc`` file, or several paths, parsed in order as
+            one set of globals and functions.
 
         Raises
         ------
         ValueError
-            If *file* is neither a ``Path`` nor a ``str``.
+            If a path is neither a ``Path`` nor a ``str``, or the list is empty.
         FileNotFoundError
-            If the resolved path does not exist.
+            If a resolved path does not exist.
         ParserError
-            On syntax errors in the file content.
+            On syntax errors in the file content, or a function defined in two
+            of the files.
         """
-        if not isinstance(file, (Path, str)):
-            raise ValueError(
-                f"Invalid file type detected: {file}\n"
-                f"file must be a pathlib.Path object or a str"
-            )
-        if isinstance(file, str):
-            file = Path(file)
+        paths = [file] if isinstance(file, (Path, str)) else list(file)
+        if not paths:
+            raise ValueError("No .jfunc file given")
+        files: list[Path] = []
+        for path in paths:
+            if not isinstance(path, (Path, str)):
+                raise ValueError(
+                    f"Invalid file type detected: {path}\n"
+                    f"file must be a pathlib.Path object or a str"
+                )
+            path = Path(path).resolve()
+            if not path.exists():
+                raise FileNotFoundError(path)
+            files.append(path)
 
-        file = file.resolve()
-        if not file.exists():
-            raise FileNotFoundError(file)
-
-        self.file: Path = file
+        self.files: list[Path] = files
+        self.file: Path = files[0]  # the file being parsed, for error messages
+        self._func_files: dict[str, Path] = {}  # file of each function's definition
         self.og_line: str = ""  # raw line from file (before continuation merge)
         self.line: str = ""  # processed line ready for parsing
         self.cline: str = ""  # accumulator for continuation lines
@@ -105,7 +116,12 @@ class AuxiliaryFunctionParser:
         self.scope: str = "global"  # "global" | "function"
         self.current_func: str = ""  # name of the function block being parsed
 
-        self.__parse_file()
+        for path in files:
+            self.file = path
+            # globals of a later file are resolved with the earlier ones at its
+            # first function
+            self.globals_parsed = False
+            self.__parse_file()
         self.__resolve_func_deps()
 
     def __repr__(self):
@@ -311,6 +327,15 @@ class AuxiliaryFunctionParser:
             if len(arg.strip()) > 0
         ]
 
+        earlier = self._func_files.get(name)
+        if earlier is not None and earlier != self.file:
+            raise ParserError(
+                f"Function '{name}' is already defined in {earlier}",
+                self.og_line,
+                self.nline,
+                self.file,
+            )
+        self._func_files[name] = self.file
         self.current_func = name
         self.func_dict[name] = AuxiliaryFunctionProps(expr=sp.Float(0.0), args=args)
 
