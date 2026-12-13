@@ -11,7 +11,7 @@ merges it over its own ``jaff.toml`` and validates it.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, NamedTuple
+from typing import Any, Dict, List, Literal, Mapping, NamedTuple
 
 from ...config.base import ConfigModel, PathLike
 from ...config import TEMPLATES_DIR, predefined_templates
@@ -34,6 +34,9 @@ __all__ = [
 ]
 
 
+OutputSubfolder = Literal["timestamped", "named", "none"]
+
+
 class JaffgenConfig(ConfigModel):
     """Code-generation run (``[jaffgen]``, ``jaffgen.toml`` only).
 
@@ -46,8 +49,15 @@ class JaffgenConfig(ConfigModel):
     input_files : list of Path
         Individual template files.
     output_dir : Path or None
-        Output directory; without it, ``<repo_root>/generated``. Each run writes
-        into a new folder in it, ``<network>_<template>_<YYYYmmdd-HHMMSS>``.
+        Output directory; without it, ``<repo_root>/generated``. The run writes
+        into the folder ``output_subfolder`` names in it.
+    output_subfolder : str
+        Folder of the run inside ``output_dir``: ``"timestamped"`` (default) a new
+        ``<network>_<template>_<YYYYmmdd-HHMMSS>`` folder (``-2``, ``-3``, ...
+        appended if it exists), ``"named"`` the folder ``<network>_<template>``,
+        ``"none"`` ``output_dir`` itself. An existing ``named`` or ``none`` folder
+        is written in place: files of the same name are overwritten, other files
+        are kept.
     network_file : Path or None
         Network file, or the name of a predefined network.
     network_config : Path or None
@@ -62,6 +72,7 @@ class JaffgenConfig(ConfigModel):
     input_dir: PathLike | None = None
     input_files: List[PathLike] = []
     output_dir: PathLike | None = None
+    output_subfolder: OutputSubfolder = "timestamped"
     network_file: PathLike | None = None
     network_config: PathLike | None = None
     echo: bool = True

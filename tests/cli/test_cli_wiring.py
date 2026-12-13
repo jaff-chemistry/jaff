@@ -781,3 +781,88 @@ class TestRunFolder:
         from jaff.cli.jaffgen._engine import _timestamp
 
         assert re.fullmatch(r"\d{8}-\d{6}", _timestamp())
+
+
+class TestOutputSubfolder:
+    """[jaffgen] output_subfolder picks the folder made in output_dir, if any."""
+
+    STAMP = TestRunFolder.STAMP
+
+    @pytest.fixture(autouse=True)
+    def _fixed_time(self, monkeypatch):
+        import jaff.cli.jaffgen._engine as engine
+
+        monkeypatch.setattr(engine, "_timestamp", lambda: self.STAMP)
+
+    @staticmethod
+    def _gen(tmp_path, subfolder=None):
+        from jaff.cli import JaffGen
+
+        if subfolder is None:
+            return JaffGen(TestRunFolder._config(tmp_path))
+
+        cfg = tmp_path / "jaffgen.toml"
+        cfg.write_text(f'[jaffgen]\noutput_subfolder = "{subfolder}"\n', encoding="utf-8")
+
+        return JaffGen(TestRunFolder._config(tmp_path, config=str(cfg)))
+
+    def test_default_is_timestamped(self, tmp_path):
+        gen = self._gen(tmp_path)
+
+        assert gen.config.jaffgen.output_subfolder == "timestamped"
+        assert gen.output_dir == gen.output_root / f"net_custom_{self.STAMP}"
+
+    @pytest.mark.parametrize(
+        "subfolder, name",
+        [("timestamped", f"net_custom_{STAMP}"), ("named", "net_custom"), ("none", "")],
+    )
+    def test_folder_per_choice(self, tmp_path, subfolder, name):
+        gen = self._gen(tmp_path, subfolder)
+
+        assert gen.output_dir == gen.output_root / name
+
+    def test_none_writes_into_output_dir(self, tmp_path):
+        gen = self._gen(tmp_path, "none")
+        gen.run()
+
+        assert (tmp_path / "out" / "rates.py").exists()
+        assert (tmp_path / "out" / "config.toml").exists()
+
+    def test_unknown_choice_is_rejected(self, tmp_path):
+        with pytest.raises(ParserError, match="output_subfolder"):
+            self._gen(tmp_path, "flat")
+
+    @pytest.mark.parametrize("subfolder", ["named", "none"])
+    def test_existing_folder_is_written_in_place(self, tmp_path, subfolder):
+        first = self._gen(tmp_path, subfolder)
+        first.output_dir.mkdir(parents=True)
+        (first.output_dir / "mine.txt").write_text("keep", encoding="utf-8")
+        (first.output_dir / "rates.py").write_text("old", encoding="utf-8")
+
+        first.run()
+        second = self._gen(tmp_path, subfolder)
+
+        assert second.output_dir == first.output_dir
+        assert (first.output_dir / "mine.txt").read_text(encoding="utf-8") == "keep"
+        assert (first.output_dir / "rates.py").read_text(encoding="utf-8") != "old"
+
+    def test_overwritten_files_are_logged(self, tmp_path):
+        from unittest.mock import MagicMock
+
+        gen = self._gen(tmp_path, "none")
+        gen.output_dir.mkdir(parents=True)
+        (gen.output_dir / "rates.py").write_text("old", encoding="utf-8")
+        gen.logger = MagicMock()
+
+        gen.run()
+
+        messages = [str(c.args[0]) for c in gen.logger.info.call_args_list]
+        assert any("rates.py" in m and "overwritten" in m for m in messages)
+        assert any("config.toml" in m and "created" in m for m in messages)
+
+    def test_recorded_in_config_toml(self, tmp_path):
+        gen = self._gen(tmp_path, "named")
+        gen.run()
+        written = tomllib.loads((gen.output_dir / "config.toml").read_text())
+
+        assert written["jaffgen"]["output_subfolder"] == "named"

@@ -236,8 +236,19 @@
         "output_dir": {
           "format": "path",
           "type": "string",
-          "description": "Output directory; without it, `<repo_root>/generated`. Each run writes into a new folder in it, `<network>_<template>_<YYYYmmdd-HHMMSS>`.",
+          "description": "Output directory; without it, `<repo_root>/generated`. The run writes into the folder `output_subfolder` names in it.",
           "title": "Output Dir"
+        },
+        "output_subfolder": {
+          "default": "timestamped",
+          "description": "Folder of the run inside `output_dir`: `\"timestamped\"` (default) a new `<network>_<template>_<YYYYmmdd-HHMMSS>` folder (`-2`, `-3`, ... appended if it exists), `\"named\"` the folder `<network>_<template>`, `\"none\"` `output_dir` itself. An existing `named` or `none` folder is written in place: files of the same name are overwritten, other files are kept.",
+          "enum": [
+            "timestamped",
+            "named",
+            "none"
+          ],
+          "title": "Output Subfolder",
+          "type": "string"
         },
         "network_file": {
           "format": "path",
@@ -866,6 +877,7 @@
         "input_dir": null,
         "input_files": [],
         "output_dir": null,
+        "output_subfolder": "timestamped",
         "network_file": null,
         "network_config": null,
         "echo": true,

@@ -158,12 +158,13 @@ directory. Each option sets one config key; see the
 The run folder also receives `config.toml`: the run's whole config after
 merging, every key and default included — an exact record of what the run used,
 loadable again with `--config`. It records the output directory actually used,
-the default one included, not the run folder, so a rerun from it writes a new
-run folder next to this one. (The `jaffgen.toml` itself is not copied.)
+the default one included, not the run folder, and `output_subfolder`, so a rerun
+from it lays its files out the same way (a new timestamped folder next to this
+one, by default). (The `jaffgen.toml` itself is not copied.)
 
 ### Run folders
 
-Each run writes into a new folder in the output directory, named
+By default each run writes into a new folder in the output directory, named
 `<network>_<template>_<YYYYmmdd-HHMMSS>`, so earlier runs are never
 overwritten:
 
@@ -181,6 +182,26 @@ output/
 - A second run in the same second gets `-2` appended (then `-3`, ...).
 
 The last log line names the run folder ("Generated files can be found at ...").
+
+To write elsewhere, set `output_subfolder` in the `[jaffgen]` table of
+`jaffgen.toml`:
+
+```toml
+[jaffgen]
+output_dir = "build"
+output_subfolder = "none"   # "timestamped" (default) | "named" | "none"
+```
+
+| `output_subfolder` | Files are written to                              |
+| ------------------ | ------------------------------------------------- |
+| `"timestamped"`    | `build/<network>_<template>_<YYYYmmdd-HHMMSS>/`   |
+| `"named"`          | `build/<network>_<template>/`                     |
+| `"none"`           | `build/` itself                                   |
+
+With `"named"` or `"none"` the folder may already exist: it is written in
+place. Files of the same name (the rendered files, `config.toml`, tables) are
+overwritten and logged as such; every other file is kept, nothing is deleted.
+For a one-off run, `--set jaffgen.output_subfolder=none` does the same.
 
 ---
 

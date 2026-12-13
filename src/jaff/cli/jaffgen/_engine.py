@@ -113,6 +113,11 @@ def _timestamp() -> str:
     return datetime.now().strftime("%Y%m%d-%H%M%S")
 
 
+def _written(path: Path) -> str:
+    """How writing *path* is logged: ``overwritten`` if it exists, else ``created``."""
+    return "overwritten" if path.exists() else "created"
+
+
 class JaffGen:
     """
     Engine for the ``jaffgen`` CLI command: one code-generation run.
@@ -151,9 +156,10 @@ class JaffGen:
         The configured output directory (``[jaffgen] output_dir``, else
         :data:`DEFAULT_OUTPUT`).
     output_dir : Path
-        The run folder the generated files are written to:
-        ``<network>_<template>_<YYYYmmdd-HHMMSS>`` in :attr:`output_root`, with
-        ``-2``, ``-3``, ... appended when that folder already exists.
+        The run folder the generated files are written to, chosen by
+        ``[jaffgen] output_subfolder``: ``<network>_<template>_<YYYYmmdd-HHMMSS>``
+        in :attr:`output_root` (``-2``, ``-3``, ... appended when it already
+        exists), ``<network>_<template>`` in it, or :attr:`output_root` itself.
     output_files : list of ResolvedPath
         Every file to render, from the template, the input directory and the
         individual input files; ``jaffgen.toml`` and
@@ -201,8 +207,14 @@ class JaffGen:
     def run(self) -> None:
         """Write the run's output: tables, shielding tables, rendered files, config.
 
-        Creates the run folder, :attr:`output_dir`, first.
+        Creates the run folder, :attr:`output_dir`, first; an existing one is
+        written in place (files of the same name overwritten, others kept).
         """
+        if self.output_dir.is_dir() and any(self.output_dir.iterdir()):
+            self.logger.warning(
+                f"Writing into the existing folder {self.output_dir}: files of the "
+                "same name are overwritten"
+            )
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.handle_data_tables()
         self.net.write_shielding_tables(self.output_dir)
@@ -347,7 +359,8 @@ class JaffGen:
     def set_output_dir(self) -> None:
         """
         Set the output directory: the configured one, else the default
-        ``<repo_root>/generated`` (with a warning), and the run folder in it.
+        ``<repo_root>/generated`` (with a warning), and the run folder in it
+        (``[jaffgen] output_subfolder``).
         """
         output_dir = self.config.jaffgen.output_dir
         if output_dir is not None:
@@ -361,13 +374,18 @@ class JaffGen:
 
     def _run_folder(self) -> Path:
         """
-        The run folder ``<network>_<template>_<YYYYmmdd-HHMMSS>`` in the output
-        directory, made unique with a ``-2``, ``-3``, ... suffix.
+        The run folder in the output directory, as ``output_subfolder`` names it.
 
-        The network is its label; the template is the template name, else the
-        input directory's name, else ``custom``.
+        ``"timestamped"``: ``<network>_<template>_<YYYYmmdd-HHMMSS>``, made unique
+        with a ``-2``, ``-3``, ... suffix; ``"named"``: ``<network>_<template>``;
+        ``"none"``: the output directory itself. The network is its label; the
+        template is the template name, else the input directory's name, else
+        ``custom``.
         """
         run = self.config.jaffgen
+        if run.output_subfolder == "none":
+            return self.output_root
+
         if run.template is not None:
             template = run.template
         elif run.input_dir is not None:
@@ -375,7 +393,11 @@ class JaffGen:
         else:
             template = "custom"
 
-        name = re.sub(r"[^\w.-]", "_", f"{self.net.label}_{template}_{_timestamp()}")
+        name = re.sub(r"[^\w.-]", "_", f"{self.net.label}_{template}")
+        if run.output_subfolder == "named":
+            return self.output_root / name
+
+        name = f"{name}_{_timestamp()}"
         folder = self.output_root / name
         suffix = 2
         while folder.exists():
@@ -425,8 +447,9 @@ class JaffGen:
         # the run folder: a rerun from this file makes a new folder beside this one.
         jaffgen = self.config.jaffgen.model_copy(update={"output_dir": self.output_root})
         config = JaffgenTomlConfig(jaffgen=jaffgen, network=self.net.config)
+        action = _written(path)
         path.write_text(dump_config(config, schema=schema), encoding="utf-8")
-        self.logger.info(f"[cyan]{path.name}[/] created at {path.parent}")
+        self.logger.info(f"[cyan]{path.name}[/] {action} at {path.parent}")
 
     def handle_data_tables(self) -> None:
         """
@@ -511,9 +534,10 @@ class JaffGen:
 
             outfile: Path = self.output_dir / self._output_path(file.relpath)
             outfile.parent.mkdir(parents=True, exist_ok=True)
+            action = _written(outfile)
             outfile.write_text(lines, encoding="utf-8")
 
-            self.logger.info(f"[cyan]{outfile.name}[/] created at {outfile.parent}")
+            self.logger.info(f"[cyan]{outfile.name}[/] {action} at {outfile.parent}")
 
         self.logger.info("[green]Successfully generated files[/]")
         self.logger.info(f"Generated files can be found at {self.output_dir}")
