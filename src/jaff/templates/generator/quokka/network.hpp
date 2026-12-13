@@ -156,8 +156,8 @@ $$JAFF END
 		$$JAFF END
 		// The network's state variables ([network] state_variables in jaffgen.toml), e.g. a local FUV field, are
 		// members of the burn state.
-		$$JAFF REPEAT idx, state_variable IN state_variables
-		const amrex::Real $state_variable$ = state.$state_variable$;
+		$$JAFF REPEAT idx, state_variable, state_member IN state_variables
+		const amrex::Real $state_variable$ = state.$state_member$;
 		$$JAFF END
 		$$JAFF REPEAT idx, rhs, cse IN rhses { USE quokka }
 		const amrex::Real cse$idx$ = $cse$;
@@ -182,8 +182,8 @@ $$JAFF END
 		$$JAFF END
 		// The network's state variables ([network] state_variables in jaffgen.toml), e.g. a local FUV field, are
 		// members of the burn state.
-		$$JAFF REPEAT idx, state_variable IN state_variables
-		const amrex::Real $state_variable$ = state.$state_variable$;
+		$$JAFF REPEAT idx, state_variable, state_member IN state_variables
+		const amrex::Real $state_variable$ = state.$state_member$;
 		$$JAFF END
 		$$JAFF REPEAT idx, expr, cse IN jacobian { USE quokka }
 		const amrex::Real cse$idx$ = $cse$;

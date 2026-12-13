@@ -127,6 +127,12 @@ def test_state_variables_are_not_parameters(make_network):
     assert net.symbols.parameters == ("av",)
 
 
+@pytest.mark.parametrize("value", ["crate", ["crate", 1], {"crate": 1}])
+def test_state_variables_must_be_names(make_network, value):
+    with pytest.raises(ParserError, match="state variables"):
+        make_network(INTROSPECT, funcfile=False, state_variables=value)
+
+
 def test_state_variables_must_be_free_symbols_of_the_network(make_network):
     net = make_network(INTROSPECT, funcfile=False, state_variables=["G0"])
     with pytest.raises(ParserError, match="G0"):

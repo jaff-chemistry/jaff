@@ -360,7 +360,7 @@ with a `cse` variable support CSE.
 | `charge_truths`                | `idx, charge_truth`                        | —              |
 | `charge_truths_ne`             | `idx, charge_truth_ne`                     | —              |
 | `parameters`                   | `idx, parameter, parameter_default`        | —              |
-| `state_variables`              | `idx, state_variable`                      | —              |
+| `state_variables`              | `idx, state_variable, state_member`        | —              |
 
 `parameters` lists, sorted, the free scalars of the network's expressions that the
 host code supplies at runtime, e.g. `crate` and `d2g` for GOW, or a symbol a
@@ -381,7 +381,8 @@ $$JAFF END
 `state_variables` lists the network's state variables (`state_variables` in
 [`[network]`](jaffgen-toml.md)): free symbols of its expressions that the host code
 takes from its per-cell state, e.g. a local FUV field `G0`. They are not in
-`parameters`.
+`parameters`. `state_member` is the member of the host's state each is read from:
+the name itself, or its value in a table `state_variables = { rho_gas = "rho" }`.
 
 `jacobian` is empty for a network with `analytic_jacobian = false` in
 [`[network]`](jaffgen-toml.md): its symbolic Jacobian is never built.

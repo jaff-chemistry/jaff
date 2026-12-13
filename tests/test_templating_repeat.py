@@ -211,12 +211,16 @@ def test_state_variables_repeat_their_names(tmp_path):
     template = tmp_path / "t.cpp"
     template.write_text(
         block(
-            "REPEAT idx, state_variable IN state_variables",
-            "double $state_variable$ = state.$state_variable$;",
+            "REPEAT idx, state_variable, state_member IN state_variables",
+            "double $state_variable$ = state.$state_member$;",
         )
     )
     out = TemplateParser(net, template, echo_directives=False).parse_file()
     assert out == "double fuv = state.fuv;\n"
+    # a table maps each name to the member of the host's state it is read from
+    renamed = Network(str(network), funcfile=False, state_variables={"fuv": "G0"})
+    out = TemplateParser(renamed, template, echo_directives=False).parse_file()
+    assert out == "double fuv = state.G0;\n"
 
 
 def test_jacobian_is_empty_without_an_analytic_jacobian(tmp_path):

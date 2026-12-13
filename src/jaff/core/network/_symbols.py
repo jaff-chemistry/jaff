@@ -380,7 +380,7 @@ class NetworkSymbols:
                 f"network's expressions"
             )
 
-        return self._net.state_variables
+        return tuple(self._net.state_variables)
 
     @cached_property
     def parameter_defaults(self) -> tuple[float | None, ...]:

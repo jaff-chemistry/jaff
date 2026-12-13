@@ -126,6 +126,20 @@ def _specie_gammas(c: RenderContext) -> List[float]:
         raise TemplateError(f"specie_gammas: {e}") from None
 
 
+def _state_variables(c: RenderContext) -> Dict[str, Any]:
+    """The network's state variables, with the member of the host's state each is
+    read from as the special variable ``state_member``."""
+    try:
+        names = c.net.symbols.state_variables
+    except ParserError as e:
+        raise TemplateError(f"state_variables: {e}") from None
+
+    return {
+        "extras": {"state_member": [c.net.state_variables[n] for n in names]},
+        "expressions": list(names),
+    }
+
+
 def _parameters(c: RenderContext) -> Dict[str, Any]:
     """The network's runtime parameters, with the default of each as the special
     variable ``parameter_default``: the shortest decimal that reads back as the same
@@ -188,8 +202,8 @@ PROPERTIES: Dict[str, RepeatProp] = {
     "elements": _items("element", lambda c: c.net.elements.symbols()),
     "specie_masses": _items("specie_mass", lambda c: c.net.species.masses()),
     "specie_gammas": _items("specie_gamma", _specie_gammas),
-    "state_variables": _items(
-        "state_variable", lambda c: list(c.net.symbols.state_variables)
+    "state_variables": RepeatProp(
+        ("idx", "state_variable", "state_member"), lambda c, kw: _state_variables(c)
     ),
     "parameters": RepeatProp(
         ("idx", "parameter", "parameter_default"), lambda c, kw: _parameters(c)
