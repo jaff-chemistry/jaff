@@ -142,15 +142,20 @@ Products: H+, e-
 
 ## Citation
 
-If you use JAFF in your research, please cite:
+If you use JAFF in your research, please cite [arXiv:2611.39206](https://arxiv.org/abs/2611.39206):
 
 ```bibtex
-@software{jaff2024,
-  title = {JAFF: Just Another Fancy Format},
-  author = {JAFF Team},
-  year = {2024},
-  url = {https://github.com/jaff-chemistry/jaff},
-  version = {0.1.5}
+@article{sarkar+2026,
+  title = {JAFF: Bridging astrochemical network formats, live photochemistry and multi-language code generation},
+  author = {Anish Sarkar and James Watt and Mark R. Krumholz and Benjamin Wibking and ChongChong He and Tommaso Grassi and Piyush Sharda and Gijs Vermariën and Andrea Afruni and Alessandro Lupi and Brandt Gaches and Munan Gong and Stefano Bovino},
+  journal = {The Open Journal of Astrophysics},
+  note = {submitted},
+  year = {2026},
+  eprint = {2611.39206},
+  archivePrefix = {arXiv},
+  primaryClass = {astro-ph.GA},
+  doi = {10.48550/arXiv.2611.39206},
+  url = {https://arxiv.org/abs/2611.39206}
 }
 ```
 
