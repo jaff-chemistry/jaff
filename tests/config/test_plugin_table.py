@@ -7,7 +7,12 @@ import pytest
 from pydantic import ValidationError
 
 from jaff.common.registry import Registry
-from jaff.config.plugin_table import PluginParams, PluginTable, settings_model
+from jaff.config.plugin_table import (
+    NamedPluginTable,
+    PluginParams,
+    PluginTable,
+    settings_model,
+)
 from jaff.errors import RegistrationError
 
 MODELS: Registry = Registry("test model", packages=[])
@@ -45,6 +50,13 @@ class Plain:
 
 class ModelTable(PluginTable):
     """A test table (``type`` required)."""
+
+    registry: ClassVar = staticmethod(lambda: MODELS)
+    title: ClassVar[str] = "Model"
+
+
+class NamedTable(NamedPluginTable):
+    """A test table of a summed list (``type`` required, optional ``name``)."""
 
     registry: ClassVar = staticmethod(lambda: MODELS)
     title: ClassVar[str] = "Model"
@@ -148,21 +160,28 @@ def test_schema_without_plugins_accepts_any_typed_table():
     assert branch["additionalProperties"] is True
 
 
-def test_an_exact_copy_in_a_list_is_rejected():
-    from jaff.config.plugin_table import check_no_copies
+def test_a_repeated_name_in_a_list_is_rejected():
+    from jaff.config.plugin_table import check_unique_names
 
-    entries = [ModelTable.model_validate({"type": "scale", "factor": 2.0})] * 2
+    entries = [NamedTable.model_validate({"type": "scale", "factor": 2.0})] * 2
 
-    with pytest.raises(ValueError, match=r"models\.1: repeats entry 0"):
-        check_no_copies(entries, "models")
+    with pytest.raises(ValueError, match=r"models\.1: name 'scale' repeats entry 0"):
+        check_unique_names(entries, "models")
 
 
-def test_same_type_with_other_settings_is_not_a_copy():
-    from jaff.config.plugin_table import check_no_copies
+def test_same_type_with_other_names_is_accepted():
+    from jaff.config.plugin_table import check_unique_names
 
     entries = [
-        ModelTable.model_validate({"type": "scale", "factor": 2.0}),
-        ModelTable.model_validate({"type": "scale", "factor": 3.0}),
+        NamedTable.model_validate({"type": "scale", "factor": 2.0}),
+        NamedTable.model_validate({"type": "scale", "name": "big", "factor": 3.0}),
     ]
 
-    check_no_copies(entries, "models")
+    check_unique_names(entries, "models")
+
+
+def test_named_table_schema_has_the_name_key():
+    branch = NamedTable.model_json_schema()["anyOf"][0]
+
+    assert branch["properties"]["name"]["type"] == "string"
+    assert "name" not in branch["required"]

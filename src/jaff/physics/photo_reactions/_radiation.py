@@ -80,6 +80,7 @@ field is therefore an energy density in erg/cm³.
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, ClassVar, List, cast
 
 import numpy as np
@@ -87,6 +88,7 @@ import sympy as sp
 from astropy import units as u
 
 from ...common._integrators import smart_integrate
+from ...core.prescription import PluginPrescription, Prescriptions
 from ...io import JaffLogger
 from ...io._logger import jaff_progress
 from .background_field import BackgroundField
@@ -94,6 +96,10 @@ from .background_field import BackgroundField
 if TYPE_CHECKING:
     from ...core.network import Network
     from .config import RadiationConfig
+
+#: The roles of the emission sources and the absorbers (config lists, plugin kinds).
+EMISSIVITY = "emissivity"
+ABSORPTION = "absorption_coefficient"
 
 
 class RadiationGroup:
@@ -349,17 +355,25 @@ class Radiation:
         Integral of ``nph_profile`` over the full band range (the sum of the
         per-band ``grp.photden``), used to normalise the full-spectrum
         cross section ``reaction.photo.xsec_total``.
+    emission : Prescriptions
+        The emission sources, one prescription each: the ``.jfunc``
+        ``globalEmissivity`` (when defined), then every ``config.emissivity`` entry, by
+        name (its ``name``, else its ``type``).  Also found in ``net.prescriptions``.
+    absorption : Prescriptions
+        The absorbers: the ``.jfunc`` ``globalAbsorptionCoefficient``, then every
+        ``config.absorption_coefficient`` entry, as for :attr:`emission`.
     emissivity : sympy.Expr or None
-        The network's *volume* emissivity: the ``.jfunc`` ``globalEmissivity``
-        plus every ``config.emissivity`` plugin entry, i.e. radiation energy
+        The network's *volume* emissivity, the total of :attr:`emission`: the
+        ``.jfunc`` ``globalEmissivity`` plus every ``config.emissivity`` plugin
+        entry, i.e. radiation energy
         emitted per unit volume, time and photon energy (erg cm⁻³ s⁻¹ eV⁻¹),
         integrated over solid angle, as an expression in ``ph_E``.  ``None``
         without either.  Its
         per-group integrals are ``grp.emissivity``; their sum is
         :attr:`total_emissivity`.  Set by :meth:`compute`.
     absorption_coefficient : sympy.Expr or None
-        The network's absorption coefficient: the ``.jfunc``
-        ``globalAbsorptionCoefficient`` plus every ``config.absorption_coefficient``
+        The network's absorption coefficient, the total of :attr:`absorption`: the
+        ``.jfunc`` ``globalAbsorptionCoefficient`` plus every ``config.absorption_coefficient``
         plugin entry, the fraction of the radiation absorbed per unit path length
         (cm⁻¹) as a function of ``ph_E`` (eV).  ``None`` without either.  Its per-group averages are
         ``grp.absorption_coefficient``.  Set by :meth:`compute`.
@@ -485,9 +499,46 @@ class Radiation:
         # ∫ n(E) dE over the full range = sum of the per-band integrals.
         self.photden_tot = sum(grp.photden for grp in self.groups)
 
+        # Empty without a network (a standalone field, for its band integrals)
+        self.emission = Prescriptions()
+        self.absorption = Prescriptions()
+        if network is not None:
+            self.emission = self._prescriptions(EMISSIVITY)
+            self.absorption = self._prescriptions(ABSORPTION)
+            network.prescriptions.attach(self.emission)
+            network.prescriptions.attach(self.absorption)
+
         # Set by the network once the species are known.
         self.emissivity: sp.Expr | None = None
         self.absorption_coefficient: sp.Expr | None = None
+
+    def _prescriptions(self, kind: str) -> Prescriptions:
+        """The ``.jfunc`` function of role *kind* (claimed), then one per entry.
+
+        *kind* is ``"emissivity"`` or ``"absorption_coefficient"``: the config list and
+        the plugins' registry and method.
+        """
+        from .absorption_coefficient import absorption_coefficient_function
+        from .emissivity import emissivity_function
+
+        lookup = {
+            EMISSIVITY: emissivity_function,
+            ABSORPTION: absorption_coefficient_function,
+        }[kind]
+        prescriptions = Prescriptions(self.network.prescriptions.claim(kind))
+        for entry in getattr(self.config, kind):
+            method = getattr(lookup(entry.type), kind)
+            prescriptions.add(
+                PluginPrescription(
+                    self.network,
+                    entry.resolved_name,
+                    partial(method, self.network, entry.params),
+                    kind=kind,
+                    settings=entry.params,
+                )
+            )
+
+        return prescriptions
 
     @staticmethod
     def _profile_indices(config: RadiationConfig) -> list[float]:
@@ -1053,8 +1104,9 @@ class Radiation:
     def compute(self) -> None:
         """Integrate the network's emissivity and absorption over the bands.
 
-        Each spectrum is the ``.jfunc`` function plus every plugin entry of
-        ``config.emissivity`` / ``config.absorption_coefficient`` (summed).  Sets
+        Each spectrum is the total of :attr:`emission` / :attr:`absorption`: the
+        ``.jfunc`` function plus every plugin entry of ``config.emissivity`` /
+        ``config.absorption_coefficient``.  Sets
         :attr:`emissivity` (the total emissivity spectrum) and each group's
         ``emissivity`` (its integral over the band), and
         :attr:`absorption_coefficient` (the total absorption spectrum) and each
@@ -1065,41 +1117,22 @@ class Radiation:
         """
         resolve = self.network.reactions.resolve_rate_references
 
-        self.emissivity = self._spectrum("globalemissivity", "emissivity")
+        self.emissivity = self._total(self.emission)
         if self.emissivity is not None:
             values = self.integrate_over_groups(self.emissivity)
             for group, value in zip(self.groups, values, strict=True):
                 group.emissivity = resolve(value)
 
-        self.absorption_coefficient = self._spectrum(
-            "globalabsorptioncoefficient", "absorption_coefficient"
-        )
+        self.absorption_coefficient = self._total(self.absorption)
         if self.absorption_coefficient is not None:
             values = self.average_over_groups(self.absorption_coefficient)
             for group, value in zip(self.groups, values, strict=True):
                 group.absorption_coefficient = resolve(value)
 
-    def _spectrum(self, function: str, key: str) -> sp.Expr | None:
-        """The ``.jfunc`` *function* plus every plugin entry of ``config.<key>``.
-
-        ``None`` when there is neither.  Each entry's plugin is looked up in the
-        registry of *key* (``emissivity`` or ``absorption_coefficient``).
-        """
-        from .absorption_coefficient import absorption_coefficient_function
-        from .emissivity import emissivity_function
-
-        lookup = {
-            "emissivity": emissivity_function,
-            "absorption_coefficient": absorption_coefficient_function,
-        }[key]
-        terms: list[sp.Expr] = []
-        if function in self.network.prescriptions:
-            terms.append(self.network.prescriptions[function].value())
-        for entry in getattr(self.config, key):
-            plugin = lookup(entry.type)
-            terms.append(getattr(plugin, key)(self.network, entry.params))
-
-        return sp.Add(*terms) if terms else None
+    @staticmethod
+    def _total(prescriptions: Prescriptions) -> sp.Expr | None:
+        """The total of *prescriptions*, ``None`` when there are none."""
+        return prescriptions.total() if len(prescriptions) else None
 
     def integrate_over_groups(self, spectrum: sp.Expr) -> List[sp.Expr]:
         """Integrate an emitted spectrum over each group, in density-equation units.

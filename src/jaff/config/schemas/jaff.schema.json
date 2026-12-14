@@ -457,7 +457,7 @@
         },
         "emissivity": {
           "default": [],
-          "description": "Emission sources, each `{ type = \"<plugin>\", ... }`: a volume emissivity spectrum in `ph_E` (erg cm⁻³ s⁻¹ eV⁻¹).  Their spectra are summed with the `.jfunc` `globalEmissivity` and integrated over each band; an entry repeating another exactly (same type and settings) is rejected.  Empty by default.",
+          "description": "Emission sources, each `{ type = \"<plugin>\", ... }`: a volume emissivity spectrum in `ph_E` (erg cm⁻³ s⁻¹ eV⁻¹).  Their spectra are summed with the `.jfunc` `globalEmissivity` and integrated over each band.  Each has an optional `name` (default its `type`); names are unique (case-insensitive), so the same type twice needs one.  Empty by default.",
           "items": {
             "$ref": "#/$defs/EmissivityConfig"
           },
@@ -466,7 +466,7 @@
         },
         "absorption_coefficient": {
           "default": [],
-          "description": "Absorbers, each `{ type = \"<plugin>\", ... }`: an absorption coefficient spectrum in `ph_E` (cm⁻¹).  Their spectra are summed with the `.jfunc` `globalAbsorptionCoefficient` and averaged over each band; an entry repeating another exactly is rejected.  Empty by default.",
+          "description": "Absorbers, each `{ type = \"<plugin>\", ... }`: an absorption coefficient spectrum in `ph_E` (cm⁻¹).  Their spectra are summed with the `.jfunc` `globalAbsorptionCoefficient` and averaged over each band.  Names as for `emissivity`.  Empty by default.",
           "items": {
             "$ref": "#/$defs/AbsorptionCoefficientConfig"
           },

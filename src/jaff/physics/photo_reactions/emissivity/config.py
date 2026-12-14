@@ -1,4 +1,4 @@
-# ABOUTME: Config of the emissivity plugins: one table (type + settings) per entry of
+# ABOUTME: Config of the emissivity plugins: one table (type, name + settings) per entry of
 # ABOUTME: [network.radiation] emissivity, summed with the .jfunc globalEmissivity
 """Config of the emissivity plugins (``[network.radiation] emissivity`` entries)."""
 
@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import ClassVar
 
 from ....config.base import LowerStr
-from ....config.plugin_table import PluginParams, PluginTable
+from ....config.plugin_table import NamedPluginTable, PluginParams
 
 __all__ = [
     "EmissivityConfig",
@@ -24,7 +24,7 @@ class EmissivityParams(PluginParams):
     """
 
 
-class EmissivityConfig(PluginTable):
+class EmissivityConfig(NamedPluginTable):
     """One emissivity source (an entry of ``[network.radiation] emissivity``).
 
     Written flat in TOML (``{ type = "<plugin>", <its settings>... }``): ``type`` names
@@ -36,6 +36,9 @@ class EmissivityConfig(PluginTable):
     ----------
     type : str
         Emissivity model (case-insensitive); required.
+    name : str or None
+        The entry's name (default its ``type``), unique in the list and among the
+        network's prescriptions (case-insensitive); the same type twice needs one.
     params : EmissivityParams
         The plugin's settings, validated by its ``config_model()``.
     """

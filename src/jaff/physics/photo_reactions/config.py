@@ -10,7 +10,7 @@ import astropy.constants as _ac
 from pydantic import BeforeValidator, ValidationInfo, field_validator, model_validator
 
 from ...config.base import ConfigModel, lower
-from ...config.plugin_table import check_no_copies
+from ...config.plugin_table import check_unique_names
 from .absorption_coefficient.config import AbsorptionCoefficientConfig
 from .emissivity.config import EmissivityConfig
 
@@ -65,14 +65,14 @@ class RadiationConfig(ConfigModel):
     emissivity : list[EmissivityConfig]
         Emission sources, each ``{ type = "<plugin>", ... }``: a volume emissivity
         spectrum in ``ph_E`` (erg cm⁻³ s⁻¹ eV⁻¹).  Their spectra are summed with the
-        ``.jfunc`` ``globalEmissivity`` and integrated over each band; an entry
-        repeating another exactly (same type and settings) is rejected.  Empty by
-        default.
+        ``.jfunc`` ``globalEmissivity`` and integrated over each band.  Each has an
+        optional ``name`` (default its ``type``); names are unique (case-insensitive),
+        so the same type twice needs one.  Empty by default.
     absorption_coefficient : list[AbsorptionCoefficientConfig]
         Absorbers, each ``{ type = "<plugin>", ... }``: an absorption coefficient
         spectrum in ``ph_E`` (cm⁻¹).  Their spectra are summed with the ``.jfunc``
-        ``globalAbsorptionCoefficient`` and averaged over each band; an entry repeating
-        another exactly is rejected.  Empty by default.
+        ``globalAbsorptionCoefficient`` and averaged over each band.  Names as for
+        ``emissivity``.  Empty by default.
     """
 
     bands: List[float | Literal["inf"]]
@@ -86,9 +86,9 @@ class RadiationConfig(ConfigModel):
 
     @field_validator("emissivity", "absorption_coefficient", mode="after")
     @classmethod
-    def _no_copies(cls, entries: list, info: ValidationInfo) -> list:
-        """Reject an entry repeating another exactly (it would be counted twice)."""
-        check_no_copies(entries, str(info.field_name))
+    def _unique_names(cls, entries: list, info: ValidationInfo) -> list:
+        """Reject an entry whose name repeats another's (an exact copy does too)."""
+        check_unique_names(entries, str(info.field_name))
 
         return entries
 

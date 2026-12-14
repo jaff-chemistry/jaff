@@ -1,5 +1,5 @@
 # ABOUTME: NetworkPrescriptions (net.prescriptions): the network's index of prescriptions by
-# ABOUTME: name; owns the library (helpers), views the owners (thermodynamics.heating_cooling)
+# ABOUTME: name; owns the library (helpers), views the owners (heating_cooling, emission, ...)
 """The :class:`NetworkPrescriptions` index of a :class:`~jaff.Network` (``net.prescriptions``)."""
 
 from __future__ import annotations
@@ -25,6 +25,8 @@ if TYPE_CHECKING:
 #: ``.jfunc`` function (lower-cased) -> the role it fills; its owner claims it.
 ROLE_FUNCTIONS: dict[str, str] = {
     "heatingcoolingrate": "heating_cooling_rate",
+    "globalemissivity": "emissivity",
+    "globalabsorptioncoefficient": "absorption_coefficient",
 }
 
 
@@ -36,8 +38,10 @@ class NetworkPrescriptions(Prescriptions):
     owns the library (the network's ``.jfunc`` helpers,
     :class:`~jaff.core.prescription.JfuncPrescription`, and the registered plugin
     helpers, :class:`~jaff.core.prescription.HelperPrescription`) and views the catalogues of
-    the other owners (``thermodynamics.heating_cooling``), which claim the ``.jfunc``
-    functions of their role (``heatingCoolingRate``).  Each prescription is
+    the other owners (``thermodynamics.heating_cooling``, ``radiation.emission`` /
+    ``.absorption``), which claim the ``.jfunc`` functions of their role
+    (``heatingCoolingRate``, ``globalEmissivity``, ``globalAbsorptionCoefficient``);
+    without radiation the last two stay here, unclaimed.  Each prescription is
     read with :meth:`~jaff.core.prescription.Prescription.value` (parameters as
     network quantities, as the network reads ``chemRateCoeff<N>``, ``deltaE<N>``,
     ``heatingCoolingRate``, ...) or

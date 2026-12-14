@@ -84,11 +84,12 @@ entry is one term of the sum:
   `line_cooling` entry per species): each counts;
 - an entry that **repeats another exactly** (same `type`, same settings) is an error,
   as it would count one process twice;
-- in `heating_cooling_rate`, each entry has a **name**: its optional `name` key, else
-  its `type`. Names are unique (case-insensitive), so the same type twice needs a
-  `name` on one of them, and an entry can't share a name with a `.jfunc` function.
-  Each entry is then a prescription of `net.thermodynamics.heating_cooling`, found
-  by name in `net.prescriptions`:
+- each entry has a **name**: its optional `name` key, else its `type`. Names are
+  unique (case-insensitive), so the same type twice needs a `name` on one of them, and
+  an entry can't share a name with a `.jfunc` function. Each entry is then a
+  prescription of `net.thermodynamics.heating_cooling`, `net.radiation.emission` or
+  `net.radiation.absorption` (with the `.jfunc` function of the same role), found by
+  name in `net.prescriptions`:
 
   ```toml
   [network.thermodynamics]

@@ -423,7 +423,9 @@ docs/           # Documentation
   network's `net.prescriptions` library as `HelperPrescription`s. Test-only plugins: `tests/helpers/heating_cooling_rate_plugins.py`. Radiation:
   `physics/photo_reactions/emissivity/` and `.../absorption_coefficient/` (plugins return a
   spectrum in `ph_E`: erg cm⁻³ s⁻¹ eV⁻¹ / cm⁻¹), listed in `[network.radiation] emissivity` /
-  `absorption_coefficient`; `Radiation.compute()` sums them with the `.jfunc`
+  `absorption_coefficient` (named entries, as heating); `radiation.emission` /
+  `.absorption` are their `Prescriptions` with the claimed `.jfunc` function;
+  `Radiation.compute()` sums them with the `.jfunc`
   `globalEmissivity` / `globalAbsorptionCoefficient`, then integrates / averages the total per
   group (`radiation.emissivity` etc. are the totals). Test-only: `tests/helpers/radiation_plugins.py`. Docs:
   `docs/user-guide/configuration/plugins.md` (selecting plugins, `.jfunc` precedence / summing,

@@ -1,4 +1,4 @@
-# ABOUTME: Config of the absorption coefficient plugins: one table (type + settings) per
+# ABOUTME: Config of the absorption coefficient plugins: one table (type, name + settings) per
 # ABOUTME: [network.radiation] absorption_coefficient entry, summed with the .jfunc one
 """Config of the absorption coefficient plugins (``absorption_coefficient`` entries)."""
 
@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import ClassVar
 
 from ....config.base import LowerStr
-from ....config.plugin_table import PluginParams, PluginTable
+from ....config.plugin_table import NamedPluginTable, PluginParams
 
 __all__ = [
     "AbsorptionCoefficientConfig",
@@ -24,7 +24,7 @@ class AbsorptionCoefficientParams(PluginParams):
     """
 
 
-class AbsorptionCoefficientConfig(PluginTable):
+class AbsorptionCoefficientConfig(NamedPluginTable):
     """One absorber (an entry of ``[network.radiation] absorption_coefficient``).
 
     Written flat in TOML (``{ type = "<plugin>", <its settings>... }``): ``type`` names
@@ -37,6 +37,9 @@ class AbsorptionCoefficientConfig(PluginTable):
     ----------
     type : str
         Absorption coefficient model (case-insensitive); required.
+    name : str or None
+        The entry's name (default its ``type``), unique in the list and among the
+        network's prescriptions (case-insensitive); the same type twice needs one.
     params : AbsorptionCoefficientParams
         The plugin's settings, validated by its ``config_model()``.
     """
