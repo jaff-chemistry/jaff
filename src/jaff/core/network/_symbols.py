@@ -25,6 +25,11 @@ if TYPE_CHECKING:
     from ..species import Specie
     from .network import Network
 
+STATE_ARRAYS: frozenset[Symbol] = frozenset(
+    Symbol(name) for name in ("nden", "photden", "radeden", "rflux")
+)
+"""Labels of the indexed state arrays: species densities and the radiation field."""
+
 
 class NetworkSymbols:
     """Canonical symbols and symbolic quantities of a network.
@@ -120,11 +125,13 @@ class NetworkSymbols:
 
     @staticmethod
     def free_symbols(expr: Basic) -> set[Basic]:
-        """Free symbols of *expr*, excluding ``nden`` entries.
+        """Free symbols of *expr*, excluding the state arrays and their entries.
 
-        ``nden[i]`` references (and their base ``nden``) are internal index
-        variables, not user-visible physical symbols.  Other names that merely
-        contain ``nden`` (e.g. a parameter ``nden_floor``) are kept.
+        The species densities ``nden[i]`` and the radiation field (``photden[i]``
+        or ``radeden[i]``, and ``rflux[i]``) are internal index variables, not
+        user-visible physical symbols, and neither is the base of each
+        (``nden``, ...).  Other names that merely contain one (e.g. a parameter
+        ``nden_floor``) are kept.
 
         Parameters
         ----------
@@ -134,14 +141,14 @@ class NetworkSymbols:
         Returns
         -------
         set[Basic]
-            Free symbols other than ``nden`` and its entries ``nden[i]``.
+            Free symbols other than the arrays of :data:`STATE_ARRAYS` and their
+            entries.
         """
-        nden = Symbol("nden")
-
         return {
             fs
             for fs in expr.free_symbols
-            if fs != nden and not (isinstance(fs, Indexed) and fs.base.label == nden)
+            if fs not in STATE_ARRAYS
+            and not (isinstance(fs, Indexed) and fs.base.label in STATE_ARRAYS)
         }
 
     @cached_property

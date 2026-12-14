@@ -64,6 +64,23 @@ def test_variables_keep_a_parameter_named_like_nden(make_network):
     assert Symbol("nden_floor") in net.symbols.variables
 
 
+@pytest.mark.parametrize("base", ["nden", "photden", "radeden", "rflux"])
+def test_free_symbols_excludes_state_arrays(base):
+    array = sympy.IndexedBase(base)
+    expr = array[0] * array[1] * Symbol("tgas")
+    assert NetworkSymbols.free_symbols(expr) == {Symbol("tgas")}
+
+
+@pytest.mark.parametrize("mode", ["nph", "u"])
+def test_variables_exclude_the_radiation_field(make_network, mode):
+    net = make_network(
+        ["H -> H+ + E  []  PHOTO, 13.60", "H+ + E -> H  []  2.6e-13*tgas"],
+        funcfile=False,
+        radiation={"bands": [13.6, 20.0, 100.0], "mode": mode},
+    )
+    assert net.symbols.variables == frozenset({Symbol("tgas")})
+
+
 def _h_h2(make_network):
     net = make_network(TWO_SPECIES, funcfile=False)
     return net, net.species["H"].index, net.species["H2"].index
