@@ -18,7 +18,7 @@ The sections below collect the pytest invocations you'll use day to day.
 ### Basic Commands
 
 Run the whole suite, or narrow down to a package, a file, a single test, or a name
-pattern. Run pytest through `uv run --extra dev` so the dev tools are installed
+pattern. Run pytest through `uv run --extra dev` **so the dev tools are installed**
 (see the [Installation Guide](installation.md)).
 
 ```bash
@@ -62,7 +62,7 @@ open htmlcov/index.html
 ### Environment Variables
 
 The suite defines no custom pytest markers. Optional behaviour is switched on with
-environment variables instead:
+**environment variables** instead:
 
 | Variable                            | Effect                                                                                                   |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -71,7 +71,7 @@ environment variables instead:
 | `JAFF_GOLDEN_SEED=<seed>`           | Fix the random input seed of the rendered-code tests, to reproduce a failure (the seed is in the failure message). |
 | `JAFF_OFFLINE=1`                    | Do not contact the data server: no registry fetch and no downloads, so only already-installed data tables are available. |
 
-After refreshing golden code or snapshots, review the diff before keeping it.
+After refreshing golden code or snapshots, **review the diff** before keeping it.
 
 ## Test Organization
 
@@ -79,7 +79,7 @@ How the `tests/` directory is laid out and how individual test files are structu
 
 ### Directory Structure
 
-Tests mirror the source tree: a test lives in the folder of the package whose
+**Tests mirror the source tree**: a test lives in the folder of the package whose
 code it tests. Cross-cutting checks have their own folders, and test data sits
 at the top level:
 
@@ -111,8 +111,8 @@ tests/
 └── snapshots/           # characterization snapshots
 ```
 
-A module's config tests sit with the module (`physics/dust/test_dust_config.py`);
-`config/` holds only the loading machinery. Read data through `tests._paths`
+A module's config tests **sit with the module** (`physics/dust/test_dust_config.py`);
+`config/` holds only the loading machinery. **Read data through** `tests._paths`
 (`FIXTURES_DIR`, `SNAPSHOTS_DIR`, `GOLDEN_DIR`, `REPO_ROOT`, `TESTS_DIR`) or the
 `fixtures_dir` fixture, never `Path(__file__)` or a path relative to the current
 directory, so a test file can move — and pytest can run from anywhere — without
@@ -228,7 +228,7 @@ def test_network_sizes(filename, expected_species, expected_reactions):
 
 ## Fixtures
 
-Fixtures provide reusable setup. Define shared fixtures in a `conftest.py`, or
+Fixtures provide **reusable setup**. Define shared fixtures in a `conftest.py`, or
 inline in the test module that uses them.
 
 ### Shared Fixtures
@@ -246,8 +246,8 @@ inline in the test module that uses them.
 | `render_seed`    | session  | Random input seed for rendered-code tests (`JAFF_GOLDEN_SEED` fixes it).                           |
 
 `tests/plotting/conftest.py` adds, for the plotting tests only, an autouse fixture
-that closes every Matplotlib figure after each test (and selects the `Agg` backend)
-and `jaff_warnings`, a list that records the JAFF logger's warnings.
+that **closes every Matplotlib figure** after each test (and selects the `Agg` backend)
+and `jaff_warnings`, a list that **records the JAFF logger's warnings**.
 
 ### Defining Fixtures
 
@@ -290,7 +290,7 @@ def test_code_generation(codegen_cpp):
 
 ### Fixture Scope
 
-Control how often a fixture is rebuilt with `scope` — reuse expensive setup
+Control **how often a fixture is rebuilt** with `scope` — reuse expensive setup
 across a module, or get a fresh instance per test.
 
 ```python
@@ -312,7 +312,7 @@ Where test inputs come from and how to create throwaway files.
 
 ### Test Networks
 
-Small network files in each supported format are checked into `tests/fixtures/`
+Small network files **in each supported format** are checked into `tests/fixtures/`
 (`sample_kida.dat`, `sample_krome.dat`, `sample_prizmo.dat`, `sample_uclchem.dat`,
 `sample_udfa.dat`, plus edge cases such as `empty_network.dat` and
 `malformed_network.dat`). For example, `sample_krome.dat` starts with:
@@ -328,7 +328,7 @@ Small network files in each supported format are checked into `tests/fixtures/`
 2,H2,PHOTON,,H,H,,,10,3000,1.0e-11
 ```
 
-For a one-off network, prefer the `make_network` fixture over a new fixture file.
+**For a one-off network**, prefer the `make_network` fixture over a new fixture file.
 
 ### Using Temporary Files
 
@@ -389,7 +389,7 @@ Habits that keep the suite readable and useful.
 
 ### 1. Test One Thing at a Time
 
-Each test should verify a single behaviour so failures point to one cause.
+Each test should **verify a single behaviour** so failures point to one cause.
 
 ```python
 # Good
@@ -507,13 +507,13 @@ def test_complete_code_generation_workflow(tmp_path):
 The **Tests** workflow installs with `uv sync --locked --extra dev` and runs `pytest` in
 parallel (`-n auto --dist worksteal`) on every push and pull request to `main`, across
 Linux, macOS, and Windows on Python 3.11, 3.12, and 3.13. Only the Linux / Python 3.12
-job measures coverage and uploads it to Codecov: coverage is informational (nothing
+job measures coverage and uploads it to Codecov: coverage is **informational** (nothing
 fails on it), and its tracer slows every test, most of all on Python 3.11, which lacks
 the `sys.monitoring` API it uses on 3.12+. The suite also executes the
 [example notebooks](../getting-started/examples.md) headless
 (`tests/meta/test_example_notebooks.py`) and builds and runs the solvers generated by
 the Fortran and C++ templates (`tests/e2e/test_generated_solvers_run.py`); these build
-tests run only on Linux. A second workflow builds the docs.
+tests **run only on Linux**. A second workflow builds the docs.
 
 For the full list of CI workflows and what each one gates, see the
 [Contributing Guide](contributing.md#5-pass-ci).
@@ -528,7 +528,7 @@ Target coverage levels for the suite:
 
 ### Check Coverage
 
-Use `--cov-report=term-missing` to see exactly which lines are untested.
+Use `--cov-report=term-missing` to see **exactly which lines are untested**.
 
 ```bash
 # Show untested lines in the terminal

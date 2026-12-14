@@ -23,7 +23,7 @@ icon: phosphor/house
 
 <!--## Welcome to JAFF-->
 
-JAFF is a comprehensive library for working with astrochemical reaction networks. It provides an unified interface for parsing multiple network formats, analyzing chemical species and reactions, and generating optimized code for numerical simulations in multiple programming languages: `C`, `C++`, `Fortran`, `Python`, `Rust`, `Julia`, and `R` and is the first automated code generator capable of treating photo-chemistry explicitly.
+JAFF is a comprehensive library for working with astrochemical reaction networks. It provides a **unified interface** for parsing multiple network formats, analyzing chemical species and reactions, and generating optimized code for numerical simulations in multiple programming languages: `C`, `C++`, `Fortran`, `Python`, `Rust`, `Julia`, and `R` and is the first automated code generator capable of **treating photo-chemistry explicitly**.
 
 <div class="grid cards jaff-features" markdown>
 

@@ -8,13 +8,13 @@ tags:
 
 An **auxiliary function file** (`.jfunc`) lets you attach custom symbolic expressions to a network without modifying the original network file. You use it to:
 
-- Supply reaction-specific rate coefficients that cannot be expressed with the standard formula.
-- Define composite or multi-step reactions whose effective rate coefficient depends on other species densities.
-- Provide gas heating and cooling rates that vary with the physical state of the gas.
-- Declare global symbolic constants shared across multiple functions.
-- Define radiation generation rates per unit photon energy for photo reactions
+- Supply **reaction-specific rate coefficients** that cannot be expressed with the standard formula.
+- Define **composite or multi-step reactions** whose effective rate coefficient depends on other species densities.
+- Provide **gas heating and cooling rates** that vary with the physical state of the gas.
+- Declare **global symbolic constants** shared across multiple functions.
+- Define **radiation generation rates** per unit photon energy for photo reactions.
 
-JAFF automatically looks for a file with the same stem as the network file and a `.jfunc` extension. You can also specify one explicitly:
+JAFF automatically looks for **a file with the same stem** as the network file and a `.jfunc` extension. You can also specify one explicitly:
 
 ```python
 from jaff import Network
@@ -22,7 +22,7 @@ from jaff import Network
 net = Network("networks/GOW/GOW.jet", funcfile="networks/GOW/GOW.jfunc")
 ```
 
-Although the above examples passes the path to the auxiliary function file explicitly, JAFF automatically detects and parses a `.jfunc` file in the directory which contains the network file. The auxiliary function file **must have the same name as the network file** for this automatic detection to work. So if the network file name is `GOW.jet`, `GOW.jfunc` or `GOW.jet.jfunc` will be detected as an auxiliary functions file.
+Although the example above passes the path to the auxiliary function file explicitly, JAFF automatically detects and parses a `.jfunc` file in the directory which contains the network file. The auxiliary function file **must have the same name as the network file** for this automatic detection to work. So if the network file name is `GOW.jet`, `GOW.jfunc` or `GOW.jet.jfunc` will be detected as an auxiliary functions file.
 
 ---
 
@@ -36,7 +36,7 @@ A `.jfunc` file contains two kinds of declarations: **global constants** (`@var`
 @var name = expression
 ```
 
-`expression` is a SymPy-compatible expression. It is resolved once and substituted into every function body and variable that references `name`.
+`expression` is a SymPy-compatible expression. It is **resolved once** and substituted into every function body and variable that references `name`.
 
 ```text
 @var TCMB      = 2.73             # CMB temperature at z = 0
@@ -55,9 +55,9 @@ Expressions may reference previously declared `@var` names and the
 
 ### Built-in constants
 
-Physical and astronomical constants need no `@var`: these names are built in,
+Physical and astronomical constants need no `@var`: these names are **built in**,
 with their CGS values from `jaff.physics.constants` (CODATA / IAU). Names are
-case-sensitive. A `@var`, `@function`, function argument or local variable with
+**case-sensitive**. A `@var`, `@function`, function argument or local variable with
 one of these names raises a `ParserError`.
 
 | name       | constant                  | value           | unit             |
@@ -96,12 +96,12 @@ one of these names raises a `ParserError`.
 ```
 
 - Lines inside a function block are **local variable assignments** evaluated in order.
-- The block ends with an `@return` statement whose expression is the function's symbolic value.
+- The block ends with an `@return` statement whose expression is **the function's symbolic value**.
 - Comments (`#`) inside a block may document individual arguments. A comment is attached to an argument's metadata **only when its first word is one of the declared argument names** (`# tgas Gas temperature in K`); any other comment is ignored.
-- Long expressions can be wrapped with a trailing backslash `\`.
-- `expressions` can contain sympy functions like `Piecewise`
+- Long expressions can be **wrapped** with a trailing backslash `\`.
+- `expressions` can contain **SymPy functions** like `Piecewise`.
 
-Functions may call any other function defined in the same file; the order of the definitions does not matter.
+Functions may call any other function defined in the same file; **the order of the definitions does not matter**.
 
 #### What a parameter means
 
@@ -122,8 +122,8 @@ In Python, each function is a prescription in `net.prescriptions`:
 ### Referencing species densities
 
 Functions usually depend on the number densities of species in the network. You
-do **not** wire these up by hand — you reference them through reserved symbol
-names (typically as the function's arguments), and JAFF substitutes the matching
+do not wire these up by hand — you reference them through **reserved symbol
+names** (typically as the function's arguments), and JAFF substitutes the matching
 species density when the network is built. The substitution understands the
 following conventions:
 
@@ -137,30 +137,30 @@ following conventions:
 For the general `n_<species>` form, the part after `n_` is matched against the
 network's species by its j/k-normalized identifier:
 
-- `"+"` is written `j` and `"-"` is written `k` — there is no `0` neutral
+- **Charges**: `"+"` is written `j` and `"-"` is written `k` — there is no `0` neutral
   marker. So `n_Cj` → `C+`, `n_Hejj` → `He++`, `n_Hk` → `H-`, and plain `n_H` →
   `H` (the single species, not a sum).
-- `n_e` → the electron (`e-`).
-- any other `n_<species>` resolves to that exact species' density, e.g. `n_CO` → `CO`.
+- **The electron**: `n_e` → `e-`.
+- **Any other species**: `n_<species>` resolves to that exact species' density, e.g. `n_CO` → `CO`.
 
-For the element-nucleus form, `n_<element>_nuc` gives the atom-count-weighted
-sum of that element's density over every species bearing it (including ions),
+For the element-nucleus form, `n_<element>_nuc` gives the **atom-count-weighted
+sum** of that element's density over every species bearing it (including ions),
 e.g. `n_H_nuc`, `n_He_nuc`. A charge suffix on a nucleus sum (`n_Hj_nuc`) is
 meaningless and raises `ParserError`, as does an unknown element (`n_Xx_nuc`)
 or a species that does not exist in the network (e.g. `n_Ne` in a network
 without neon).
 
-Resolution is an exact reverse lookup, not a trailing-character guess, so
+Resolution is an **exact reverse lookup**, not a trailing-character guess, so
 multiply-ionized species and element symbols that end in a charge letter (e.g.
 Potassium `K`, tin `Sn`) are unambiguous.
 
-The non-density physical symbols are passed through unchanged and supplied by
+The non-density physical symbols are **passed through unchanged** and supplied by
 the solver at runtime. These are the same canonical symbols available in rate
 expressions — `tgas`, `av`, `crate`, `chi`, `tdust`, and so on — listed
 in [Rate Expression Variables](network-formats.md#rate-expression-variables).
 Any other symbol, such as the dust-to-gas ratio `d2g` or `gradv` (the velocity
-gradient used by the CO cooling fit) in the GOW example below, is left as a free
-variable that the host code supplies at run time.
+gradient used by the CO cooling fit) in the GOW example below, is left as a **free
+variable** that the host code supplies at run time.
 
 <!-- prettier-ignore -->
 !!! note "`n_<element>_nuc` expansion and `expand_nuclei`"
@@ -186,12 +186,12 @@ Arrhenius expression.
     @return 0.5 * rc_3
 ```
 
-`rc_<N>` refers to reaction _N_'s final rate coefficient, so it is resolved
+`rc_<N>` refers to reaction _N_'s **final rate coefficient**, so it is resolved
 once every reaction is built (`network.reactions.link()`), in dependency order:
 reaction _N_'s own rate may use another `rc_`. Rate coefficients that reference
-each other in a cycle raise a `ParserError` showing it (e.g.
+each other **in a cycle** raise a `ParserError` showing it (e.g.
 `rc_0 → rc_1 → rc_0`); a `deltaE<N>` or `spectralYield<N>` may use its own
-reaction's `rc_<N>`, since no rate depends on it. `rc_` is not allowed in a
+reaction's `rc_<N>`, since no rate depends on it. `rc_` is **not allowed** in a
 `photoCrossSection<N>`: a cross section cannot depend on another reaction's
 rate (`ParserError`).
 
@@ -201,9 +201,9 @@ If no reaction carries number `N`, or `rc_` is not followed by a number (e.g.
 ### Unit conversions
 
 Every function of [`jaff.physics.units`](../../reference/physics/units/index.md)
-can be called in a `@var`, a local variable or a `@return`, in any letter case:
-`nm_to_eV`, `eV_to_K`, `pc_to_cm`, `Myr_to_s` and so on. JAFF replaces each
-call by its value once the file is parsed, so the generated code contains only
+can be called in a `@var`, a local variable or a `@return`, **in any letter case**:
+`nm_to_eV`, `eV_to_K`, `pc_to_cm`, `Myr_to_s` and so on. JAFF **replaces each
+call by its value** once the file is parsed, so the generated code contains only
 the number:
 
 ```text
@@ -216,7 +216,7 @@ the number:
 
 Most conversions multiply by a factor; a photon's wavelength is inversely
 related to its energy and frequency (`E = h c / λ`), so `nm_to_eV`, `eV_to_nm`
-and the other photon conversions divide. Each takes one argument. A `@var`,
+and the other photon conversions **divide**. Each takes one argument. A `@var`,
 `@function` or local variable may not share a conversion's name (in any letter
 case): loading raises a `ParserError`.
 
@@ -250,7 +250,7 @@ The `<N>` in `chemRateCoeff<N>`, `deltaE<N>`, `photoCrossSection<N>`,
 position among the reaction lines of the network file (`Reaction.index`). It counts
 every reaction, not only photo reactions. When several rows merge into one reaction
 (multiple temperature ranges, or duplicates), the merged reaction keeps the number of
-its first row and the later numbers are skipped, so `<N>` is not the position in
+its first row and the later numbers are skipped, so `<N>` is **not the position** in
 `network.reactions`; use `network.reactions.by_source_index(N)` to look it up.
 
 ---
@@ -294,7 +294,7 @@ The GOW (Gong, Ostriker & Wolfire 2017) network ships with a detailed `.jfunc` f
 
 ### Custom rate coefficients — `chemRateCoeff<N>`
 
-Reactions whose rate cannot be written as a simple Arrhenius expression get a `chemRateCoeff<N>` function where `N` is the 0-based file-order [reaction number](#reaction-numbers). The arguments must match the symbolic free variables used in the expression.
+Reactions whose rate cannot be written as a simple Arrhenius expression get a `chemRateCoeff<N>` function where `N` is the 0-based file-order [reaction number](#reaction-numbers). The arguments must **match the symbolic free variables** used in the expression.
 
 ```text
 @function chemRateCoeff0(crate, n_H_nuc, n_H, n_H2)
@@ -326,7 +326,7 @@ With radiation transport enabled, a photo reaction with a `chemRateCoeff<N>` kee
 
 ### Thermal energy change — `deltaE<N>`
 
-Functions labeled by `deltaE<N>` are used for representing the internal energy change per reaction. `N` is the 0-based file-order [reaction number](#reaction-numbers). The expression returned by these functions are multiplied with the reaction rate and added together to obtain the rate of internal energy change.
+Functions labeled by `deltaE<N>` give the **internal energy change per reaction**. `N` is the 0-based file-order [reaction number](#reaction-numbers). The expression returned by these functions are multiplied by the reaction rate and **added together** to obtain the rate of internal energy change.
 
 $$
 \frac{dE}{dt} = \sum_{i} R_i \Delta E_i
@@ -352,7 +352,7 @@ a `deltaE<N>` takes preference over it.
 
 ### Custom cross sections — `photoCrossSection<N>`
 
-A `photoCrossSection<N>` function replaces the database cross section of photo reaction number _N_ (see [Reaction numbers](#reaction-numbers)). Its body is the photodecay cross section in cm² as a function of the photon-energy symbol `ph_E` in eV (a bare `E` is Euler's number to SymPy):
+A `photoCrossSection<N>` function **replaces the database cross section** of photo reaction number _N_ (see [Reaction numbers](#reaction-numbers)). Its body is the photodecay cross section in cm² as a function of the photon-energy symbol `ph_E` in eV (a bare `E` is Euler's number to SymPy):
 
 ```text
 @function photoCrossSection5()
@@ -360,13 +360,13 @@ A `photoCrossSection<N>` function replaces the database cross section of photo r
     @return Piecewise((1e-18, ph_E >= 11.26), (0, True))
 ```
 
-The reaction stores it as `photo.xsec` with `database = "custom"` and no photo-absorption cross section. With radiation enabled it is averaged over each band and over the whole spectrum exactly like a Verner fit, and the band averages set the photo rate. A reaction cannot have both a `chemRateCoeff<N>` and a `photoCrossSection<N>` (`ParserError`), nor a per-reaction `pi_database` while its custom cross section is in use.
+The reaction stores it as `photo.xsec` with `database = "custom"` and no photo-absorption cross section. With radiation enabled it is **averaged over each band** and over the whole spectrum exactly like a Verner fit, and the band averages set the photo rate. A reaction cannot have both a `chemRateCoeff<N>` and a `photoCrossSection<N>` (`ParserError`), nor a per-reaction `pi_database` while its custom cross section is in use.
 
 Setting [`override_custom_cross_section`](../configuration/reference.md#networkreactionsphoto) `= true` (for every photo reaction in `[network.reactions.photo]`, or for one in its own `photo` table) ignores the function and uses the database cross section instead. Like the global flag, a per-reaction value has an effect only with radiation.
 
 ### Spectral yield — `spectralYield<N>`
 
-A `spectralYield<N>` function gives the radiation that reaction _N_ emits: the energy (erg) added to the radiation field per reaction event per unit photon energy, as a function of the photon-energy symbol `ph_E` (eV), so its units are erg eV⁻¹. Supply it already **integrated over solid angle**: the emission is treated as isotropic. Any reaction may have one, photo or not, e.g. radiative recombination:
+A `spectralYield<N>` function gives **the radiation that reaction _N_ emits**: the energy (erg) added to the radiation field per reaction event per unit photon energy, as a function of the photon-energy symbol `ph_E` (eV), so its units are erg eV⁻¹. Supply it already **integrated over solid angle**: the emission is treated as isotropic. **Any reaction** may have one, photo or not, e.g. radiative recombination:
 
 ```text
 @function spectralYield7()
@@ -385,7 +385,7 @@ Each group yield times the reaction rate is added to that group's **density** eq
 
 ### Heating / cooling function
 
-The heating cooling function is used to add any non-chemical heating and cooling rates to the reaction network. The returned `expression` must be in terms of rate of internal energy change in units of $erg\ s^{-1}\ cm^{-3}$
+The heating cooling function is used to add any **non-chemical heating and cooling rates** to the reaction network. The returned `expression` must be in terms of rate of internal energy change in units of $erg\ s^{-1}\ cm^{-3}$
 
 ```text
 @function heatingCoolingRate(chi, av, d2g, tgas, n_H_nuc, n_H, n_H2, n_Cj, n_C, n_O, n_CO, n_e, gradv)
@@ -489,7 +489,7 @@ Reactions with a [`spectralYield<N>`](#spectral-yield-spectralyieldn) and the ne
 
 ## Continuation Lines
 
-Break long expressions across multiple lines with a trailing backslash:
+Break long expressions across multiple lines with a **trailing backslash**:
 
 ```text
 @function myRate(tgas, ne)

@@ -6,8 +6,8 @@ tags:
 
 # jaffx
 
-`jaffx` is JAFF's command-line tool for quick network inspection and
-rate-coefficient export. Think of it as a thin shell around
+`jaffx` is JAFF's command-line tool for **quick network inspection** and
+**rate-coefficient export**. Think of it as a thin shell around
 [`Network`](network.md): every invocation **loads a network and calls one of its
 methods**, then exits. It deliberately does **not** run the code-generation
 pipeline. Use [`jaffgen`](../code-generation/jaffgen.md) when you want
@@ -22,7 +22,7 @@ jaffx <command> <subcommand> --network <file> [options]
 ## How it maps to `Network`
 
 There is nothing in `jaffx` that you cannot do from Python — each subcommand is a
-one-line wrapper. Holding that mapping in mind is the whole mental model:
+**one-line wrapper**. Holding that mapping in mind is the whole mental model:
 
 | CLI invocation                | Equivalent Python                     |
 | ----------------------------- | ------------------------------------- |
@@ -33,18 +33,18 @@ one-line wrapper. Holding that mapping in mind is the whole mental model:
 | `jaffx export jaff -f f.jaff` | `Network(...).to_jaff("f.jaff")`      |
 
 As with `to_hdf5`, an HDF5 output path that does not end in `.hdf5` or `.hdf`
-has its suffix replaced: `-f f.h5` writes `f.hdf5`.
+has its **suffix replaced**: `-f f.h5` writes `f.hdf5`.
 
 Every run first loads the network (printing the JAFF banner and the usual load
-log), so the load-time validation warnings you'd see from `Network(...)` show up
+log), so the **load-time validation warnings** you'd see from `Network(...)` show up
 here too.
 
 ---
 
 ## Shared network arguments
 
-Every subcommand loads a network, so all of them accept the same loading
-options. These mirror the [`Network` constructor](network.md#constructor):
+Every subcommand loads a network, so all of them accept the **same loading
+options**. These mirror the [`Network` constructor](network.md#constructor):
 
 | Argument       | Description                                                                      |
 | -------------- | -------------------------------------------------------------------------------- |
@@ -55,8 +55,8 @@ options. These mirror the [`Network` constructor](network.md#constructor):
 | `--duplicate-policy` | Resolve duplicate rate coefficients over the same temperature range: `preserve-first` (default), `preserve-last`, or `error`. Overrides the network `jaff.toml` `[network.reactions] duplicate_policy` |
 | `--set`        | Set any network config key, `--set key.path=value` (repeatable; the value is TOML, a bare word is a string), e.g. `--set network.reactions.t_cutoff=clip` |
 
-There is no `--strict` option: strict validation is set through `--set`. With
-it, a validation problem ends the run with exit status 1:
+There is no `--strict` option: **strict validation is set through** `--set`. With
+it, a validation problem **ends the run with exit status 1**:
 
 ```bash
 jaffx get num-species --network networks/GOW/GOW.jet --set network.strict=true
@@ -71,7 +71,7 @@ ERROR    Recombination errors found
 
 ## `jaffx get`
 
-Query a scalar property of the network. Output is written through the logger, so
+Query a scalar property of the network. Output is written **through the logger**, so
 it carries the usual `INFO` prefix.
 
 ### `get num-species`
@@ -98,13 +98,13 @@ INFO     Total number of reactions: 50
 
 ## `jaffx export`
 
-Export the network in one of three formats. The first two tabulate rate
-coefficients against temperature; the third serializes the whole network.
+Export the network in one of three formats. The first two **tabulate rate
+coefficients** against temperature; the third **serializes the whole network**.
 
 ### `export hdf5` and `export txt`
 
 `export hdf5` writes an HDF5 rate table; `export txt` writes the same data as a
-whitespace-separated text table. Both take the identical option set and forward
+whitespace-separated text table. Both take the **identical option set** and forward
 it straight to [`Network.to_hdf5`](network.md#export-and-caching) /
 `Network.to_txt`:
 
@@ -138,18 +138,18 @@ jaffx export txt \
     --tmin 10 --tmax 1e4 --nT 100
 ```
 
-Only rates that depend solely on temperature are tabulated; reactions involving
+Only rates that **depend solely on temperature** are tabulated; reactions involving
 `av`, `crate`, or undefined functions are dropped, and so are rates that are
 constant in temperature (under `--include-all` every reaction is kept, the
 non-tabulatable ones as `NaN`).
 
-Unlike `Network.to_hdf5(..., err_tol=None)`, the CLI cannot switch adaptive
-sampling off: `--err-tol` always falls back to 0.01.
+Unlike `Network.to_hdf5(..., err_tol=None)`, the CLI **cannot switch adaptive
+sampling off**: `--err-tol` always falls back to 0.01.
 
 ### `export jaff`
 
 Serialize the entire parsed network to a gzip-compressed JSON `.jaff` file —
-exactly [`Network.to_jaff`](network.md#jaff-serialized-format). Loading `.jaff` files is not supported at the moment: `Network("x.jaff")` raises `ParserError`.
+exactly [`Network.to_jaff`](network.md#jaff-serialized-format). Loading `.jaff` files is **not supported** at the moment: `Network("x.jaff")` raises `ParserError`.
 
 ```bash
 jaffx export jaff \
@@ -161,7 +161,7 @@ jaffx export jaff \
 !!! warning "Same serialization limit as `Network.to_jaff`"
     Networks whose rates contain an undefined function — most often an
     unresolved `photorates(...)` (a photo-reaction loaded without `radiation`)
-    or a custom `interp(...)` — cannot be serialized. GOW is one: `jaffx export
+    or a custom `interp(...)` — **cannot be serialized**. GOW is one: `jaffx export
     jaff --network networks/GOW/GOW.jet ...` currently stops with a Python
     traceback ending in
     `ValueError: Cannot serialize: expression contains undefined SymPy function(s)`

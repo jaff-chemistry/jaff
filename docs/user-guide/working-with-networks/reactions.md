@@ -13,13 +13,13 @@ contains and how to use it.
 
 As with [species](species.md), there are **two layers**:
 
-- a single **`Reaction`** — one chemical transformation, carrying its reactants,
+- a single `Reaction` — one chemical transformation, carrying its reactants,
   products, symbolic rate, temperature bounds, and energy budget;
 - the **`Reactions` Catalogue** — the ordered, doubly-keyed collection that holds
   every `Reaction` in the network and lets you query them in bulk.
 
 `net.reactions` _is_ the Catalogue. Indexing into it hands you one `Reaction`.
-The running example throughout is the hydrogen photo-ionization network — two
+The running example throughout is the **hydrogen photo-ionization network** — two
 reactions, one of each interesting kind: a photo-ionization and its inverse
 recombination.
 
@@ -87,11 +87,11 @@ rec.rate.reduced  # krate[1]*nden[1]*nden[2]
 coefficient out, `reduced` keeps it as the symbol `krate[r]` (`r` is the reaction's
 position in `net.reactions`). The equation builders (`net.kinetics.odes`,
 `net.thermodynamics.dEdt_tot()`, `net.radiation.odes`, ...) take a `form` argument,
-`"expanded"` by default; the reduced form lets generated code compute each
-coefficient once and reuse it.
+`"expanded"` by default; the reduced form lets generated code **compute each
+coefficient once** and reuse it.
 
-Because the rate is symbolic, a single reaction can be turned into many concrete
-forms on demand — differentiated, compiled to six languages, or plotted:
+Because the rate is symbolic, a single reaction can be turned into **many concrete
+forms on demand** — differentiated, compiled to six languages, or plotted:
 
 ```python
 import sympy
@@ -100,8 +100,8 @@ rec.get_sympy()  # 2.63e-13/(tgas/10000.0)**0.7
 sympy.diff(rec.get_sympy(), "tgas")  # analytic dk/dT, also symbolic
 ```
 
-A photo-reaction's rate is instead an unevaluated `photorates(...)` call. The
-reaction is classified as photochemical by the parser (via its `_PHOTON`
+A photo-reaction's rate is instead an **unevaluated** `photorates(...)` call. The
+reaction is classified as photochemical **by the parser** (via its `_PHOTON`
 reactant), not by inspecting the rate — see [reaction types](#reaction-types):
 
 ```python
@@ -114,12 +114,12 @@ as a 100-digit number (abbreviated above), while
 
 <!-- prettier-ignore -->
 !!! note "Photo-reactions during code generation"
-    Photo reaction rate during code generation are not kept as photorates if radiation is enabled. Actual photorates are calculated as a function of photo number/energy density for each radiation band
+    Photo reaction rates during code generation are **not kept as photorates** if radiation is enabled. Actual photorates are calculated as a function of photo number/energy density for each radiation band.
 
 ### Evaluating rate coefficients and rates
 
-`net.analysis.evaluate(exprs, parameters, densities, functions)` turns any of the
-network's expressions into numbers: one expression gives a `float` (a rate
+`net.analysis.evaluate(exprs, parameters, densities, functions)` **turns any of the
+network's expressions into numbers**: one expression gives a `float` (a rate
 coefficient, a rate 𝓡 in cm⁻³ s⁻¹), a sequence a 1-D array (e.g.
 `net.reactions.rates()`, in catalogue order), and a matrix an array of its shape
 (e.g. an [ODE system](network.md#the-ode-system)'s `rhs` or `jacobian`):
@@ -135,21 +135,21 @@ net.analysis.evaluate(net.reactions.rate_coefficients(), parameters)[[0, 2, 16]]
 net.analysis.evaluate(net.reactions.rates(), parameters, densities={"H": 1e4, ...})
 ```
 
-- `parameters` gives a number per symbol name. Values the expressions do not use
+- `parameters` gives **a number per symbol name**. Values the expressions do not use
   are ignored.
-- `densities` gives the number density (cm⁻³) of each species, by name or as an
+- `densities` gives **the number density** (cm⁻³) **of each species**, by name or as an
   array in species order; `nden[i]` in an expression reads species *i*.
-- `functions` gives each unknown function (one the `.jfunc` file calls but does
+- `functions` gives **each unknown function** (one the `.jfunc` file calls but does
   not define, such as an interpolated table) a number, an expression of the
   parameters, or a callable without arguments returning either. The function's
   arguments in the network are not used: one value per function.
-- With [analysis mode](analysis.md) on, each argument is merged over the
-  matching table of `net.analysis`, so `net.analysis.evaluate(k)` needs no other
+- With [analysis mode](analysis.md) on, each argument is **merged over the
+  matching table** of `net.analysis`, so `net.analysis.evaluate(k)` needs no other
   argument and `net.analysis.evaluate(k, {"tgas": 50.0})` changes only `tgas`.
-- A piecewise (multi-range) rate picks its branch from `tgas`.
-- Rates and equations must be expanded (`rate.expanded`, `form="expanded"`): a
+- A **piecewise** (multi-range) rate **picks its branch** from `tgas`.
+- Rates and equations **must be expanded** (`rate.expanded`, `form="expanded"`): a
   `krate[r]` symbol has no value.
-- Missing values raise one `ValueError` naming all of them:
+- **Missing values** raise one `ValueError` **naming all of them**:
   `Cannot evaluate: no value for parameter av, chi; no density for CO; no value
   for function fshield`.
 
@@ -159,7 +159,7 @@ colour its reactions.
 ### Analysis mode
 
 `net.analysis` holds the values of a network's parameters, species densities
-and unknown functions in one place, for `evaluate` and the network figures;
+and unknown functions **in one place**, for `evaluate` and the network figures;
 see [Analysis mode](analysis.md).
 
 ### Attributes
@@ -188,7 +188,7 @@ see [Analysis mode](analysis.md).
 <!-- prettier-ignore -->
 !!! tip "`reactants` and `products` are `Species` Catalogues"
     They are not plain name lists — they are full [`Species`](species.md)
-    collections, so every per-species accessor works on them
+    collections, so **every per-species accessor works on them**
     (`rxn.reactants.names()`, `rxn.products.charges()`, …). The same species may
     appear more than once, so they are built without the length check.
 
@@ -204,10 +204,10 @@ rxn.index  # 0
 
 ### Conservation is checked by the network
 
-`Network` checks every reaction for mass and charge conservation once the network
+`Network` checks every reaction for **mass and charge conservation** once the network
 is built (`net.check_conservation`): a violation is logged as a warning, or aborts
 the load when the network is opened with `strict=True`. A `Reaction` built by hand
-is not checked; run the checks yourself:
+**is not checked**; run the checks yourself:
 
 ```python
 rxn.check_mass()  # True  — mass balances within one electron mass
@@ -215,7 +215,7 @@ rxn.check_charge()  # True  — net charge identical on both sides
 net.check_conservation(strict=False)  # ConservationReport(mass=(...), charge=(...))
 ```
 
-`check_mass` deliberately tolerates a one-electron-mass discrepancy
+`check_mass` deliberately **tolerates a one-electron-mass discrepancy**
 (`9.109e-28 g`), so an ionization that "loses" an electron still passes.
 
 ---
@@ -235,10 +235,10 @@ separate reactants from products with `__`. (The `.` joiner — not `_` — is u
 because special pseudo-species names start with `_`.) They differ in _what_ they
 sort:
 
-- **`serialized`** uses species **names**. `HCO+` and `HOC+` are different here.
+- `serialized` uses species **names**. `HCO+` and `HOC+` are different here.
   This is the form used for `==`, hashing, and the catalogue's serialized
   lookup. Two reactions are equal when their `serialized` strings match.
-- **`serialized_exploded`** uses each species' atom-level `serialized` form, so
+- `serialized_exploded` uses each species' atom-level `serialized` form, so
   isomers collapse together. This is what `is_isomer_version` compares to decide
   whether two reactions are the same chemistry written with different isomer
   names.
@@ -248,7 +248,7 @@ net.reactions[0].is_isomer_version(net.reactions[1])  # False
 ```
 
 `is_isomer_version` returns `True` only when the atom-level forms match _and_ at
-least one species name differs — i.e. genuine isomer twins, not identical
+least one species name differs — i.e. **genuine isomer twins**, not identical
 reactions.
 
 ### Comparing and printing a `Reaction`
@@ -275,7 +275,7 @@ sorted([r1, r0])  # [ReactionObject(H+ + e- -> H), ReactionObject(H + _PHOTON ->
     Comparing against a non-`Reaction` (e.g. a string) raises `TypeError`.
 
 Because equality is by `serialized`, reactions can be used in `set`s and as
-`dict` keys. The duplicate-reaction handling at load time is stricter than `==`:
+`dict` keys. The duplicate-reaction handling at load time is **stricter** than `==`:
 two rows are duplicates only when they share the serialized form, the `type`
 _and_ the temperature range (see
 [Temperature ranges](#temperature-ranges-and-piecewise-rates)).
@@ -341,7 +341,7 @@ Grain/ice surface-mechanism types (gas-grain networks):
 | `"h2_formation"`                                               | Parameterised H₂ formation                                      |
 | `"bulk_swap"` / `"surface_swap"`                               | Bulk↔surface ice exchange                                       |
 
-The set is open-ended: any string a parser supplies is stored verbatim.
+The set is **open-ended**: any string a parser supplies is stored verbatim.
 
 ```python
 net.reactions[0].type  # 'photo'
@@ -357,10 +357,10 @@ temperature ranges — a common way to fit a rate accurately over a wide
 temperature span — JAFF keeps each range as a `RateSegment` and merges them into
 a single **piecewise** rate expression on `net.reactions[i].rate.coefficient`:
 
-- each range contributes its own rate over that range;
+- each range contributes **its own rate** over that range;
 - the gap between two adjacent ranges is bridged by interpolating **linearly in
   $k$** between the two boundary rates;
-- behaviour past the outermost bounds follows the reaction's
+- behaviour **past the outermost bounds** follows the reaction's
   [`t_cutoff`](../configuration/reference.md#networkreactions) (`clip` holds the boundary
   value; `extrapolate` lets the end segments run on; `zero` makes the rate 0, as
   KROME does). A range covers `Tmin <= T < Tmax`; under `zero` even a single
@@ -368,7 +368,7 @@ a single **piecewise** rate expression on `net.reactions[i].rate.coefficient`:
 
 The individual pieces live on `rxn.rate_segments`; `rxn.tmin` / `rxn.tmax` span
 the full merged range. `rate.coefficient`, `tmin` and `tmax` are derived from the
-segments and are read-only; change the rates through the segments
+segments and are **read-only**; change the rates through the segments
 (`rxn.rate_segments.map_rates(f)` applies `f` to every piece). A bound of `None` means the range is open on that side
 (each format parser maps its "no limit" convention to `None`; see
 [Network Formats](../designing-networks/network-formats.md)). The ranges of one
@@ -384,17 +384,18 @@ reaction must form a well-ordered sequence:
   [`duplicate_policy`](../configuration/reference.md#networkreactions) (`preserve-first` by default, with a
   warning; `error` makes it fatal).
 
+<!-- prettier-ignore -->
 !!! note "Different mechanisms are different reactions"
-Two file rows with the same species but a different `type` (e.g. thermal vs
-cosmic-ray desorption) are **not** merged — they are distinct reactions with
-their own rates. Only same-species **and** same-`type` rows over disjoint
-ranges are stitched into one piecewise rate.
+    Two file rows with the same species but a different `type` (e.g. thermal vs
+    cosmic-ray desorption) are **not** merged — they are distinct reactions with
+    their own rates. Only same-species **and** same-`type` rows over disjoint
+    ranges are stitched into one piecewise rate.
 
 ### Photo-reactions, a special citizen
 
 Photo-reactions are to `Reactions` what the electron is to `Species` — present
-in the catalogue like any other, but special-cased throughout. A photo-reaction
-carries a cross-section table instead of an analytic rate:
+in the catalogue like any other, but **special-cased throughout**. A photo-reaction
+carries a **cross-section table** instead of an analytic rate:
 
 ```python
 rxn = net.reactions[0]
@@ -410,7 +411,7 @@ rxn.config.photo.override_custom_rate  # resolved override_custom_rate
 rxn.config.photo.shielding  # resolved shielding table, or None
 ```
 
-`rxn.photo` holds what is computed for the reaction (cross sections, band
+`rxn.photo` holds **what is computed** for the reaction (cross sections, band
 data, shielding tables); its settings are `rxn.config`: the global
 `[network.reactions]` table with the reaction's own
 `[network.reactions.reaction."<serialized>"]` entry applied over it, every key
@@ -433,7 +434,7 @@ net.reactions.photo_reaction_indices()  # [0]     — their positions
 ```
 
 When radiation is disabled, a photo-reaction's rate is a `photorates(n, lo, hi)` call,
-where `n` is its 1-based position in `net.reactions.with_type("photo")` and `lo`/`hi`
+where `n` is its **1-based position** in `net.reactions.with_type("photo")` and `lo`/`hi`
 are the band edges:
 
 ```python
@@ -444,7 +445,7 @@ net.reactions[0].get_code(lang="cxx")  # 'photorates(1, 13.6, 1.0e+99)'
 
 ## The `Reactions` catalogue
 
-`net.reactions` is ordered — the catalogue position (`Reaction.catalogue_index`)
+`net.reactions` is **ordered** — the catalogue position (`Reaction.catalogue_index`)
 matches the stoichiometry-matrix rows and the generated reaction arrays. Note
 this is **not** `Reaction.index`: `index` is the file-side source number, which
 is gapped when rows merge (`duplicate_policy` or a temperature-range merge). The
@@ -463,7 +464,7 @@ String lookup returns a **single** `Reaction` when the key is unique, and
 raises `KeyError` when it is absent. Several reactions can share one serialized
 form or verbatim string when they differ only by mechanism/`type` (e.g. thermal
 vs cosmic-ray desorption); for such an ambiguous key the lookup returns a
-**`list`** of all of them. To always get one reaction, use a
+`list` of all of them. To always get one reaction, use a
 `(serialized, type)` tuple:
 
 ```python
@@ -495,8 +496,8 @@ their `list`, as `net.reactions[key]` does.
 ### Iteration and count
 
 `net.reactions.count` is the number of reactions, and the catalogue is sized, so
-`len(net.reactions)` returns the same value — `count` is the cached attribute,
-`len()` the Pythonic spelling. (The same holds for a single reaction's
+`len(net.reactions)` returns the same value — `count` is the **cached attribute**,
+`len()` the **Pythonic spelling**. (The same holds for a single reaction's
 `reactants` / `products`, which are `Species` catalogues: `len(rxn.reactants)`
 equals `rxn.reactants.count`.)
 
@@ -510,7 +511,7 @@ len(net.reactions)  # 2   — identical
 
 ### Bulk accessors
 
-Each returns a `Vector` aligned to catalogue order.
+Each returns a `Vector` **aligned to catalogue order**.
 
 | Method                  | Returns                 | h_photo result                               |
 | ----------------------- | ----------------------- | -------------------------------------------- |
@@ -540,7 +541,7 @@ net.reactions.with_format("prizmo")  # reactions read by the PRIZMO parser
 net.reactions.radiation_emitters()  # reactions with a spectralYield<N>
 ```
 
-The type key is whatever string the parser stored — the gas-phase set
+The type key is **whatever string the parser stored** — the gas-phase set
 `"photo"`, `"cosmic_ray"`, `"3_body"`, `"unknown"` (there is no `"CR"`), the
 KIDA `itype` types (`"two_body"`, `"recombination"`, …), plus any grain
 surface-mechanism type (see [Reaction types](#reaction-types)).
@@ -577,7 +578,7 @@ rxn.serialize_exploded()  # 'H._PHOTON__+/H.e-'
 
 ### Code generation
 
-`get_code` renders the rate expression as source for a target language. Supported
+`get_code` renders the rate expression as **source for a target language**. Supported
 keys: `python`, `c`, `cxx`, `fortran`, `rust`, `julia`, `r`.
 
 ```python
@@ -592,7 +593,7 @@ rec.get_code(lang="julia")  # '2.63e-13 * (tgas / 10000.0) .^ (-0.7)'
 ```
 
 `get_flux_expression` builds the reaction flux `k[i] * y[idx_R1] * y[idx_R2]…`
-from each reactant's `fidx`, with configurable variable names and brackets:
+from each reactant's `fidx`, with **configurable variable names and brackets**:
 
 ```python
 rec.get_flux_expression(idx=1)
@@ -607,7 +608,7 @@ rec.get_flux_expression(idx=1, rate_variable="k", species_variable="nden", brack
 `Reaction.plot_rate_coefficient` and `rxn.photo.plot_xsecs` forward to the
 [`jaff.plotting`](../../reference/plotting/index.md) functions `plot_rates` and
 `plot_xsecs`. They return `(fig, axes)` (a 2-D array of axes), so plots can be
-edited further or saved. The figure is closed in pyplot once it has been
+**edited further or saved**. The figure is closed in pyplot once it has been
 saved / shown (`fig.savefig(...)` still works); pass `close=False` to keep it
 open.
 
@@ -632,8 +633,8 @@ temperature.
 #### Comparing several reactions
 
 Pass a list to the free functions (or call the `Reactions` catalogue methods).
-Without `grid` everything shares one axes; with `grid` each top-level item is
-a panel and a nested list is overlaid on one panel:
+Without `grid` everything **shares one axes**; with `grid` each top-level item is
+**a panel** and a nested list is overlaid on one panel:
 
 ```python
 from jaff.plotting import plot_rates, plot_xsecs
@@ -650,7 +651,7 @@ plot_xsecs(photo[:4], grid=(2, 2), bands=True)
 ```
 
 Without `grid`, more curves than the style's `legend_max` (default 12) are
-split in order over an automatic grid so every legend stays readable; raise the
+split in order over an **automatic grid** so every legend stays readable; raise the
 cap with `style={"legend_max": 20}` or pass an explicit `grid`. The split
 panels get one legend group each in the right margin (`legend="axes"`, headed
 `(a)`, `(b)`, …); otherwise one shared legend keys the whole figure, in a free
@@ -663,7 +664,7 @@ evaluated against temperature are skipped with one summary warning.
 net.reactions.plot_rates(legend="axes", save="catalogue.pdf")  # whole catalogue
 ```
 
-Curves are coloured first, then given new line styles once the colours run
+Curves are **coloured first**, then given new line styles once the colours run
 out. See the [`jaff.plotting`](../../reference/plotting/index.md) reference for the
 figure-spec format, themes and legends.
 

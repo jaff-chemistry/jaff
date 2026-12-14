@@ -6,7 +6,7 @@ tags:
 
 # Photochemistry
 
-JAFF provides first-class support for photodissociation and photoionisation reactions. This page explains the physical model, how JAFF reads cross-section data, and how rate coefficients are derived from a discretised radiation field.
+JAFF provides **first-class support** for photodissociation and photoionisation reactions. This page explains the physical model, how JAFF reads cross-section data, and how rate coefficients are derived from a discretised radiation field.
 
 ---
 
@@ -24,7 +24,7 @@ $$
 \mathcal{R} = \prod_i {n_i}^{\alpha} \int_0^\infty \sigma(E_\nu)\, c\, \dfrac{ \partial n_\gamma}{\partial E_\nu}\, dE_{\nu}
 $$
 
-where $\sigma(E_\nu)$ is the reaction cross section ($\text{cm}^2$), $c$ is the speed of light ($\text{cm s}^{-1}$), and $n_\gamma$ is the photon number density ($\text{cm}^{-3}$). The subscript $\gamma$ signifies the local radiation field and a subscript of $\nu$ signifies the frequency of the photon. JAFF uses high-resolution cross-section tables from the [Leiden Observatory Database](https://home.strw.leidenuniv.nl/~ewine/photo/index.html) and the [NORAD Database](https://norad.astronomy.osu.edu/) for photo-dissociaton and photo-ionization reactions respectively to store and calculate band averaged cross-sections.
+where $\sigma(E_\nu)$ is the reaction cross section ($\text{cm}^2$), $c$ is the speed of light ($\text{cm s}^{-1}$), and $n_\gamma$ is the photon number density ($\text{cm}^{-3}$). The subscript $\gamma$ signifies the local radiation field and a subscript of $\nu$ signifies the frequency of the photon. JAFF uses **high-resolution cross-section tables** from the [Leiden Observatory Database](https://home.strw.leidenuniv.nl/~ewine/photo/index.html) and the [NORAD Database](https://norad.astronomy.osu.edu/) for photo-dissociaton and photo-ionization reactions respectively to store and calculate band averaged cross-sections.
 
 When the radiation energy density per band is calculated, JAFF replaces the continuous integral with a sum over discrete **radiation frequency bands**:
 
@@ -32,13 +32,13 @@ $$
 \mathcal{R} = \prod_i {n_i}^{\alpha} \sum_i k_i \cdot \rho_i
 $$
 
-where $\rho_i$ is the radiation energy or photon density in band $i$ and $k_i$ is a pre-computed rate coefficient for that band.
+where $\rho_i$ is the radiation energy or photon density in band $i$ and $k_i$ is a **pre-computed rate coefficient** for that band.
 
 ---
 
 ## Radiation Field Discretisation
 
-The radiation field is divided into contiguous energy bands. You specify the band boundaries in the `[network.radiation]` table of a `jaff.toml` or `jaffgen.toml` (see the [configuration reference](../configuration/reference.md#networkradiation)); the table enables radiation:
+The radiation field is divided into **contiguous energy bands**. You specify the band boundaries in the `[network.radiation]` table of a `jaff.toml` or `jaffgen.toml` (see the [configuration reference](../configuration/reference.md#networkradiation)); the table **enables radiation**:
 
 ```toml
 [network.radiation]
@@ -50,15 +50,15 @@ c                 = 2.99792458e10   # speed of light (cm/s), or a symbol name su
 
 ### Photon spectrum
 
-The photon number density spectrum is assumed to be a power law in photon energy:
+The photon number density spectrum is assumed to be a **power law in photon energy**:
 
 $$
 n(E) \propto E^{\alpha - 2}
 $$
 
-where $\alpha$ is `profile_index`. Setting $\alpha = 0$ gives $n(E) \propto E^{-2}$, i.e. equal energy per logarithmic bin which is the default assumption.
+where $\alpha$ is `profile_index`. Setting $\alpha = 0$ gives $n(E) \propto E^{-2}$, i.e. **equal energy per logarithmic bin** which is the default assumption.
 
-`profile_index` may also be a list with one $\alpha_i$ per band (e.g. `profile_index = [0, 1]` for two bands). Each band $i$ then uses $n(E) \propto E^{\alpha_i - 2}$ and is normalised on its own, so the spectrum is a histogram and is discontinuous at band edges by design.
+`profile_index` may also be a list with one $\alpha_i$ per band (e.g. `profile_index = [0, 1]` for two bands). Each band $i$ then uses $n(E) \propto E^{\alpha_i - 2}$ and is **normalised on its own**, so the spectrum is a histogram and is discontinuous at band edges by design.
 
 ### Valid band / index combinations
 
@@ -76,7 +76,7 @@ The configuration is checked when it loads, the spectrum when the radiation fiel
 | `bands[0] < 1` eV and the first band's $\alpha \le 1$ | warning: the photon-number normalisation $\int E^{\alpha-2}\,dE$ is ill-conditioned near $E \to 0$ |
 
 Only the first band can reach $E = 0$ and only the last can reach $E = \infty$, so the
-divergence checks use those bands' indices; interior bands always converge.
+divergence checks use those bands' indices; **interior bands always converge**.
 
 ### Band-averaged cross section
 
@@ -102,7 +102,7 @@ $$
 
 where $\langle E\rangle_i$ is the photon-number–weighted average energy in the band.
 
-The rate counts photons, so it always uses the photon-number–weighted
+The rate counts photons, so it **always uses the photon-number–weighted**
 $\langle\sigma\rangle_i$ above: two photons the reaction is equally likely to absorb
 contribute equally, whatever their energies.
 
@@ -110,7 +110,7 @@ contribute equally, whatever their energies.
 
 Each reaction absorbs one photon, so in **photon-density mode** the band loses photons
 at the reaction rate. In **energy-density mode** the band loses the *energy* of the
-absorbed photons, and each takes its own energy $E$, not the band average. The energy
+absorbed photons, and **each takes its own energy** $E$, not the band average. The energy
 loss therefore weights the cross section by photon energy:
 
 $$
@@ -129,31 +129,31 @@ section is the one weighted. Each band's loss coefficient is stored as
 
 ## Generated Rate Expressions
 
-After band integration, each photochemical reaction contributes one term per band to the ODE right-hand side:
+After band integration, each photochemical reaction contributes **one term per band** to the ODE right-hand side:
 
 $$
 \frac{dn_i}{dt} \supset -\prod_i {n_i}^{\alpha} \sum_i k_i \cdot \rho_i
 $$
 
-The generated code uses the radiation density array as the runtime variable for $\rho_i$: `photden[i]` in photon-density mode (`mode = "nph"`) and `radeden[i]` in energy-density mode (`mode = "u"`). The ODEs for the radiation field itself can be obtained from `#!python net.radiation.odes()`; they evolve both the band densities and the band fluxes `rflux[i]`, which lose radiation to the same reactions.
+The generated code uses the **radiation density array** as the runtime variable for $\rho_i$: `photden[i]` in photon-density mode (`mode = "nph"`) and `radeden[i]` in energy-density mode (`mode = "u"`). The ODEs for the radiation field itself can be obtained from `#!python net.radiation.odes()`; they evolve both the band densities and the band fluxes `rflux[i]`, which lose radiation to the same reactions.
 
 ---
 
 ## Marking a Reaction as Photochemical
 
-In the `PRIZMO` format, write `PHOTO` (case-insensitive) instead of a rate expression, optionally followed by the band edges in eV (`PHOTO, lo[, hi]` or `photo(lo, hi)`; see [Network Formats](network-formats.md#photoreaction-syntax)):
+In the `PRIZMO` format, write `PHOTO` (case-insensitive) **instead of a rate expression**, optionally followed by the band edges in eV (`PHOTO, lo[, hi]` or `photo(lo, hi)`; see [Network Formats](network-formats.md#photoreaction-syntax)):
 
 ```text
 H -> H+ + E    []    PHOTO, 13.60
 ```
 
-JAFF will look up the matching cross section in its bundled database and integrate it over the configured radiation bands.
+JAFF will **look up the matching cross section** in its bundled database and integrate it over the configured radiation bands.
 
 ---
 
 ## Cross-Section Data
 
-JAFF bundles cross sections from three sources. At network-load time the
+JAFF bundles cross sections from **three sources**. At network-load time the
 serialized reaction key (`Reactant1.Reactant2__Product1.Product2`, the
 [serialized form of the reaction](../../reference/core/reaction/index.md); photo
 reactions carry the `_PHOTON` agent, e.g. `H._PHOTON__H+.e-`) is looked
@@ -168,9 +168,9 @@ up in `jaff.db`, and the cross-section arrays are attached to the reaction's
 
 ### Storage layout
 
-Tabulated cross sections are stored as two collapsed HDF5 files, one group per
+Tabulated cross sections are stored as **two collapsed HDF5 files**, one group per
 serialized reaction, all datasets co-sorted by ascending photon energy. These
-files are not bundled in the package: on first network load JAFF downloads them
+files are **not bundled in the package**: on first network load JAFF downloads them
 (via `pooch`) from a remote mirror into the local `data/xsecs` directory, then
 reuses the cached copies on subsequent runs:
 
@@ -184,7 +184,7 @@ src/jaff/data/xsecs/verner_1996.csv  # analytic-fit parameters
 (`photoabsorption` / `photodecay`) in **cm²**, where `photodecay` is the
 reaction's single ionization-or-dissociation channel.
 
-These assets feed two SQLite tables in `jaff.db`, which is what JAFF actually
+These assets feed **two SQLite tables** in `jaff.db`, which is what JAFF actually
 queries at runtime (see [Codebase Structure](../../development/codebase-structure.md)):
 
 - `photo_reaction_cross_sections` — one row per reaction, with a
@@ -199,20 +199,20 @@ Which database supplies a photoionization reaction is governed by
 [`pi_database`](../configuration/reference.md#networkreactionsphoto)
 (`norad` by default, or `verner` / `leiden`, for every reaction in
 `[network.reactions.photo]` or per reaction). The
-lookup order is the chosen database, then NORAD, then Verner, then Leiden
+**lookup order** is the chosen database, then NORAD, then Verner, then Leiden
 (duplicates skipped); any fallback is logged once as a summary after loading.
-Photodissociation always uses Leiden.
+Photodissociation **always uses Leiden**.
 
 For tabulated sources (Leiden / NORAD), `reaction.photo.xsec` is an
 `XsecProps` object carrying the `photon_energy` grid (eV) plus `photo_absorption`
 and the single `photodecay` channel (cm² arrays, or `None`);
 `process.decay_type` records whether that channel is ionization or
-dissociation. The radiation integrator integrates these arrays numerically over
+dissociation. The radiation integrator integrates these arrays **numerically** over
 each band.
 
 Verner fits are kept **symbolic**: the object then carries the SymPy `Piecewise`
 in `photo.xsec.photodecay_expr` (symbol `ph_E`, eV, σ in cm²) and the arrays are
-`None`; the integrator integrates the expression analytically per band. The
+`None`; the integrator integrates the expression **analytically** per band. The
 database actually used is recorded in `photo.xsec.database`
 (`"norad"`, `"verner"` or `"leiden"`, or `"custom"` for a
 [`photoCrossSection<N>`](auxiliary-functions.md#custom-cross-sections-photocrosssectionn)
@@ -220,11 +220,11 @@ function).
 
 <!-- prettier-ignore -->
 !!! note "Threshold energy"
-    The `PHOTO, <lo>[, <hi>]` band edges in the network file are only used
+    The `PHOTO, <lo>[, <hi>]` band edges in the network file are **only used**
     without radiation transport: the rate is then the placeholder function
     `photorates(n, lo, hi)` (with `n` the reaction's 1-based position among the
     photo reactions), for the
-    host code to supply. With radiation enabled the edges are ignored; the
+    host code to supply. With radiation enabled **the edges are ignored**; the
     rate is built from the cross section averaged over every configured band,
     so a band contributes wherever the cross section is non-zero.
 
@@ -257,7 +257,7 @@ $$
 
 ### Enabling shielding
 
-Shielding is opt-in: a `shielding` table in a reaction's `photo` settings
+Shielding is **opt-in**: a `shielding` table in a reaction's `photo` settings
 (`[network.reactions.reaction."<serialized>".photo]`), or in
 `[network.reactions.photo]` for every photo reaction (see the
 [configuration reference](../configuration/reference.md#networkreactionsphotoshielding)).
@@ -280,7 +280,7 @@ min_ncol  = 1.0e-35            # optional floors (see below)
 min_vdisp = 1.0e-20
 ```
 
-The settings are checked against the chosen model when the config loads; a
+The settings are **checked against the chosen model** when the config loads; a
 model bound to one reaction (`db1996`, `hg2015`) is only valid in that
 reaction's table. The Leiden model keeps its per-reaction table on the reaction;
 `jaffgen` writes it to its output directory as `shielding_<reaction>.hdf5`
@@ -296,7 +296,7 @@ reaction's table. The Leiden model keeps its per-reaction table on the reaction;
 
 #### Leiden tabulated shielding (`type = "leiden"`)
 
-The shielding factor is read from the collapsed Leiden tables
+The shielding factor is read from the **collapsed Leiden tables**
 (`data/shielding/leiden.hdf5`, one group per reaction, downloaded on first use
 alongside the cross sections). Parameters:
 
@@ -309,7 +309,7 @@ For each species in `shielded_by`, JAFF emits a per-reaction
 `shielding_<reaction>.hdf5` table next to the generated code and one
 [interpolation call](../code-generation/table-interpolation.md)
 `interp_<index>_shielding_<species>(ncol_<species>)`; the total factor is their
-product. `"self"` resolves to the reaction's reactant, so it interpolates over
+product. `"self"` **resolves to the reaction's reactant**, so it interpolates over
 that species' own column density (e.g. `ncol_CO` for `CO._PHOTON__C.O`).
 
 #### H2 self-shielding (`type = "db1996"` / `"hg2015"`)
@@ -325,7 +325,7 @@ $$
 
 with $x = N_{\text{H2}}/5\times10^{14}\,\text{cm}^{-2}$ and
 $b_5 = b/10^5\,\text{cm s}^{-1}$, where the Doppler parameter
-$b = \sqrt{2}\,\sigma_v$. The exponent $\alpha$ is the only difference between
+$b = \sqrt{2}\,\sigma_v$. The exponent $\alpha$ is **the only difference** between
 the two: $\alpha = 2$ for `db1996`, $\alpha = 1.1$ for `hg2015`. The runtime
 inputs are the H2 column density `ncol_H2` and velocity dispersion `vdisp`.
 
@@ -338,7 +338,7 @@ inputs are the H2 column density `ncol_H2` and velocity dispersion `vdisp`.
 !!! note "Shielding is exposed programmatically too"
     The reaction's resolved shielding table is `rxn.config.photo.shielding`,
     with the model in `.type` and the remaining keys in `.params`. The model's
-    symbolic factor, evaluated once per reaction and multiplied into every band,
+    symbolic factor, **evaluated once per reaction** and multiplied into every band,
     is `rxn.photo.shielding_factor`. Data tables a model builds for the
     generated code (the Leiden `shielding_<reaction>.hdf5`) are kept in
     `rxn.photo.shielding_tables` and written out by
@@ -366,7 +366,7 @@ the radiation transport actually being solved.
 
 ### Definition
 
-`chi_pe` is the ratio of two energy densities in the `[6, 13.6] eV` band:
+`chi_pe` is the **ratio of two energy densities** in the `[6, 13.6] eV` band:
 
 $$
 \chi_\mathrm{pe} = \frac{u_\mathrm{bands}(6\text{–}13.6\,\mathrm{eV})}{u_\mathrm{background}(6\text{–}13.6\,\mathrm{eV})}
@@ -379,7 +379,7 @@ $$
 - **denominator** — the energy density of the reference `background_field` in the
   same band, obtained from its tabulated photon-flux spectrum.
 
-Both are energy densities in `erg cm⁻³`, so `chi_pe` is dimensionless.
+Both are energy densities in `erg cm⁻³`, so `chi_pe` is **dimensionless**.
 
 ### Enabling it
 
@@ -404,13 +404,13 @@ In a `jaff.toml` or `jaffgen.toml`, add a
 [`[network.dust]`](../configuration/reference.md#networkdust) table next to
 `[network.radiation]`; its `background_field` key (the reference field) is optional
 and defaults to `"draine"`. If either radiation or dust is missing when a rate
-references `chi_pe`, generation aborts with a `ParserError`.
+references `chi_pe`, generation **aborts** with a `ParserError`.
 
 Under a reduced speed of light (`c = "c_hat"` in `[network.radiation]`), `chi_pe`
-is scaled by `c_reduced / c` so the photoelectric field stays consistent with
+is **scaled by** `c_reduced / c` so the photoelectric field stays consistent with
 the reduced-speed radiation transport (commit `cddf25d`).
 
-Reference the symbol in any rate or `.jfunc` expression exactly like `chi`; JAFF
+Reference the symbol in any rate or `.jfunc` expression **exactly like** `chi`; JAFF
 substitutes the computed expression when the network is built.
 
 ---
@@ -458,9 +458,9 @@ print(net.radiation.odes())
 
 Cross-section lookup is also exposed directly via the
 `jaff.physics.Photochemistry` class. The reactions catalogue owns one,
-`net.reactions.photochemistry`, built on first use; constructing one downloads
+`net.reactions.photochemistry`, **built on first use**; constructing one downloads
 the cross-section and line-shielding data files on first use (cached
-thereafter), so reuse it:
+thereafter), so **reuse it**:
 
 ```python
 photo = net.reactions.photochemistry

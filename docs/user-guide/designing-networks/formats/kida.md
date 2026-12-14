@@ -13,16 +13,16 @@ tags:
 (kida.uva.2024, bundled as `networks/kida_uva_2024`).
 
 KIDA is a database of rate coefficients; a KIDA *network* such as kida.uva.2024 is
-a selection of its reactions written as a fixed-width table. The database stores
+**a selection of its reactions** written as a fixed-width table. The database stores
 numbers and a formula index, not code: what a row's rate coefficient is comes from
 the code the network was made for. kida.uva.2024 was released with the
 [Nautilus](https://pypi.org/project/nautilus-astrochem-code/) astrochemistry code
-(Ruaud et al. 2016), and JAFF computes every rate as Nautilus 2.1.4 does, except
+(Ruaud et al. 2016), and JAFF computes **every rate as Nautilus 2.1.4 does**, except
 where Nautilus is wrong (see [Checked against Nautilus](#checked-against-nautilus)).
 
 <!-- prettier-ignore -->
 !!! warning "Columns are fixed-width, not just whitespace-separated"
-    The reactant and product blocks are read by character position. Reactants
+    The reactant and product blocks are **read by character position**. Reactants
     occupy the first 34 columns and products the next 57; species names are
     padded with spaces to fit. Keep the column alignment of an existing KIDA
     file intact — adding or dropping spaces shifts the fields and misreads the
@@ -76,11 +76,11 @@ fully molecular gas.
     (itype 2) with formula 2 (photo; e.g. `CH3NCO + CRP`, with α = 4000 — as a photo
     rate it would be ~1e3 s⁻¹), 9 `Photon` rows with itype 2 and formula 1 (e.g.
     `HCCP`, `CH3O`) and 2 `Photon` rows with itype 3 and formula 1 (`HCCS`, `HC3S`).
-    Like Nautilus (`ode_solver.f90` lines 1090, 1518, 1540), JAFF takes the rate law
+    Like Nautilus (`ode_solver.f90` lines 1090, 1518, 1540), **JAFF takes the rate law**
     of a formula 1 or 2 row from its `itype`. The 9 `Photon` rows of itype 2 are
     thus cosmic-ray-induced rates of ~1e-26 s⁻¹, as in Nautilus.
 
-Any other formula keeps its own meaning: formula `7` (and any formula not listed)
+Any other formula **keeps its own meaning**: formula `7` (and any formula not listed)
 is a rate of `0.0`, to be given by a `chemRateCoeff<N>` function in an
 [auxiliary function file](../auxiliary-functions.md), as `networks/GOW/GOW.jfunc`
 does.
@@ -100,36 +100,36 @@ capture theory; Wakelam et al. 2012, eqs. 2–4): ionpol1 for `x ≥ 2` (cold),
 ionpol2 for `x < 2` (warm). The two meet at `x = 2`, i.e. `T = 300 γ² / 4`, and
 KIDA splits such a reaction there into two rows (kida.uva.2024 has 546): for
 `HCl + C+` (γ = 2.34) an ionpol1 row for 10–412 K and an ionpol2 row for 413–800 K.
-They are one continuous curve.
+They are **one continuous curve**.
 
 ## Temperature ranges
 
 KIDA writes `-9999` and `9999` for a bound that is "not relevant" (kida.uva.2024
-readme). JAFF reads them as no bound:
+readme). JAFF reads them as **no bound**:
 
-- a `Tmin` of zero or below (e.g. `-9999`) means no lower bound;
-- a `Tmax` of exactly `9999` means no upper bound, **unless** another range of the
+- a `Tmin` of zero or below (e.g. `-9999`) means **no lower bound**;
+- a `Tmax` of exactly `9999` means **no upper bound**, **unless** another range of the
   same reaction starts above this row's `Tmin`: then `9999` is a real bound (e.g.
   `3000–9999` followed by `10000–20000`);
-- every other `Tmax`, including values above `9999` (`15000`, `30000`), is a real
-  bound.
+- every other `Tmax`, including values above `9999` (`15000`, `30000`), is **a real
+  bound**.
 
-Outside a reaction's ranges the rate is held at the nearest bound
+Outside a reaction's ranges the rate is **held at the nearest bound**
 (`t_cutoff = "clip"`, the default; KIDA advises against extrapolating), and
 between two adjacent ranges (KIDA's bounds are integers, so `412` and `413` leave a
-1 K gap) it is interpolated linearly. See
+1 K gap) it is **interpolated linearly**. See
 [`t_cutoff`](../../configuration/reference.md) to extrapolate or zero instead.
 
 ## Duplicate rows
 
 kida.uva.2024 repeats 21 reactions with the same range under a different `ID`
 (e.g. `CS2+ + H → H+ + CS2`, IDs 7391 and 7402; `CNCN + H3+`, IDs 7462 and 7464 with
-different values). JAFF keeps one of each by
+different values). JAFF **keeps one of each** by
 [`duplicate_policy`](../../configuration/reference.md).
 
 ## Checked against Nautilus
 
-`tests/e2e/test_kida_nautilus_rates.py` compares the rate coefficient of every
+`tests/e2e/test_kida_nautilus_rates.py` **compares the rate coefficient** of every
 reaction of `networks/kida_uva_2024`, at 8 temperatures from 5 K to 20 000 K, with
 the one Nautilus 2.1.4 computes (relative tolerance 1e-12). The reference table,
 `tests/fixtures/kida/nautilus_rates.csv.gz`, is made by
@@ -141,7 +141,7 @@ uv run --extra dev python -m jaff._utils.nautilus_kida_rates
 which downloads Nautilus from PyPI (sha256-checked), compiles its own rate routines
 with `gfortran` and runs them on the network (gas phase, fixed conditions).
 
-Where Nautilus is wrong, JAFF does not follow it; these cases are left out of the
+Where Nautilus is wrong, **JAFF does not follow it**; these cases are left out of the
 comparison and JAFF is checked against the KIDA documentation instead:
 
 | Case | Nautilus | JAFF |

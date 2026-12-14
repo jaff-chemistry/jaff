@@ -6,17 +6,17 @@ icon: phosphor/cube
 
 # Writing Plugins
 
-A plugin is a Python class in the repo-root `plugins/` folder that registers itself
+A **plugin** is a Python class in the repo-root `plugins/` folder that registers itself
 under a name; a user selects it from a `jaff.toml` / `jaffgen.toml` table whose `type`
 is that name (see [Plugins](../user-guide/configuration/plugins.md) for the config
 side and how plugins combine with the `.jfunc` file). Every kind follows one pattern:
 
-1. a settings model, a subclass of the kind's `...Params` class (a strict
+1. a **settings model**, a subclass of the kind's `...Params` class (a strict
    [config model](adding-configuration.md));
-2. the plugin class, a subclass of the kind's `...Function` base, with a `name`, a
+2. the **plugin class**, a subclass of the kind's `...Function` base, with a `name`, a
    `config_model()` returning the settings model and one method returning a SymPy
    expression;
-3. the `register` decorator of the kind, in a module of the kind's folder (it registers
+3. the `register` **decorator of the kind**, in a module of the kind's folder (it registers
    itself: nothing imports it by hand).
 
 ## Kinds
@@ -46,27 +46,27 @@ times with different settings, so the method receives the entry's settings as
 
 ## How plugins are found
 
-Each kind has a registry, filled on its first lookup: it imports the whole `plugins/`
+Each kind has a **registry**, filled on its first lookup: it imports the whole `plugins/`
 folder as the package `jaff.plugins` (`jaff.common.plugins.load_plugins`), every
 package (folder with an `__init__.py`) and every module at any depth whose name does
 not start with `_`, so each plugin's `@register` runs. So:
 
-- every folder on the way needs an `__init__.py` (it may hold only a docstring);
-- a plugin module registers itself: nothing imports it by hand;
-- helpers go in a module or folder starting with `_` (e.g. `_fits.py`, `_utils/`), which
+- **every folder on the way** needs an `__init__.py` (it may hold only a docstring);
+- a plugin module **registers itself**: nothing imports it by hand;
+- **helpers** go in a module or folder starting with `_` (e.g. `_fits.py`, `_utils/`), which
   is not imported as a plugin; import jaff absolutely (`from jaff... import ...`) and
   your own helpers relatively (`plugins/reactions/_utils/` is shared by all reactions);
-- a reaction's folder is named by its exact serialization (`H.H._GRAIN__H2`; jaff
+- a reaction's folder is **named by its exact serialization** (`H.H._GRAIN__H2`; jaff
   imports it under an escaped module name, `jaff.common.plugins.module_name`), and
   every plugin in it must be bound to that reaction (`reaction = "H.H._GRAIN__H2"`), or
-  loading stops with a `RegistrationError`.
-- a static checker cannot map a dotted folder to a module, so mark each relative import
+  loading stops with a `RegistrationError`;
+- a static checker **cannot map a dotted folder** to a module, so mark each relative import
   inside a reaction folder `# ty: ignore[unresolved-import]` (jaff resolves it when it
   loads the plugins; ty and editors see what it imports as untyped).
 
 ## Expressions
 
-A plugin returns a [SymPy](https://www.sympy.org) expression in the network's symbols
+A plugin returns a [SymPy](https://www.sympy.org) expression **in the network's symbols**
 (`net.symbols`, or `reaction.net.symbols`):
 
 | Symbol | Meaning |
@@ -78,10 +78,10 @@ A plugin returns a [SymPy](https://www.sympy.org) expression in the network's sy
 | `net.symbols.ph_E` | Photon energy (eV): the variable of emissivity and absorption spectra |
 
 For another reaction's rate coefficient, use
-`net.reactions.reference("<serialized reaction>")`: a placeholder that JAFF replaces with
+`net.reactions.reference("<serialized reaction>")`: a **placeholder** that JAFF replaces with
 that reaction's final rate coefficient once the network is built (the reaction need not
 be built when the plugin runs, and its rate may itself come from a plugin or the `.jfunc`
-file). Name the reaction, not its number: `rc_<N>` is the reaction's number in one network
+file). **Name the reaction, not its number**: `rc_<N>` is the reaction's number in one network
 file. When several reactions share the serialization, pass its type:
 `reference("C.C__C2", type="3_body")`. A reference to a reaction the network does not have,
 or references that form a cycle, stop the network from loading with a `ParserError`.
@@ -90,22 +90,22 @@ or references that form a cycle, stop the network from loading with a `ParserErr
 k_photo = net.reactions.reference("H2._PHOTON__H.H")  # H2 photodissociation
 ```
 
-Any other free symbol becomes an input of the generated code. Emissivity and
+Any other free symbol becomes **an input of the generated code**. Emissivity and
 absorption spectra are functions of `ph_E`: JAFF integrates (emissivity) or averages
-(absorption) them over each radiation band, so the expression must have a closed-form
-integral over the band edges.
+(absorption) them over each radiation band, so the expression must have a **closed-form
+integral** over the band edges.
 
 ## Helpers
 
-A helper is a function plugins share, such as the secondary-ionization factor of
+A **helper** is a function plugins share, such as the secondary-ionization factor of
 cosmic rays: it lives in a `_`-folder (`plugins/reactions/_utils/`). Register it with
 `jaff.core.prescription.register` and every network lists it by its function name in
 `net.prescriptions`, next to the `.jfunc` functions: templates read it with
 `$$JAFF GET aux_func IN <name>` and analysis evaluates it, as for a `.jfunc` function.
 That keeps a `.jfunc` helper reachable once it is ported to a plugin.
 
-A helper takes `net` first; every other argument is a parameter, plain positional and
-without a default. `value()` reads each parameter as the network quantity it names
+A helper takes `net` first; every other argument is a parameter, **plain positional and
+without a default**. `value()` reads each parameter as the network quantity it names
 (`n_e`, `tgas`, ...) and `call(args)` substitutes values or expressions for them:
 
 ```python
@@ -125,7 +125,7 @@ def visser2018_critical_density(net, k_photo) -> Expr:
 ```
 
 The decorator returns the function unchanged, so plugins keep calling it directly.
-A helper is built for a network only when used, so one that needs species the network
+A helper is built for a network **only when used**, so one that needs species the network
 lacks fails only then. Its name must not be a `.jfunc` function's name in any network
 that loads it (a `ParserError`).
 
@@ -180,7 +180,7 @@ class FormationHeating(EnergyChangeFunction):
 energy_change = { type = "formation_heating", fraction = 0.33 }
 ```
 
-A `deltaE<N>` for the reaction in the `.jfunc` file takes preference over the plugin.
+A `deltaE<N>` for the reaction in the `.jfunc` file **takes preference over the plugin**.
 
 ## Example: rate coefficient of a reaction
 
@@ -242,11 +242,11 @@ class Arrhenius(RateCoefficientFunction):
 rate_coefficient = { type = "arrhenius", alpha = 2.5e-12, beta = -0.75 }
 ```
 
-The plugin replaces the reaction's whole rate (every temperature range of the network
+The plugin **replaces the reaction's whole rate** (every temperature range of the network
 file). Its expression may use shorthand symbols (`n_H`, ...) and `rc_<N>` like a rate in
 the network file, but `net.symbols` and `net.reactions.reference(...)` work in every
-network. A `chemRateCoeff<N>` for the reaction in the `.jfunc` file takes
-preference over the plugin.
+network. A `chemRateCoeff<N>` for the reaction in the `.jfunc` file **takes
+preference over the plugin**.
 
 ## Example: a heating / cooling rate
 
@@ -308,7 +308,7 @@ heating_cooling_rate = [
 ]
 ```
 
-The rates of all entries are added to the `.jfunc` `heatingCoolingRate`.
+The rates of all entries **are added** to the `.jfunc` `heatingCoolingRate`.
 
 ## Example: emissivity and absorption spectra
 
@@ -376,20 +376,20 @@ emissivity = [{ type = "flat" }]
 absorption_coefficient = [{ type = "dust_extinction" }]
 ```
 
-The spectra are added to the `.jfunc` `globalEmissivity` /
+The spectra **are added** to the `.jfunc` `globalEmissivity` /
 `globalAbsorptionCoefficient` before the totals are integrated / averaged per band.
 
 <!-- prettier-ignore -->
 !!! warning "Dust module"
     With the dust module enabled, dust absorption is already applied to the radiation
-    field: a dust absorption plugin on top of it absorbs twice.
+    field: a dust absorption plugin on top of it **absorbs twice**.
 
 ## Settings models
 
 A `...Params` subclass is a regular [config model](adding-configuration.md): strict
 types, unknown keys rejected, and its numpydoc `Attributes` become the key
-descriptions in the editor schemas. Give each plugin its own settings class. Plugins
-registered under one `name` (the same type bound to several reactions) must share one
+descriptions in the editor schemas. Give each plugin **its own settings class**. Plugins
+registered under one `name` (the same type bound to several reactions) **must share one**
 `config_model()`: a table is validated by its `type` before the reaction is known
 (`register` raises otherwise). A plugin without settings keeps the default
 `config_model()` and accepts no keys.
@@ -397,11 +397,11 @@ registered under one `name` (the same type bound to several reactions) must shar
 ## Testing
 
 Test a plugin through a `Network` that selects it. In JAFF's own tests, test-only
-plugins never go into the real registries (they would leak into later tests, e.g. the
+plugins **never go into the real registries** (they would leak into later tests, e.g. the
 committed-schema comparison): `tests/helpers/energy_change_plugins.py`,
 `tests/helpers/rate_coefficient_plugins.py`,
 `tests/helpers/heating_cooling_rate_plugins.py` and `tests/helpers/radiation_plugins.py` install them
-into a fresh registry per test with `install(monkeypatch)`.
+into **a fresh registry per test** with `install(monkeypatch)`.
 
 ## Checklist
 

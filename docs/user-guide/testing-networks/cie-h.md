@@ -6,7 +6,7 @@ tags:
 
 # Collisional Ionization Equilibrium
 
-This is the smallest of the three tests: two reactions, three species, and a fixed temperature. Because the equilibrium state has a closed-form expression, you always know the answer a correct run should converge to, which makes it a good first check for how a generated network should behave.
+This is the smallest of the three tests: two reactions, three species, and a fixed temperature. Because the equilibrium state has a **closed-form expression**, you always know the answer a correct run should converge to, which makes it a good **first check** for how a generated network should behave.
 
 ## The network
 
@@ -22,7 +22,7 @@ H+ + E -> H           []   8.40e-11/sqrt(Tgas)*(Tgas/1e3)**(-0.2)/(1+(Tgas/1e6)*
 
 Both rates are from Cen (1992), ApJS 78, 341, Table 1. There are three species: `H`, `H+`, `E`. The generated indices are `idx_h`, `idx_hj`, `idx_e`.
 
-The `.jfunc` file defines the thermal energy change per reaction (`deltaE0`, `deltaE1`: the Cen 1992 cooling coefficients divided by the matching rate coefficients). This test does not use them; they are there for runs that also evolve the temperature.
+The `.jfunc` file defines the thermal energy change per reaction (`deltaE0`, `deltaE1`: the Cen 1992 cooling coefficients divided by the matching rate coefficients). This test **does not use them**; they are there for runs that also evolve the temperature.
 
 ## What it checks
 
@@ -30,11 +30,11 @@ Ionization balances recombination in steady state:
 
 $$k1(T) \times n_H \times n_e = k2(T) \times n_{H+} \times n_e$$
 
-The electron density `n_e` appears on both sides and cancels, which leaves the equilibrium ionization fraction depending on temperature alone — not on density, the initial condition, or the path the system took to get there:
+The electron density `n_e` appears on both sides and cancels, which leaves the equilibrium ionization fraction **depending on temperature alone** — not on density, the initial condition, or the path the system took to get there:
 
 $$x_{\text{eq}} = \frac{n_{\text{H}^+}}{n_{\text{H}} + n_{\text{H}^+}} = \frac{k_1(T)}{k_1(T) + k_2(T)}$$
 
-If a host code reaches the right `x_eq`, its rate coefficients, their temperature dependence, and its handling of equilibrium are all working. If it settles on the wrong constant, the rate coefficients are the place to look; if it never settles at all, the problem is more likely in the integrator.
+If a host code reaches the right `x_eq`, its rate coefficients, their temperature dependence, and its handling of equilibrium are all working. If it settles on the wrong constant, **the rate coefficients** are the place to look; if it never settles at all, the problem is more likely in **the integrator**.
 
 ## Setup
 
@@ -48,11 +48,11 @@ If a host code reaches the right `x_eq`, its rate coefficients, their temperatur
 
 <!-- prettier-ignore -->
 !!! warning "Seed the electrons"
-    Collisional ionization needs an electron to get going. If you start from `n_e = 0`, the right-hand side is identically zero and the run never leaves its initial state. Nothing is wrong with the integrator in that case — the initial condition simply gives it nothing to do.
+    Collisional ionization needs an electron to get going. If you start from `n_e = 0`, the right-hand side is **identically zero** and the run never leaves its initial state. Nothing is wrong with the integrator in that case — the initial condition simply gives it nothing to do.
 
 <!-- prettier-ignore -->
 !!! note "Density only rescales time"
-    Both terms are second order in density, so the solution depends on `t` and `n` only through their product. This means you can pick whatever total density suits your host code and rescale the time accordingly — a run at `n = 10³ cm⁻³` reaches the same state a thousand times sooner than one at `n = 1 cm⁻³`. The `tn` column in the reference table is that combined variable.
+    Both terms are second order in density, so the solution depends on `t` and `n` **only through their product**. This means you can pick whatever total density suits your host code and rescale the time accordingly — a run at `n = 10³ cm⁻³` reaches the same state a thousand times sooner than one at `n = 1 cm⁻³`. The `tn` column in the reference table is that combined variable.
 
 ## What to plot
 
@@ -60,7 +60,7 @@ Ionization fraction `x = n_H+ / (n_H + n_H+)` against `t · n_tot`, both axes lo
 
 <!-- prettier-ignore -->
 !!! warning "Figure and reference data predate the current rates"
-    The figure below and the reference file `benchmarks/cie_h/cie_h_T1.5e4.txt` were made with an earlier version of this network's rates and settle at `x_eq = 0.5069`; they are being regenerated. With the current rates the run settles at `x_eq = 0.2688` (see below), so compare against the values on this page until then.
+    The figure below and the reference file `benchmarks/cie_h/cie_h_T1.5e4.txt` were made with an earlier version of this network's rates and settle at `x_eq = 0.5069`; they are being regenerated. With the current rates the run settles at `x_eq = 0.2688` (see below), so **compare against the values on this page** until then.
 
 ![Ionization fraction rising from the 1e-3 seed to an equilibrium value (earlier rates)](../../assets/figures/testing-networks/cie_h_light.png#only-light){ width="720" }
 ![Ionization fraction rising from the 1e-3 seed to an equilibrium value (earlier rates)](../../assets/figures/testing-networks/cie_h_dark.png#only-dark){ width="720" }
@@ -97,11 +97,11 @@ Suggested acceptance:
 | largest departure of `(n_H + n_H+) / n_tot` from 1 | < 1e-10   |
 | largest value of `abs(n_e - n_H+) / n_tot`         | < 1e-10   |
 
-The last two check conservation of hydrogen nuclei and of charge. These follow from the structure of the right-hand side rather than from the tolerance you set, so they should hold to near round-off no matter which integrator you use.
+The last two check **conservation of hydrogen nuclei and of charge**. These follow from the structure of the right-hand side rather than from the tolerance you set, so they should **hold to near round-off** no matter which integrator you use.
 
 ## Reference data
 
-`benchmarks/cie_h/cie_h_T1.5e4.txt` — the full trajectory, integrated at `rtol = 1e-12`. It was made with the earlier rates (`x_eq = 0.5069`, matched to 4e-16) and is being regenerated for the current network; see the warning above.
+`benchmarks/cie_h/cie_h_T1.5e4.txt` — the full trajectory, integrated at `rtol = 1e-12`. It was **made with the earlier rates** (`x_eq = 0.5069`, matched to 4e-16) and is being regenerated for the current network; see the warning above.
 
 | Column | Meaning                   |
 | ------ | ------------------------- |
@@ -112,7 +112,7 @@ The last two check conservation of hydrogen nuclei and of charge. These follow f
 | `n_e`  | electrons (cm⁻³)          |
 | `x`    | `n_Hp / (n_H + n_Hp)`     |
 
-Unless you also ran at `n_tot = 1 cm⁻³`, compare against the `tn` column rather than `t`, since `tn` is the density-independent variable (see the scaling note above).
+Unless you also ran at `n_tot = 1 cm⁻³`, compare against the `tn` column rather than `t`, since `tn` is the **density-independent variable** (see the scaling note above).
 
 ## When it fails
 

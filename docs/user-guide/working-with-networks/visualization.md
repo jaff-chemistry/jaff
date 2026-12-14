@@ -7,9 +7,9 @@ tags:
 # Visualising a network
 
 `net.visualize` draws a network's species and reactions as static matplotlib
-figures. It shows structure: which species each reaction consumes and
-produces. The graph and species views can also colour reactions by rate
-coefficient (see [Rate colouring](#rate-colouring)). There are three views:
+figures. It shows **structure**: which species each reaction consumes and
+produces. The graph and species views can also **colour reactions by rate
+coefficient** (see [Rate colouring](#rate-colouring)). There are **three views**:
 
 ```python
 from jaff import Network
@@ -20,7 +20,7 @@ net.visualize.stoichiometry(save="water_co_matrix.pdf")
 net.visualize.species("H2O", save="water.pdf")
 ```
 
-All return `(fig, ax)`; see
+All **return** `(fig, ax)`; see
 [`NetworkVisualizer`](../../reference/plotting/networkvisualizer/index.md) for
 the full reference.
 
@@ -28,7 +28,7 @@ the full reference.
 
 ## The graph
 
-`graph()` lays the network out as a layered graph:
+`graph()` lays the network out as a **layered graph**:
 
 - **Species** stand in columns by number of atoms, lightest on the left
   ("0–1 ATOMS", "2 ATOMS", ...): reading left to right follows molecules being
@@ -44,33 +44,33 @@ the full reference.
   arrows lead out to the products. An edge that has to pass other columns runs
   in the gap under a row, never through an equation.
 
-Each species sits level with the reactions it takes part in, so most edges are
+Each species sits **level with the reactions** it takes part in, so most edges are
 short.
 
 ## The stoichiometry matrix
 
-`stoichiometry()` draws the net change `product_matrix - reactant_matrix`: one
+`stoichiometry()` draws the **net change** `product_matrix - reactant_matrix`: one
 row per reaction (its equation, then its number in a circle coloured by type)
-and one column per species, grouped by number of atoms. A cell shows how many of
-the species the reaction consumes or produces; colour tells which (in the
+and one column per species, grouped by number of atoms. A cell shows **how many of
+the species** the reaction consumes or produces; colour tells which (in the
 default theme consumed cells are filled, produced cells outlined). A species
 that appears on both sides with no net change gets no cell.
 
 ## One species
 
-`species(name)` draws the reactions that form and destroy one species, which
+`species(name)` draws **the reactions that form and destroy one species**, which
 stays readable in networks of any size:
 
-- the species sits in the middle, outlined in bold;
+- the species sits **in the middle**, outlined in bold;
 - on its left, the reactions **forming** it (numbered markers, shaped and
   coloured by type, equation above), each linked to its other reactants
   further left;
 - on its right, the reactions **destroying** it, each linked to its other
   products further right.
 
-A reaction forms the species when it produces more of it than it consumes, and
+A reaction forms the species when it **produces more of it than it consumes**, and
 destroys it when it consumes more; one with the species on both sides and no
-net change (a catalyst) is left out. Co-products of forming reactions and
+net change (a catalyst) is **left out**. Co-products of forming reactions and
 co-reactants of destroying ones appear only in the equations. The legend lists
 the reaction types shown, in the colours of the whole network.
 
@@ -79,8 +79,8 @@ the reaction types shown, in the colours of the whole network.
 ## Rate colouring
 
 `graph()` and `species(name)` can colour each reaction by its rate coefficient
-*k* or its rate 𝓡 (*k* times the reactant densities), so the fast channels stand
-out. The values come from [analysis mode](analysis.md): enable it,
+*k* or its rate 𝓡 (*k* times the reactant densities), so the **fast channels stand
+out**. The **values come from** [analysis mode](analysis.md): enable it,
 then pass `colour_by="rate_coefficient"` or `colour_by="rate"`:
 
 ```python
@@ -137,8 +137,8 @@ net.visualize.species("CO", colour_by="rate_coefficient", save="gow_co.pdf")
   given.
 
 Rate coefficients have units that depend on the reaction order (s⁻¹ for one
-reactant, cm³ s⁻¹ for two, ...), so *k* colours compare reactions of the same
-order best; rates 𝓡 (cm⁻³ s⁻¹) compare every reaction. The same values evaluate
+reactant, cm³ s⁻¹ for two, ...), so *k* colours **compare reactions of the same
+order** best; rates 𝓡 (cm⁻³ s⁻¹) **compare every reaction**. The same values evaluate
 the coefficients and rates directly, see
 [Evaluating rate coefficients and rates](reactions.md#evaluating-rate-coefficients-and-rates).
 
@@ -146,7 +146,7 @@ the coefficients and rates directly, see
 
 ## Options
 
-All three take the same keywords (`species` takes the species name first):
+All three take **the same keywords** (`species` takes the species name first):
 
 | keyword | default   | meaning                                                                     |
 | ------- | --------- | --------------------------------------------------------------------------- |
@@ -172,10 +172,10 @@ All three take the same keywords (`species` takes the species name first):
 
 A theme's `rates` field (a `RateColormap`: a matplotlib colormap name and the
 part of it used, e.g. `RateColormap("YlGnBu", 0.3, 1.0)`) sets its rate
-colormap; the light end is trimmed so slow reactions stay visible.
+colormap; the **light end is trimmed** so slow reactions stay visible.
 
-Reaction types get colours and marker shapes in order of first appearance. At
-most seven types get their own: reactions of type `unknown`, and any types
+Reaction types get colours and marker shapes **in order of first appearance**. At
+most **seven types** get their own: reactions of type `unknown`, and any types
 beyond the seventh or beyond a theme's palette, share a grey "other" colour and
 an octagon.
 
@@ -187,10 +187,10 @@ net.visualize.graph(theme="print", save="water_co_graph.pdf", show=False)
 
 ## Size
 
-Spacing is fixed, so labels never shrink: the figure grows with the network.
+Spacing is fixed, so labels never shrink: **the figure grows with the network**.
 A legend wider than the drawing wraps onto more rows, in balanced columns, so
 it never makes the figure wider.
 `water_co.jet` (20 reactions) is about 10 × 5 in, GOW (50 reactions) about
-11 × 10 in, and a network of a few hundred reactions is a poster. Save large
-networks as PDF or SVG and zoom in; raster formats beyond matplotlib's
+11 × 10 in, and a network of a few hundred reactions is a poster. **Save large
+networks as PDF or SVG** and zoom in; raster formats beyond matplotlib's
 65 536-pixel limit fail to save.

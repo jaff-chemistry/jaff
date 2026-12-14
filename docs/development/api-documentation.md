@@ -6,10 +6,10 @@ tags:
 
 # Writing API Documentation
 
-The [API reference](../reference/index.md) is generated from the docstrings: a
-docstring is the only place an object's documentation is written. This page
+The [API reference](../reference/index.md) is **generated from the docstrings**: a
+docstring is **the only place** an object's documentation is written. This page
 explains how docstrings become pages, so that what you write renders well.
-The config models' docstrings also feed the editor schemas and the
+The config models' docstrings also feed **the editor schemas** and the
 [configuration reference](../user-guide/configuration/reference.md) (see
 [Config models](#config-models)).
 
@@ -23,8 +23,8 @@ uv run --extra dev zensical serve                   # preview
 
 `jaff._utils.api_docs` reads the docstrings from the source with
 [griffe](https://mkdocstrings.github.io/griffe/) (numpydoc parser; packages are
-imported only to read their `__all__`) and writes markdown pages under
-`docs/reference/`. It also rewrites the API section of the nav in
+imported only to read their `__all__`) and **writes markdown pages** under
+`docs/reference/`. It also **rewrites the API section of the nav** in
 `zensical.toml`, between the `# BEGIN generated API nav` and
 `# END generated API nav` markers.
 
@@ -35,9 +35,9 @@ imported only to read their `__all__`) and writes markdown pages under
 | API nav in `zensical.toml` | **yes** | `tests/meta/test_api_docs.py`; CI fails if the regenerated nav differs (`git diff --exit-code zensical.toml`) |
 | `src/jaff/config/schemas/*.schema.json` | **yes** (editors read them) | `tests/config/test_config_json_schema.py` |
 
-So: after changing what a package exports, run the generator and commit the
-`zensical.toml` change; after changing a config model's docstring, regenerate
-the schemas (`python -m jaff.config.json_schema`) and commit them.
+So: after changing what a package exports, **run the generator and commit** the
+`zensical.toml` change; after changing a config model's docstring, **regenerate
+the schemas** (`python -m jaff.config.json_schema`) and commit them.
 
 ## What gets a page
 
@@ -45,7 +45,7 @@ The documented packages are listed in `PACKAGES` (`jaff.core`, `jaff.physics`,
 `jaff.codegen`, `jaff.drivers`, `jaff.plotting`, `jaff.config`, `jaff.errors`)
 and the config modules in `CONFIG_MODULES`, both in `src/jaff/_utils/api_docs.py`.
 For each, its `__all__` (strings only; `tests/meta/test_public_api.py` checks
-it) decides what is documented:
+it) **decides what is documented**:
 
 | Exported object | Page |
 | --- | --- |
@@ -70,8 +70,8 @@ it) decides what is documented:
 - **Config modules** get pages under `reference/config/<title>/`, listed on the
   `jaff.config` page.
 
-To document a new public object, export it in its package's `__init__.py`
-`__all__`. To document a new package, add it to `PACKAGES` (or a new config
+To document a new public object, **export it** in its package's `__init__.py`
+`__all__`. To document a new package, **add it** to `PACKAGES` (or a new config
 module to `CONFIG_MODULES`).
 
 ## How a docstring maps to a page
@@ -90,9 +90,9 @@ The rendered sections:
 
 The order of a class page is: description → Constructor → Attributes → Notes →
 Examples → Properties and Methods tables. Each method and property row shows the
-first line (summary) of its docstring, so make that line stand alone.
+first line (summary) of its docstring, so **make that line stand alone**.
 
-Write constructor parameters in the `__init__` docstring, and the attributes in
+Write **constructor parameters** in the `__init__` docstring, and **the attributes** in
 the class docstring (an `__init__` docstring with no `Parameters`, such as one for
 a constructor without arguments, shows its text under Constructor instead):
 
@@ -132,7 +132,7 @@ class Radiation:
 
 ## Markup rules
 
-The generator turns the reST used in docstrings into markdown. What works:
+The generator turns **the reST used in docstrings** into markdown. What works:
 
 | Write | Renders as | Notes |
 | --- | --- | --- |
@@ -145,7 +145,7 @@ The generator turns the reST used in docstrings into markdown. What works:
 
 Avoid:
 
-- **reST `::` literal blocks** and **`.. math::`**: printed literally. Use a fenced
+- **reST `::` literal blocks** and `.. math::`: printed literally. Use a fenced
   block (a formula can be plain text in it, e.g. `F_i = k_i * prod_j nden[R_j]`).
 - **Grouped parameters** (`tmin, tmax : float`): give each its own entry, or every
   name gets the first one's type.
@@ -154,40 +154,40 @@ Avoid:
 - **Double backticks in markdown docs**: only docstrings are converted; in a
   `docs/**/*.md` page write single backticks.
 
-Types are shown as written in the docstring (`str or Path, optional`), not taken
+Types are shown **as written in the docstring** (`str or Path, optional`), not taken
 from the annotation; ", optional" is added for a parameter with a default.
-To link a page from a docstring, write the path from the `docs/` folder with a
+To link a page from a docstring, write **the path** from the `docs/` folder with a
 leading slash, e.g. `[plugins](/user-guide/configuration/plugins.md#lists)`: the
 generator makes it relative to each page the text lands on (package, class and
 member pages sit at different depths, so a plain relative link breaks on some of
-them). For other API objects, use a cross-reference role.
+them). For other API objects, use **a cross-reference role**.
 
 ## Config models
 
-A config model's numpydoc `Attributes` entries are user-facing text in three
-places: the JSON schemas (editor hover and completion), the
+A config model's numpydoc `Attributes` entries are **user-facing text in three
+places**: the JSON schemas (editor hover and completion), the
 [configuration reference](../user-guide/configuration/reference.md), and the
-model's API page. Write them for someone editing a TOML file: name the TOML
+model's API page. Write them **for someone editing a TOML file**: name the TOML
 values (`"clip"`, `true`), give the units and the default's meaning, and say
 when a key has no effect. See [Adding Configuration](adding-configuration.md).
 
 ## Examples
 
 `Examples` are run by `tests/meta/test_docstring_examples.py`, one test per
-docstring, so write them as working code and paste the real output. The runner:
+docstring, so write them as **working code** and **paste the real output**. The runner:
 
-- leaves the banner and log lines out (keep them out of the expected output);
-- runs a module's examples in source order in one scratch folder, so an example
+- leaves **the banner and log lines** out (keep them out of the expected output);
+- runs a module's examples **in source order in one scratch folder**, so an example
   may read a file an earlier one in the same module wrote;
-- provides only the input files an example describes in prose (`grid.csv`) and a
+- provides **only the input files an example describes** in prose (`grid.csv`) and a
   link to the repo's `networks/` folder; anything else (a `Network`, a `db`
   handle, an array) the example builds or imports itself;
 - compares with `ELLIPSIS` and `NORMALIZE_WHITESPACE`, so `...` can stand for
-  output you do not want to pin.
+  **output you do not want to pin**.
 
-Load bundled networks by name (`Network("COthin")`) so the example works from any
+**Load bundled networks by name** (`Network("COthin")`) so the example works from any
 directory. Examples known to fail sit in the runner's `XFAIL` list with a reason;
-fix one and the test fails until you remove its entry.
+fix one and **the test fails until you remove its entry**.
 
 ## Checklist
 

@@ -11,15 +11,15 @@ A photo-reaction can attenuate its rate by a dimensionless **shielding factor**
 model is a [`ShieldingFunction`](#the-shieldingfunction-contract) subclass that
 registers itself with the `@register` decorator, declares its settings as a
 config model, and returns a `ShieldingResult`: a [SymPy](https://www.sympy.org)
-expression that is multiplied into the photo-rate, plus any data tables it needs. Adding a new model means writing one such class
+expression that is **multiplied into the photo-rate**, plus any data tables it needs. Adding a new model means **writing one such class**
 in the repo-root [`plugins/`](#where-models-live) folder; it registers itself.
 
 ## Where Models Live
 
 Shielding models are **plugins**: self-contained, opt-in models in the repo-root
 `plugins/` folder, which jaff imports as the package `jaff.plugins`. A model bound
-to one reaction goes in that reaction's folder, a model for any reaction in the
-global radiation folder. The built-in Leiden model, which interpolates jaff's own
+to one reaction goes in **that reaction's folder**, a model for any reaction in the
+**global radiation folder**. The built-in Leiden model, which interpolates jaff's own
 shielding database, is part of jaff's core (`physics/photo_reactions/shielding/global_/`)
 rather than a plugin.
 
@@ -30,7 +30,7 @@ There are two flavours, distinguished by the class's `reaction` attribute:
 | **Local**  | A single reaction            | the serialized reaction | `plugins/reactions/<serialized>/shielding/<type>.py` |
 | **Global** | Any reaction that selects it | `None`                  | `plugins/physics/radiation/shielding/<type>.py`             |
 
-In both cases the class's `name` attribute is the keyword a reaction selects
+In both cases the class's `name` attribute is **the keyword a reaction selects**
 with the `shielding` table's `type` (matched case-insensitively).
 
 ## How Shielding Is Resolved
@@ -74,11 +74,11 @@ flowchart TD
     H -.-> I[Network.write_shielding_tables\njaffgen writes them to its output]
 ```
 
-The registry is filled on the first lookup: it imports the core models, then the
+The registry is **filled on the first lookup**: it imports the core models, then the
 whole `plugins/` folder (`jaff.common.plugins.load_plugins`), every package
 (folder with an `__init__.py`) and every module at any depth whose name does not
-start with `_`, so each model's `@register` decorator runs. There is no central list
-to edit and nothing to import by hand; every folder on the way needs an
+start with `_`, so each model's `@register` decorator runs. There is **no central list
+to edit** and nothing to import by hand; every folder on the way needs an
 `__init__.py`.
 
 ## The `ShieldingFunction` Contract
@@ -163,7 +163,7 @@ The reaction keeps it as `reaction.photo.shielding_tables`.
 
 `Network.write_shielding_tables(directory)` writes every reaction's tables;
 `jaffgen` calls it for its output directory. A plain Python `Network` builds
-without writing anything.
+**without writing anything**.
 
 ## Writing a Local Shielding Function
 
@@ -173,11 +173,11 @@ with `.` and separates the two sides with `__`, and photo-reactions carry the
 `_PHOTON` agent. For example, `H2 + _PHOTON -> H + H` serialises to
 `H2._PHOTON__H.H`.
 
-Local models live in a folder named by that exact serialized form:
+Local models live in a folder named by **that exact serialized form**:
 `plugins/reactions/H2._PHOTON__H.H/`. A serialized key holds characters a Python
 module name cannot (`.`, `+`, `-`), so jaff imports the folder under an escaped name
 (`jaff.common.plugins.module_name`); you never type it. The binding comes from the
-`reaction` class attribute, which must equal the folder name: a model bound to another
+`reaction` class attribute, which **must equal the folder name**: a model bound to another
 reaction stops loading with a `RegistrationError`.
 
 ```text
@@ -193,7 +193,7 @@ plugins/reactions/
             └── db_shielding_function.py
 ```
 
-Import jaff's shielding API absolutely (`from jaff.physics.photo_reactions.shielding
+Import jaff's shielding API **absolutely** (`from jaff.physics.photo_reactions.shielding
 import ...`); relative imports work only within the plugin's own folders.
 Following `plugins/reactions/H2._PHOTON__H.H/shielding/hg2015.py`:
 
@@ -256,8 +256,8 @@ class HG2015(ShieldingFunction):
 <!-- prettier-ignore -->
 !!! tip "Share maths between models"
     When several models in a folder differ only by a parameter (here `db1996.py`
-    and `hg2015.py` differ only in `alpha`), put the expression builder in an
-    helper package such as `_utils/`: its leading `_` keeps it from being imported
+    and `hg2015.py` differ only in `alpha`), put the expression builder in a
+    **helper package** such as `_utils/`: its leading `_` keeps it from being imported
     as a model, so shared code there is never registered.
     Keep the params classes separate.
 
@@ -280,7 +280,7 @@ plugins/physics/radiation/shielding/
 shielding = { type = "leiden", radiation = "isrf", shielded_by = ["self", "H2"] }
 ```
 
-The built-in Leiden model is a full example, though it lives in jaff's core
+The built-in Leiden model is **a full example**, though it lives in jaff's core
 because it reads jaff's shielding database
 (`src/jaff/physics/photo_reactions/shielding/global_/leiden.py`): its `LeidenParams`
 restricts `shielded_by` to the species the Leiden tables hold, and

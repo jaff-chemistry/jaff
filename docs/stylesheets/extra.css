@@ -62,9 +62,11 @@
     --jaff-grid-secondary: rgba(60, 60, 55, 0.05);
     --jaff-grid: rgba(70, 70, 65, 0.11);
 
-    /* Slightly lighter text for the main body */
-    --md-text-color: #3a3a38;
+    /* Body text a step greyer than headings (6.2:1), so bold, inline code
+       and links in the heading colour stand out inside a paragraph */
+    --md-text-color: #5f5e5a;
     --md-heading-color: #1c1c1b;
+    --jaff-list-marker: #a3a29e;
 
     /* Solid black for card headings in light mode */
     --jaff-card-heading: #141413;
@@ -101,9 +103,9 @@
 }
 
 [data-md-color-scheme="slate"] {
-    /* Near-neutral charcoal, lifted off near-black; code blocks set to match
-       (the theme's slate greys are blue-tinted) */
-    --md-default-bg-color: #1a1a19;
+    /* Near-neutral, near-black charcoal (the theme's slate greys are
+       blue-tinted); cards and code blocks sit a few steps lighter */
+    --md-default-bg-color: #131312;
     --md-code-bg-color: #272726;
     --jaff-code-tag-bg: rgba(255, 252, 245, 0.06);
     --jaff-code-tag-text: #9a9995;
@@ -127,10 +129,11 @@
     --jaff-grid-secondary: rgba(255, 252, 245, 0.045);
     --jaff-grid: rgba(255, 252, 245, 0.09);
 
-    /* Softened text: headings 13.8:1 and body 11:1 on the background
-       (was 17.5:1 / 12.4:1, too glaring) */
-    --md-text-color: #cecdca;
+    /* Softened text: headings 14.8:1 on the background; body a step greyer
+       (7.3:1) so bold, inline code and links stand out inside a paragraph */
+    --md-text-color: #a3a29e;
     --md-heading-color: #e6e5e2;
+    --jaff-list-marker: #6b6a66;
 
     /* Brightest off-white for card headings in dark mode */
     --jaff-card-heading: #efeeeb;
@@ -187,55 +190,46 @@ kbd {
     color: var(--md-heading-color);
 }
 
-/* Heading hierarchy by size and weight (not by fading), tight tracking.
-   Space above a heading is larger than below, so it binds to its section. */
+/* Heading hierarchy by size alone, at regular weight and close to the body
+   size (h1 1.9x, h2 1.4x, h3 1.15x the 15 px text): the titles name a
+   section without weighing on it. Space above a heading is much larger than
+   below, so it binds to its section; no rule line between sections. */
 .md-typeset h1 {
-    font-size: 2rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    margin: 0 0 1em;
+    font-size: 1.425rem;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    margin: 0 0 0.9em;
 }
 
 .md-typeset h2 {
-    font-size: 1.45rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    margin: 2.2em 0 0.6em;
+    font-size: 1.05rem;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    margin: 2.6em 0 0.7em;
 }
 
-/* A page-level h2 opens a section: a hairline above separates it from the
-   previous one (not inside cards, admonitions or tabs) */
-.md-content .md-typeset > h2 {
-    padding-top: 0.9em;
-    border-top: 1px solid var(--jaff-grid);
-}
-
-.md-content .md-typeset > h1 + h2,
-.md-content .md-typeset > hr + h2 {
-    border-top: none;
-    padding-top: 0;
-    margin-top: 1.2em;
+/* A "---" rule before a section already separates it */
+.md-typeset hr + h2 {
+    margin-top: 1em;
 }
 
 .md-typeset h3 {
-    font-size: 1.15rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    margin: 1.9em 0 0.5em;
+    font-size: 0.85rem;
+    font-weight: 400;
+    margin: 2.2em 0 0.6em;
 }
 
 .md-typeset h4 {
-    font-size: 0.95rem;
-    font-weight: 600;
-    letter-spacing: -0.005em;
-    margin: 1.6em 0 0.4em;
+    font-size: 0.775rem;
+    font-weight: 500;
+    margin: 1.8em 0 0.5em;
 }
 
 /* Smallest levels as quiet uppercase labels */
 .md-typeset h5,
 .md-typeset h6 {
-    font-size: 0.72rem;
-    font-weight: 600;
+    font-size: 0.65rem;
+    font-weight: 500;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     margin: 1.5em 0 0.4em;
@@ -251,10 +245,18 @@ body,
     font-family: var(--md-text-font, "Inter"), -apple-system, BlinkMacSystemFont,
         "Segoe UI", sans-serif;
     color: var(--md-text-color);
-    font-size: 0.8rem;
-    line-height: 1.65;
+    font-size: 0.75rem;
+    line-height: 1.6;
     font-weight: 400;
     font-feature-settings: "cv11" 1, "ss01" 1;
+}
+
+/* One type scale at every window width: the theme grows the root size to
+   22 px from 1600 px and 24 px from 2000 px, enlarging everything (text,
+   sidebar, header) on wide screens. Everything is sized in rem, so this
+   pins the whole interface at the 20 px base. */
+html {
+    font-size: 125%;
 }
 
 /* Flat page background: no glow or vignette */
@@ -295,10 +297,16 @@ body {
     max-width: 80ch;
 }
 
-/* Bold in prose: heading colour and weight, not a second shade of grey */
+/* List bullets and numbers dimmed: the text leads, not the marker */
+.md-typeset li::marker {
+    color: var(--jaff-list-marker);
+}
+
+/* Bold in prose: brighter (the heading colour) against the greyer body,
+   not heavier */
 .md-typeset strong {
     color: var(--md-heading-color);
-    font-weight: 600;
+    font-weight: inherit;
 }
 
 /* Code blocks: framed by a hairline, 16 px corners. A block marked as output
@@ -613,6 +621,35 @@ body {
     transition: border-color 0.2s ease;
 }
 
+/* Wide screens: the sidebar sits against the left edge of the window; the
+   text column and "On this page" are centred together in the space left
+   (auto margins split it). The text column has a fixed width and only
+   shrinks when the window is too narrow for it. */
+@media screen and (min-width: 76.25em) {
+    .md-main__inner {
+        max-width: none;
+    }
+
+    .md-sidebar--primary {
+        margin-left: 1.2rem;
+    }
+
+    .md-content {
+        flex: 0 1 44rem;
+        margin-left: auto;
+    }
+
+    .md-sidebar--secondary {
+        margin-right: auto;
+    }
+
+    /* No "On this page" (hidden by the page): the auto margin moves to the
+       text column so it stays centred */
+    .md-main__inner:not(:has(> .md-sidebar--secondary:not([hidden]))) > .md-content {
+        margin-right: auto;
+    }
+}
+
 .md-tabs,
 .md-footer,
 .md-nav__link--active,
@@ -796,7 +833,7 @@ body {
 }
 
 .md-sidebar--primary .md-nav[data-md-level="1"] > .md-nav__list {
-    gap: 0.6rem;
+    gap: 0.25rem;
 }
 
 /* A section with an index page wraps its link and chevron in a container that
@@ -805,17 +842,19 @@ body {
     padding: 0;
 }
 
-.md-sidebar--primary .md-nav[data-md-level="1"] .md-nav__container > :nth-child(2) {
-    padding: 0.3rem 0.2rem;
-}
-
-.md-sidebar--primary .md-nav[data-md-level="1"] > .md-nav__list > .md-nav__item > .md-nav__link,
+/* The container carries .md-nav__link too: keep it out of the link rule
+   below, or its padding stacks on the link's (rows 12 px taller) */
+.md-sidebar--primary
+    .md-nav[data-md-level="1"]
+    > .md-nav__list
+    > .md-nav__item
+    > .md-nav__link:not(.md-nav__container),
 .md-sidebar--primary
     .md-nav[data-md-level="1"]
     > .md-nav__list
     > .md-nav__item
     > .md-nav__container
-    > .md-nav__link {
+    > a.md-nav__link {
     gap: 0.5rem;
     padding: 0.3rem 0.2rem 0.3rem 0.4rem;
     font-family: "Space Grotesk", sans-serif;
@@ -825,11 +864,33 @@ body {
     color: var(--md-heading-color);
 }
 
+/* The chevron beside a section's own link */
+.md-sidebar--primary
+    .md-nav[data-md-level="1"]
+    > .md-nav__list
+    > .md-nav__item
+    > .md-nav__container
+    > label.md-nav__link {
+    padding: 0.2rem;
+}
+
 /* Pages: on a guide line under their section's icon */
 .md-sidebar--primary .md-nav[data-md-level="2"] > .md-nav__list,
 .md-sidebar--primary .md-nav[data-md-level="3"] > .md-nav__list {
-    margin: 0.2rem 0 0.2rem 1.5rem;
+    margin: 0 0 0 1.5rem;
     border-left: 1px solid var(--jaff-nav-line);
+}
+
+/* Space above and below an open page list goes on its first and last items:
+   a vertical margin on the list itself still takes room when the section is
+   collapsed (the theme collapses it to a zero-height grid row, and the
+   margins of a grid item count towards the row) */
+.md-sidebar--primary .md-nav[data-md-level="2"] > .md-nav__list > .md-nav__item:first-child {
+    padding-top: 0.2rem;
+}
+
+.md-sidebar--primary .md-nav[data-md-level="2"] > .md-nav__list > .md-nav__item:last-child {
+    padding-bottom: 0.2rem;
 }
 
 .md-sidebar--primary .md-nav[data-md-level="3"] > .md-nav__list {
@@ -1045,6 +1106,15 @@ body {
 .md-tabs__link:hover {
     opacity: 1;
     color: var(--md-accent-fg-color);
+}
+
+/* Search button: a pill like the header around it, its Ctrl+K hint too */
+.md-search__button {
+    border-radius: 9999px;
+}
+
+.md-search__button::after {
+    border-radius: 9999px;
 }
 
 /* Floating, rounded top header (page title + search + repo info) */

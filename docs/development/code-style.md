@@ -44,7 +44,7 @@ the `dev` extra. The Ruff config lives in `pyproject.toml` under `[tool.ruff]`:
 - **Quote style:** double quotes
 - **Indent:** 4 spaces
 
-The tools read their config automatically — no need to pass flags:
+The tools **read their config automatically** — no need to pass flags:
 
 ```bash
 # Check formatting without modifying
@@ -61,13 +61,13 @@ uv run --extra dev ty check src/jaff/core/network/network.py
 ```
 
 Format and lint **only the files you touched**, and only reformat a file that was
-already formatted before your change (check with `ruff format --check` first).
+**already formatted** before your change (check with `ruff format --check` first).
 `tests/` is not lint-clean, and a repo-wide `ruff format` or `ruff check --fix`
 rewrites unrelated files. `ty` reports some pre-existing errors; make sure your
 change adds none.
 
-Ruff's lint selection is `E4`, `E7`, `E9` and `F` (pyflakes): it does not sort
-imports. Order them by hand: `from __future__ import annotations`, then the standard
+Ruff's lint selection is `E4`, `E7`, `E9` and `F` (pyflakes): it **does not sort
+imports**. Order them by hand: `from __future__ import annotations`, then the standard
 library, third-party packages and local (`jaff`) imports, each group separated by a
 blank line.
 
@@ -81,8 +81,8 @@ docstring:
 # ABOUTME: <optional second line>
 ```
 
-Not every existing module has one yet and nothing checks it; add the header to new
-files and to files you edit.
+Not every existing module has one yet and nothing checks it; add the header to **new
+files and to files you edit**.
 
 ## Naming Conventions
 
@@ -160,7 +160,7 @@ class Network:
 
 ## Type Hints
 
-Annotate every public function — both parameters and return type.
+Annotate **every public function** — both parameters and return type.
 
 ### Always Use Type Hints
 
@@ -180,8 +180,8 @@ def compute_rate(temperature, alpha):
 ### Import Types
 
 Use built-in generics and `X | None`. Only import from `typing` for names that
-have no built-in form (e.g. `Any`, `TypedDict`, `cast`, `TYPE_CHECKING`).
-Older modules still use `List`/`Dict`/`Optional`; convert them when you touch them.
+**have no built-in form** (e.g. `Any`, `TypedDict`, `cast`, `TYPE_CHECKING`).
+Older modules still use `List`/`Dict`/`Optional`; **convert them when you touch them**.
 
 ```python
 from __future__ import annotations
@@ -221,8 +221,8 @@ def load_network(
 
 ## Docstrings
 
-Every public module, class, and function gets a docstring. Docstrings are the
-only source of the API reference; how they turn into pages, and the markup that
+Every public module, class, and function gets a docstring. Docstrings are **the
+only source of the API reference**; how they turn into pages, and the markup that
 renders, is in [Writing API Documentation](api-documentation.md).
 
 ### NumPy Style
@@ -327,11 +327,11 @@ Examples
 
 ## Error Handling
 
-Fail loudly with specific exceptions and descriptive messages.
+Fail loudly with **specific exceptions and descriptive messages**.
 
 ### Specific Exceptions
 
-Catch the narrowest exception that applies — never a bare `except:`.
+Catch **the narrowest exception** that applies — never a bare `except:`.
 
 ```python
 # Good
@@ -375,7 +375,7 @@ def load_network(filename: str) -> Network:
 
 ### Error Messages
 
-State what was expected and what was actually received.
+State **what was expected** and **what was actually received**.
 
 ```python
 # Good - descriptive

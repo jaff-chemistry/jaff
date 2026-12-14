@@ -258,6 +258,27 @@ There are no aliases for old keys: a renamed key is a hard break.
 
 ## Documentation
 
+### Highlighting in prose
+
+Body text renders a step greyer than headings, and `**bold**` renders in the
+brighter heading colour at normal weight: it marks what a reader skimming the
+page should catch, not loudness. Every page you write or edit follows this:
+
+- **A term where it is defined**: bold it once, where the page introduces it
+  ("An **auxiliary function file** (`.jfunc`) lets you ...").
+- **List items**: each item highlights its gist, either as a bold lead-in that
+  can stand alone ("**Read by JAFF**: nothing passes arguments, ...") or as the
+  key phrase in place ("Supply **reaction-specific rate coefficients** that ...").
+  Use one form throughout a list.
+- **Paragraphs that make a point**: when a section is a run of parallel points,
+  open each paragraph with a short bold sentence stating it, then the detail
+  ("**Nothing is passed to it.** JAFF reads the function as ...").
+- **Restraint**: one or two highlights per paragraph or item; never a whole
+  paragraph, never inside headings, table cells or admonition titles, and never
+  on inline code (it already stands out). Warnings go in admonitions, not bold.
+
+### Building
+
 - Docs are built with Zensical: `uv run --extra dev zensical build --strict`.
 - The API reference (`docs/reference/`) and the configuration reference
   (`docs/user-guide/configuration/reference.md`) are generated from docstrings and

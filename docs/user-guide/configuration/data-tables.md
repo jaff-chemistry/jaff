@@ -6,7 +6,7 @@ tags:
 
 # Data tables (`[[jaffgen.table]]`)
 
-A `[[jaffgen.table]]` array entry converts a data table from one format to another as
+A `[[jaffgen.table]]` array entry **converts a data table** from one format to another as
 part of the generation run — typically to ship the lookup table that the
 generated [interpolation functions](../code-generation/table-interpolation.md) read at runtime. One
 block describes one conversion, with a `[jaffgen.table.source]` and a `[jaffgen.table.target]`.
@@ -14,7 +14,7 @@ Supported directions: **HDF5 → HDF5**, **CSV → HDF5**, and **CSV → CSV**.
 
 ## How the conversion works
 
-The engine loads the source into a flat tree, builds a target tree from your
+The engine loads the source into **a flat tree**, builds **a target tree** from your
 `[jaffgen.table.target]` headings, then writes it out:
 
 1. **Source tree.** The source is flattened to a lookup keyed by absolute path.
@@ -26,25 +26,25 @@ The engine loads the source into a flat tree, builds a target tree from your
 2. **Target headings are output paths.** Every `[jaffgen.table.target]` key beginning
    with `/` is a path in the **output** HDF5 file. What you place under that
    heading says where its data comes from:
-    - **`h5path = "/old/path"`** (HDF5 → HDF5) — move the source dataset/group at
+    - `h5path = "/old/path"` (HDF5 → HDF5) — move the source dataset/group at
       `/old/path` to this heading's path. The whole source tree is copied first,
       so datasets you don't remap pass through unchanged; a remapped source path
       is removed from its old location. Omit `h5path` to leave a dataset where it
       already is.
-    - **`h5path = ["/a", "/b", …]`** (HDF5 → HDF5, _composite_) — fold several
+    - `h5path = ["/a", "/b", …]` (HDF5 → HDF5, _composite_) — fold several
       source datasets into a **single** dataset at this heading's path. The
       folded-in sources are consumed (removed from their old locations). A `type`
       key picks the layout:
-        - **`type = "compound"`** (default) — a record/table dataset, one named
+        - `type = "compound"` (default) — a record/table dataset, one named
           column per source. Column names come from a `names = [...]` list, or
           from each source path's final component when `names` is omitted. All
           sources must share a length.
-        - **`type = "ndarray"`** — a single array of shape `(Ncols, *xlens)`:
+        - `type = "ndarray"` — a single array of shape `(Ncols, *xlens)`:
           `Ncols` source columns stacked along a new leading axis, each reshaped
           to the grid whose axis lengths are the lengths of the datasets listed
           under this heading's `regrid.x`. Each source's flat size must equal the
           product of those axis lengths.
-    - **`col = "ColName"`** (CSV → HDF5) — write the named CSV column as the
+    - `col = "ColName"` (CSV → HDF5) — write the named CSV column as the
       dataset at this heading's path. Only columns named by a `col` are written;
       nested paths create the intermediate groups (e.g. `/co/1d/Temp`).
 
@@ -68,13 +68,13 @@ The engine loads the source into a flat tree, builds a target tree from your
     (including `"log"` and `"K"`) is stored verbatim.
 
 For CSV sides, `delimiter` and `comment` configure parsing/writing. An HDF5
-target also accepts `default_group` (default `/`), but it currently has no
-effect: every target heading is an absolute path in the output file.
+target also accepts `default_group` (default `/`), but it currently **has no
+effect**: every target heading is an absolute path in the output file.
 
 ## HDF5 → HDF5
 
-Copy the source tree into a new file, remapping selected paths and attaching
-computed attributes. Here `/co/TCO` is republished as `/temperature`:
+Copy the source tree into a new file, **remapping selected paths** and attaching
+**computed attributes**. Here `/co/TCO` is republished as `/temperature`:
 
 ```toml
 [[jaffgen.table]]
@@ -94,7 +94,7 @@ npts = "/temperature.length"
 
 ### Composite datasets
 
-Fold several source datasets into one. As a compound (named-column) dataset:
+Fold several source datasets into one. As a **compound** (named-column) dataset:
 
 ```toml
 [jaffgen.table.target."/c0/data"]
@@ -103,7 +103,7 @@ type   = "compound"                       # default; may be omitted
 names  = ["LLTE", "alpha", "nhalf"]       # optional; else path stems are used
 ```
 
-Or as a single `(Ncols, *xlens)` N-D array, gridded over the `regrid.x` axes:
+Or as a **single** `(Ncols, *xlens)` **N-D array**, gridded over the `regrid.x` axes:
 
 ```toml
 [jaffgen.table.target."/c0/data"]
@@ -116,7 +116,7 @@ x = ["/co/TCO", "/co/NeffCO"]             # shape becomes (2, len TCO, len NeffC
 
 ## CSV → HDF5
 
-Write named CSV columns as HDF5 datasets — the usual way to turn a CSV table
+Write **named CSV columns as HDF5 datasets** — the usual way to turn a CSV table
 into the HDF5 file an interpolation routine reads. Here `co_1d.csv` is a
 space-separated table with a header row naming its columns (`T0 NeffCO`),
 placed next to the `jaffgen.toml`:
@@ -140,13 +140,13 @@ min       = "/co/1d/Temp.min"
 t0_length = "/co/1d/Temp.length"
 ```
 
-Each dataset written from a column also gets a `_name` attribute holding the
-CSV column name; the attributes of `/co/1d/Temp` above come out as
+Each dataset written from a column also gets a `_name` attribute holding **the
+CSV column name**; the attributes of `/co/1d/Temp` above come out as
 `{'_name': 'T0', 'max': 2000, 'min': 10, 't0_length': 11}`.
 
 ## CSV → CSV
 
-Select specific columns from one CSV and rewrite them, optionally changing the
+**Select specific columns** from one CSV and rewrite them, optionally changing the
 delimiter:
 
 ```toml
@@ -162,7 +162,7 @@ delimiter = ","
 path      = "GOW.csv"
 ```
 
-The output currently starts with an unnamed row-index column:
+The output currently starts with **an unnamed row-index column**:
 
 ```text
 ,T0,NeffCO
@@ -172,7 +172,7 @@ The output currently starts with an unnamed row-index column:
 
 <!-- prettier-ignore -->
 !!! note "Relative paths"
-    A table's `source.path` is resolved against the directory of the
+    A table's `source.path` is resolved against **the directory** of the
     `jaffgen.toml` that declares it, or against the working directory when the
     table is given on the command line (`--set 'jaffgen.table=[...]'`); its
     `target.path` is resolved against the run's output directory.  Table entries are passed to the converter as
@@ -182,4 +182,4 @@ The output currently starts with an unnamed row-index column:
 !!! warning "Tables need a config file"
     `[[jaffgen.table]]` entries must come from a `jaffgen.toml` (`--config`, or
     the one a template bundles). Tables given only through `--set` currently
-    fail with an `AssertionError`.
+    **fail** with an `AssertionError`.

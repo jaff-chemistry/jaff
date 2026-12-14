@@ -7,13 +7,13 @@ icon: phosphor/cpu
 
 # Advanced Code Generation
 
-JAFF exposes a programmatic interface for code generation that bypasses the
-template-file workflow: [`Codegen`](codegen.md) takes a parsed `Network` and
+JAFF exposes a programmatic interface for code generation that **bypasses the
+template-file workflow**: [`Codegen`](codegen.md) takes a parsed `Network` and
 returns target-language code directly in Python, as strings for rates, fluxes,
-ODEs, Jacobians and more. Use it when you need fine-grained control over
+ODEs, Jacobians and more. Use it when you need **fine-grained control** over
 individual output blocks.
 
-For a complete, runnable solver project, use the built-in templates through
+For a **complete, runnable solver project**, use the built-in templates through
 [`jaffgen --template <name>`](../code-generation/jaffgen.md) instead
 (`python_solve_ivp`, `fortran_dlsodes`, `kokkos_ode`, `microphysics`, ...).
 

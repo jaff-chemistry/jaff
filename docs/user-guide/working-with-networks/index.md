@@ -7,7 +7,7 @@ icon: phosphor/graph
 
 # Working with Networks
 
-Once a network is loaded, JAFF exposes a rich set of attributes and methods for inspecting species, reactions, and elements — and for exporting the network in various formats.
+Once a network is loaded, JAFF exposes a rich set of attributes and methods for **inspecting species, reactions, and elements** — and for **exporting the network** in various formats.
 
 ```python
 from jaff import Network

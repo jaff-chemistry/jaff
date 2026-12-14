@@ -33,7 +33,7 @@ cd jaff
 
 ### Step 2: Install in Development Mode
 
-The repository is locked with `uv` (`uv.lock`), and CI installs from that lock.
+The repository is locked with `uv` (`uv.lock`), and **CI installs from that lock**.
 Install JAFF in editable mode with all development dependencies:
 
 === "uv (Recommended)"
@@ -42,9 +42,9 @@ Install JAFF in editable mode with all development dependencies:
     uv sync --extra dev
     ```
 
-    This creates `.venv/` if needed and installs the exact locked versions, with JAFF
+    This creates `.venv/` if needed and installs the **exact locked versions**, with JAFF
     itself in editable mode. You do not need to activate the environment: run tools
-    with `uv run --extra dev ...`. Plain `uv run` will not install the dev extras
+    with `uv run --extra dev ...`. Plain `uv run` **will not install the dev extras**
     (it leaves them in place if they are already installed), so keep the
     `--extra dev`.
 
@@ -55,7 +55,7 @@ Install JAFF in editable mode with all development dependencies:
     source .venv/bin/activate
     ```
 
-    Linux/macOS only. Installs `uv` into `~/.local/bin` if it is missing (needs
+    **Linux/macOS only.** Installs `uv` into `~/.local/bin` if it is missing (needs
     `curl`), then runs `uv sync --locked --extra dev`: the same environment as the
     uv tab, from the same lock. It stops, rather than rewriting `uv.lock`, if the
     lock is out of date with `pyproject.toml` (run `uv lock` first).
@@ -68,12 +68,12 @@ Install JAFF in editable mode with all development dependencies:
     pip install -e ".[dev]"
     ```
 
-    This resolves the dependencies afresh instead of using `uv.lock`, so versions may
+    This **resolves the dependencies afresh** instead of using `uv.lock`, so versions may
     differ from CI. With an activated environment, drop the `uv run --extra dev`
     prefix from the commands in these guides.
 
-Editable mode means changes you make to the source code are picked up without
-reinstalling.
+Editable mode means changes you make to the source code are **picked up without
+reinstalling**.
 
 ## Verifying Your Development Setup
 
@@ -105,7 +105,7 @@ After installation, verify everything is working:
     uv run --extra dev ruff format --check src/
     ```
 
-    `tests/` is not lint-clean, so check `src/` (or just the files you changed)
+    `tests/` is **not lint-clean**, so check `src/` (or just the files you changed)
     rather than `.`. Type checking with `ty` is part of linting; see the
     [Code Style Guide](code-style.md#code-formatting).
 
@@ -163,7 +163,7 @@ requirement above already installs it.)
 
 ## Updating Dependencies
 
-After pulling new changes, bring your environment back in line with the lock file:
+After pulling new changes, bring your environment **back in line with the lock file**:
 
 === "uv"
 
@@ -179,8 +179,8 @@ After pulling new changes, bring your environment back in line with the lock fil
     pip install -e ".[dev]" --upgrade
     ```
 
-If you add or change a dependency in `pyproject.toml`, run `uv lock` and commit the
-updated `uv.lock` with it: CI installs with `uv sync --locked`, which fails when the
+If you add or change a dependency in `pyproject.toml`, run `uv lock` and **commit the
+updated** `uv.lock` with it: CI installs with `uv sync --locked`, which fails when the
 lock file is out of date.
 
 ## Building Documentation
@@ -189,7 +189,7 @@ JAFF uses [Zensical](https://zensical.org/) as a static site generator for the d
 
 The API reference (`docs/reference/`) and the configuration reference
 (`docs/user-guide/configuration/reference.md`) are generated from the docstrings
-and are not committed; CI generates them before every build. Generate them
+and are **not committed**; CI generates them before every build. Generate them
 before serving or building locally:
 
 ```bash
@@ -206,19 +206,19 @@ uv run --extra dev zensical build
 uv run --extra dev zensical build --strict
 ```
 
-The API nav section of `zensical.toml` is committed. If `jaff._utils.api_docs`
+The API nav section of `zensical.toml` **is committed**. If `jaff._utils.api_docs`
 changed it, commit the change: CI fails when the committed nav differs from the
 generated one.
 
-When serving, open `http://localhost:8000`. The site rebuilds automatically on save.
+When serving, open `http://localhost:8000`. The site **rebuilds automatically** on save.
 
-There is no manual deploy step: the docs workflow (`.github/workflows/docs.yml`)
+There is **no manual deploy step**: the docs workflow (`.github/workflows/docs.yml`)
 builds the site on every push and pull request, and publishes it to GitHub Pages on
 pushes to `main`.
 
 ## Working with uv (Recommended)
 
-[uv](https://github.com/astral-sh/uv) is a fast Python package installer and resolver written in Rust, significantly faster than pip.
+[uv](https://github.com/astral-sh/uv) is a fast Python package installer and resolver written in Rust, **significantly faster** than pip.
 
 ### Install uv
 

@@ -15,7 +15,7 @@ exposes them through `Network.elements`. This page is about what
 As with [species](species.md) and [reactions](reactions.md), there are **two
 layers**:
 
-- a single **`Element`** — one entry from the periodic table, with its mass,
+- a single `Element` — one entry from the periodic table, with its mass,
   atomic number, and isotope counts;
 - the **`Elements` catalogue** — the sorted, de-duplicated set of elements the
   network actually uses, plus the stoichiometry matrices.
@@ -41,7 +41,7 @@ net.elements.symbols()  # ['H']
 ## The two layers
 
 An `Element` knows about _itself_ — "I am oxygen, 8 protons, atomic weight
-15.999". It carries no notion of which species it appears in.
+15.999". It carries **no notion of which species** it appears in.
 
 The `Elements` catalogue knows about _the set_ — which elements the network
 uses, in a fixed sorted order, and how each species is composed from them (the
@@ -64,7 +64,7 @@ This keeps element objects unique across the whole program, so identity
 
 Every `Element` is a record of the **periodic table**,
 `jaff.chemistry.periodic_table()`: JAFF's bundled element table, read once and
-shared by every network. It is reference data, not part of a network:
+shared by every network. It is **reference data**, not part of a network:
 
 ```python
 from jaff.chemistry import periodic_table
@@ -76,7 +76,7 @@ Element("C")  # the same object
 periodic_table("C").mass  # 1.994473e-23 (grams)
 ```
 
-Besides the chemical elements, the table holds pseudo-elements such as `e-` and
+Besides the chemical elements, the table holds **pseudo-elements** such as `e-` and
 `GRAIN` (only `name` and `mass` set).
 
 ### Attributes
@@ -91,7 +91,7 @@ Besides the chemical elements, the table holds pseudo-elements such as `e-` and
 | `neutrons`    | `int`   | Neutron count of the most common isotope        |
 | `electrons`   | `int`   | Electron count of the neutral atom              |
 
-Note the two mass fields: `mass` is the physical mass in grams (like
+Note the **two mass fields**: `mass` is the physical mass in grams (like
 [`Specie.mass`](species.md)), while `atomic_mass` is the dimensionless atomic
 weight.
 
@@ -132,8 +132,8 @@ sorted(
 )  # [ElementObject(symbol='C'), ElementObject(symbol='H'), ElementObject(symbol='O')]
 ```
 
-Because the symbol is the hash key (and instances are flyweights), elements work
-cleanly in `set`s and as `dict` keys.
+Because the symbol is the hash key (and instances are flyweights), elements **work
+cleanly** in `set`s and as `dict` keys.
 
 <!-- prettier-ignore -->
 !!! warning "Comparisons only work element-to-element"
@@ -143,7 +143,7 @@ cleanly in `set`s and as `dict` keys.
     C.symbol == "C"  # True
     ```
 
-Printing an element gives its symbol; `repr` wraps it for debugging:
+Printing an element **gives its symbol**; `repr` wraps it for debugging:
 
 ```python
 str(net.elements["H"])  # 'H'                        ← __str__ is the symbol
@@ -158,7 +158,7 @@ repr(net.elements["H"])  # "ElementObject(symbol='H')"
 fixed order is what pins the row order of the composition matrices, so it never
 shifts between runs.
 
-A single species also has its own element set, reachable via
+A single species also has **its own element set**, reachable via
 [`Specie.elements`](species.md):
 
 ```python
@@ -168,7 +168,7 @@ net1.species["H2O"].elements  # Elements(['H', 'O'])
 ### How many elements
 
 `net.elements.count` is the number of unique elements, and the catalogue is
-sized, so `len(net.elements)` returns the same value — `count` is the cached
+sized, so `len(net.elements)` returns **the same value** — `count` is the cached
 attribute, `len()` the Pythonic spelling:
 
 ```python
@@ -193,7 +193,7 @@ flag here, because the electron is never an element in the first place.
 ### Bulk accessors
 
 The hydrogen network has a single element, so switch to a richer one to see
-these. Each returns a `Vector` aligned to the sorted symbol order.
+these. Each returns a `Vector` **aligned to the sorted symbol order**.
 
 ```python
 net1 = Network("networks/uclchem_small_gas/uclchem_small_gas_network.jet")
@@ -214,7 +214,7 @@ net1.elements.electrons()  # electron counts
 The point of the `Elements` catalogue is to describe **how every species is
 built from elements**. Two matrices do this, both with shape
 `(n_elements, n_species)` — element rows, species columns — and both returned as
-plain `list[list[int]]` (not NumPy arrays), cached after the first call.
+plain `list[list[int]]` (not NumPy arrays), **cached after the first call**.
 
 <!-- prettier-ignore -->
 !!! warning "Row = element, column = species"

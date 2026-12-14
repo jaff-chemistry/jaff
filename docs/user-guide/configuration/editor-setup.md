@@ -6,8 +6,8 @@ tags:
 
 # Editor setup
 
-JAFF ships a JSON Schema for each config file, generated from the same models
-that validate it. A TOML language server that reads the schema gives you, while
+JAFF ships a **JSON Schema** for each config file, generated from **the same models
+that validate it**. A TOML language server that reads the schema gives you, while
 you type a `jaff.toml` or `jaffgen.toml`:
 
 - **completion** of tables (`[network.` → `reactions`, `radiation`, `dust`,
@@ -41,19 +41,19 @@ To use Tombi for TOML in Zed, after installing the extension:
 }
 ```
 
-Use one of the two per editor; both read the same schemas.
+Use **one of the two** per editor; both read the same schemas.
 
 ---
 
 ## In the jaff repository
 
-Nothing to do: the repository maps every `jaff.toml` and `jaffgen.toml` to its
+**Nothing to do**: the repository maps every `jaff.toml` and `jaffgen.toml` to its
 schema, for Tombi in `pyproject.toml` (`[[tool.tombi.schemas]]`) and for Taplo in
 `.taplo.toml`. Open the repository folder in your editor.
 
 <!-- prettier-ignore -->
 !!! note "Zed and Taplo"
-    Zed's Taplo does not pick up a changed `.taplo.toml` by itself; run
+    Zed's Taplo **does not pick up** a changed `.taplo.toml` by itself; run
     *editor: restart language server* (or reload Zed) after editing it.
 
 ---
@@ -67,7 +67,7 @@ python -m jaff.config.json_schema --path jaff      # schema of jaff.toml
 python -m jaff.config.json_schema --path jaffgen   # schema of jaffgen.toml
 ```
 
-Then either name the schema in each file, or map all files of a project once.
+Then either **name the schema in each file**, or **map all files of a project** once.
 
 ### Per file: a `#:schema` line
 
@@ -111,34 +111,34 @@ include = ["**/jaffgen.toml"]
 path = "/path/to/site-packages/jaff/config/schemas/jaffgen.schema.json"
 ```
 
-The paths point into one Python environment; after reinstalling JAFF elsewhere,
-print them again with `--path`.
+The paths point into **one Python environment**; after reinstalling JAFF elsewhere,
+**print them again** with `--path`.
 
 ---
 
 ## What the editor does not check
 
-The schema checks each value on its own. These checks need more than that and run
-when JAFF loads the config (see [errors](index.md#errors)):
+The schema checks **each value on its own**. These checks need more than that and run
+**when JAFF loads the config** (see [errors](index.md#errors)):
 
-- radiation band edges must increase, with at least two of them;
-- a `profile_index` list needs one entry per radiation band;
-- `"inf"` is allowed as the last band edge only;
-- `[network.dust.pe]` `threshold_low` must be below `threshold_high`;
-- a shielding model bound to one reaction (e.g. `hg2015`) is only valid in that
+- radiation **band edges must increase**, with at least two of them;
+- a `profile_index` list needs **one entry per radiation band**;
+- `"inf"` is allowed as **the last band edge only**;
+- `[network.dust.pe]` `threshold_low` **must be below** `threshold_high`;
+- a **shielding model bound to one reaction** (e.g. `hg2015`) is only valid in that
   reaction's table;
-- a `[network.reactions.reaction."…"]` key must name a reaction of the network,
+- a `[network.reactions.reaction."…"]` key must **name a reaction of the network**,
   and `photo` settings belong to photo reactions.
 
-The editor is also stricter about letter case: it suggests lower-case choices
+The editor is also **stricter about letter case**: it suggests lower-case choices
 (`"leiden"`), while JAFF accepts these choices in any case. Species names, such
-as the entries of a Leiden `shielded_by` list, are case-sensitive in both.
+as the entries of a Leiden `shielded_by` list, are **case-sensitive in both**.
 
 ---
 
 ## Checking files from the command line
 
-Both language servers lint from the shell too, e.g. in CI:
+Both language servers **lint from the shell** too, e.g. in CI:
 
 ```bash
 tombi lint networks/GOW/jaff.toml

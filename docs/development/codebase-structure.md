@@ -6,7 +6,7 @@ icon: phosphor/stack
 
 # Codebase Structure
 
-This page maps the `src/jaff` source tree, explains what each package owns, and shows how data flows through the library from a raw network file to generated code.
+This page maps the `src/jaff` source tree, explains what each package owns, and shows **how data flows** through the library from a raw network file to generated code.
 
 ## Package Map
 
@@ -192,7 +192,7 @@ src/jaff/
     └── compress_hdf5.py                # Gzip local data files for the mirror + registry lines
 ```
 
-User-facing files live outside the package, at the repository root:
+User-facing files live **outside the package**, at the repository root:
 
 ```
 networks/<name>/                # Bundled reaction networks (Network("<name>"))
@@ -202,16 +202,16 @@ templates/<name>/               # One folder per built-in template (jaffgen --te
                                 #   microphysics, python_solve_ivp, rosenbrock_cpp
 ```
 
-Downloaded data files are cached, compressed and hash-checked, under
+Downloaded data files are **cached, compressed and hash-checked**, under
 `src/jaff/data/.downloads/`. `drivers/pooch.py` then installs a copy at the path
 shown above (via `drivers/_install.py`): HDF5 files are rewritten uncompressed and contiguous so they load
 quickly (the Leiden cross sections take ≈365 MB), other files are copied. A file
-you place at an install path yourself is never overwritten; JAFF logs a warning
+you place at an install path yourself is **never overwritten**; JAFF logs a warning
 instead. Set `JAFF_OFFLINE=1` to skip all downloads.
 
 To publish regenerated data, edit or rebuild the (uncompressed) files under
-`src/jaff/data/` locally, then write compressed copies plus their registry
-lines with
+`src/jaff/data/` locally, then write **compressed copies plus their registry
+lines** with
 `uv run --extra dev python -m jaff._utils.compress_hdf5 src/jaff/data/xsecs/leiden.hdf5 ... --outdir upload/ --registry upload/registry.txt`
 and upload the contents of `upload/` to the mirror.
 
@@ -290,9 +290,9 @@ Networks can be saved as gzip-compressed JSON (`.jaff` files) via `io/_io.py`, w
 
 ## Utility Scripts
 
-`src/jaff/_utils/` holds standalone, easy-to-run scripts for maintaining the bundled data. They are **not** part of the runtime data flow — they are run by hand (or during maintenance) to regenerate the assets in `data/` and `db/jaff.db`.
+`src/jaff/_utils/` holds standalone, easy-to-run scripts for maintaining the bundled data. They are **not part of the runtime data flow** — they are run by hand (or during maintenance) to regenerate the assets in `data/` and `db/jaff.db`.
 
-The cross-section scripts are ordered as a pipeline: download raw NORAD data,
+The cross-section scripts are ordered as a **pipeline**: download raw NORAD data,
 collapse the per-reaction files into combined HDF5 files, then build the
 SQLite lookup tables that JAFF queries at runtime.
 
@@ -308,13 +308,13 @@ SQLite lookup tables that JAFF queries at runtime.
 | `generate_ion_xsecs_table.py`             | Build the `verner_cross_sections` table in `db/jaff.db` from the Verner (1996) analytic-fit parameters in `data/xsecs/verner_1996.csv`.                                |
 | `compress_hdf5.py`                        | Write gzip-compressed copies of local data files (HDF5 datasets ≥ `--min-size`; others byte-copied) under `--outdir` and print/merge their `registry.txt` lines for the mirror. |
 
-The collapse scripts' output names do not match the files the rest of JAFF reads:
+The collapse scripts' output names **do not match the files the rest of JAFF reads**:
 `collapse_xsecs_hdf5.py` writes `leiden.h5` and `op.h5`, while
 `split_xsecs_photodecay.py`, `generate_photo_xsecs_table.py` and the downloader read
 or install `data/xsecs/leiden.hdf5` and `data/xsecs/norad.hdf5`; likewise
 `collapse_background_radiation_hdf5.py` writes `data/background_radiation.hdf5`, while
 `BackgroundField` and the downloader use `data/background_radiation/radiation.hdf5`.
-Rename or move the outputs before feeding them to the later steps. No script in
+**Rename or move the outputs** before feeding them to the later steps. No script in
 `_utils/` builds `data/shielding/leiden.hdf5` or `data/dust/dust.hdf5`; they are
 only downloaded.
 

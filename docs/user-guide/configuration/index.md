@@ -14,12 +14,12 @@ JAFF reads its settings from two TOML files that share **one schema**:
 | `jaff.toml` | `[network]`: how a network is built (reactions, radiation, dust, thermodynamics, …) | [`Network`](../working-with-networks/network.md), [`jaffx`](../working-with-networks/jaffx.md), [`jaffgen`](../code-generation/jaffgen.md) |
 | `jaffgen.toml` | `[jaffgen]`: a code-generation run, plus any `[network]` settings for it | [`jaffgen`](../code-generation/jaffgen.md) |
 
-A `jaff.toml` lives next to its network file and describes the network itself;
-a `jaffgen.toml` describes one code-generation run. Both accept every
+A `jaff.toml` lives next to its network file and describes **the network itself**;
+a `jaffgen.toml` describes **one code-generation run**. Both accept every
 `[network]` key, so a run can adjust the network it generates code for. Every
 key is listed in the [reference](reference.md); [editor setup](editor-setup.md)
 gives completion, descriptions and error checking while you write the files. Opt-in
-physics models from the repo's `plugins/` folder are selected by name: see
+physics models from the repo's `plugins/` folder are **selected by name**: see
 [Plugins](plugins.md).
 
 ```toml
@@ -45,8 +45,8 @@ c     = "c_hat"
 ## Layers and precedence
 
 Every source of settings is a **layer**; JAFF merges the layers, a later one
-winning, then validates the result once. The `jaff.toml` next to a network
-holds that network's own defaults and always applies. Lowest precedence first:
+winning, then **validates the result once**. The `jaff.toml` next to a network
+holds that network's own defaults and **always applies**. Lowest precedence first:
 
 | `jaffgen` | Python `Network(...)` |
 | --- | --- |
@@ -61,8 +61,8 @@ line (and of a `--network-config` file) are merged over the network's own
 the `[jaffgen]` section. Without `--config`, the `jaffgen.toml` a template
 bundles is the file layer, merged before anything is checked.
 
-When two layers set the same table, its keys merge one by one; a list or a
-plain value is replaced whole. Tables whose keys depend on their `type` are
+When two layers set the same table, its **keys merge one by one**; a list or a
+plain value is **replaced whole**. Tables whose keys depend on their `type` are
 replaced whole too: a `shielding` table and the
 `[network.thermodynamics.eos]` table, so switching the EOS `type` in one layer
 never mixes in keys of another type.
@@ -75,8 +75,8 @@ merged over the one next to the network file.
 ## Global and per-reaction settings
 
 `[network.reactions]` applies to every reaction;
-`[network.reactions.reaction."<serialized>"]` applies to one reaction and wins
-over the global value of the same key, whichever layer set either:
+`[network.reactions.reaction."<serialized>"]` applies to one reaction and **wins
+over the global value** of the same key, whichever layer set either:
 
 ```toml
 [network.reactions]
@@ -101,15 +101,15 @@ shielding = { type = "leiden", shielded_by = ["self", "H2"] }
     mean the key **must be quoted**. A key naming a reaction that is not in the
     network is an error.
 
-`photo` settings are only valid on photo reactions.
+`photo` settings are **only valid on photo reactions**.
 
 ---
 
 ## Paths
 
-A relative path is resolved against the directory of the file it is written
-in (`jaff.toml` or `jaffgen.toml`); a path given on the command line or from
-Python is resolved against the working directory.
+A relative path is resolved against **the directory of the file it is written
+in** (`jaff.toml` or `jaffgen.toml`); a path given on the command line or from
+Python is resolved against **the working directory**.
 
 ---
 
@@ -127,11 +127,11 @@ net = Network("GOW", strict=True)  # keyword arguments win
 net.config  # the validated config
 ```
 
-`config=` is one source merged over the network's `jaff.toml`: a TOML file (its
+`config=` is **one source** merged over the network's `jaff.toml`: a TOML file (its
 `[network]` table), a `dict` of the `[network]` table's keys, or a
 `NetworkConfig` (only the keys explicitly set on it count). A keyword argument
 given (not `None`) is merged over `config=`. The keyword
-arguments are the keys of the `[network]` table, named and nested as in the
+arguments are **the keys** of the `[network]` table, named and nested as in the
 file: `strict`, `label`, `funcfile`, `expand_nuclei`, and the tables
 `reactions`, `radiation`, `dust` and `thermodynamics`, each a `dict` or its
 config model (`ReactionsConfig`, `RadiationConfig`, `DustConfig`,
@@ -150,7 +150,7 @@ Network(
 
 ## From the command line
 
-`jaffgen` and `jaffx` turn their options into a layer. `jaffx` has only the
+`jaffgen` and `jaffx` turn their options into **a layer**. `jaffx` has only the
 options marked in its column:
 
 | Option | Key | `jaffx` |
@@ -167,7 +167,7 @@ options marked in its column:
 | `--strict` / `--no-strict` | `network.strict` | |
 | `--duplicate-policy` | `network.reactions.duplicate_policy` | yes |
 
-`--set key.path=value` (repeatable) sets any key and wins over the other
+`--set key.path=value` (repeatable) **sets any key** and wins over the other
 options. The key path and value are written as in TOML; a value that is not a
 TOML value is taken as a string:
 
@@ -178,16 +178,16 @@ jaffgen --network GOW --template microphysics \
     --set 'network.reactions.reaction."CO._PHOTON__C.O".t_cutoff=extrapolate'
 ```
 
-`jaffx` accepts the `network.*` keys only; it has no `--strict`, so use
+`jaffx` accepts the `network.*` keys **only**; it has no `--strict`, so use
 `--set network.strict=true`.
 
 ---
 
 ## What a run used: `config.toml`
 
-`jaffgen` writes the run's whole config, every key and default after merging
+`jaffgen` writes **the run's whole config**, every key and default after merging
 all layers, to `config.toml` in the run's folder in the output directory. It
-records what the run used and loads again with `--config`; its `output_dir` is
+records what the run used and **loads again** with `--config`; its `output_dir` is
 the output directory, not the run folder, so a rerun writes a new folder beside
 it. As TOML has no null, keys left unset
 (`None`) and empty tables are omitted; the file starts with a `#:schema` line
@@ -196,7 +196,7 @@ for [editors](editor-setup.md) and puts `[jaffgen]` first.
 <!-- prettier-ignore -->
 !!! note "Data-table paths in `config.toml`"
     `[[jaffgen.table]]` entries are written as they were given, so a relative
-    `source.path` is resolved against the directory of the loaded file: when
+    `source.path` is resolved against **the directory of the loaded file**: when
     `config.toml` is reloaded from the run folder, that is the run folder
     rather than the original `jaffgen.toml`'s directory. Use absolute source
     paths (or `"default"`) if you plan to rerun from `config.toml`.
@@ -205,7 +205,7 @@ for [editors](editor-setup.md) and puts `[jaffgen]` first.
 
 ## Errors
 
-The config is validated after merging. Every problem is reported at once, by
+The config is validated after merging. **Every problem is reported at once**, by
 key path. From the command line (`jaffgen`, `jaffx`) it is printed after
 `Error:` and the command exits with status 1; from Python, `Network(...)`
 raises a `ParserError` with the same message:
@@ -218,8 +218,8 @@ Error: Invalid config:
   network.thermodynamics.eos: unknown EOS type 'polytrope'; choose one of ideal, multi_gamma, fermi_degenerate, relativistic_fermi_degenerate
 ```
 
-Types, allowed values and unknown keys are also checked in your editor as you
-type ([editor setup](editor-setup.md)). Checks across keys (band edges must
+Types, allowed values and unknown keys are also **checked in your editor** as you
+type ([editor setup](editor-setup.md)). **Checks across keys** (band edges must
 increase, at least two of them, with `"inf"` only last; a `profile_index` list
 needs one entry per band; `[network.dust.pe]` `threshold_low` below
 `threshold_high`; a shielding model bound to one reaction) run when the config
@@ -231,7 +231,7 @@ is built.
 
 ## Migrating from the old keys
 
-Old keys are errors (`unknown key`). They map to:
+**Old keys are errors** (`unknown key`). They map to:
 
 | Old | New |
 | --- | --- |

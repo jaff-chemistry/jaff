@@ -7,12 +7,12 @@ icon: phosphor/stack
 # Basic Concepts
 
 JAFF does two things: it gives every common chemical-network format a
-single in-memory representation, and it turns that representation into
-source code in the language of your choice — with
+**single in-memory representation**, and it turns that representation into
+**source code** in the language of your choice — with
 first-class support for explicit photochemistry.
 
 This page walks the objects you will meet, in the order you meet them. The
-running example throughout is the hydrogen photo-ionization network, the same
+running example throughout is the **hydrogen photo-ionization network**, the same
 one used across the rest of the user guide. It is small enough to print in full
 yet still contains a neutral atom, a cation, the electron, and a genuine
 photo-reaction:
@@ -23,7 +23,7 @@ H+ + e- -> H
 ```
 
 Two reactions, three species, and rate coefficients that depend on temperature
-or other parameters. A rate coefficient tells you how fast a reaction runs. For a reaction
+or other parameters. A **rate coefficient** tells you how fast a reaction runs. For a reaction
 
 $$ \alpha A + \beta B \rightarrow \gamma C $$
 
@@ -34,7 +34,7 @@ $$ r = k\ [A]^{\alpha} [B]^{\beta} $$
 where $k$ is the rate coefficient and $[A]$, $[B]$ are the number densities of
 $A$ and $B$. In astrophysics a reaction can fire for many reasons — thermal
 collisions, cosmic-ray impacts, photons from a nearby source, or spontaneous
-decay — and each cause carries its own rate law. Keeping those causes
+decay — and **each cause carries its own rate law**. Keeping those causes
 distinguishable is one of the things JAFF is built to do.
 
 ---
@@ -68,7 +68,7 @@ Everything below follows that seam: first the model, then the generator.
 
 ## The `Network`
 
-`Network` is the entry point for every JAFF workflow. One constructor call
+`Network` is **the entry point** for every JAFF workflow. **One constructor call**
 reads a file, auto-detects its format, parses it into the typed catalogues, and
 validates the chemistry.
 
@@ -95,7 +95,7 @@ A loaded `Network` carries:
 
 <!-- prettier-ignore -->
 !!! tip "Validate while you load"
-    Chemistry checks run on every load — missing sinks and sources, isomer
+    Chemistry checks **run on every load** — missing sinks and sources, isomer
     clashes, missing recombinations and mass- or charge-conservation violations are
     reported as warnings. Pass `strict=True` to stop at the first problem
     instead:
@@ -107,7 +107,7 @@ A loaded `Network` carries:
 
 ## Species
 
-A **`Specie`** is one chemical entity — atom, molecule, or ion. From the single
+A `Specie` is one chemical entity — atom, molecule, or ion. From the single
 name string in the file it derives the composition, mass, charge, and the
 identifiers code generation needs.
 
@@ -145,7 +145,7 @@ accessors, and the electron's special handling.
 
 ## Reactions
 
-A **`Reaction`** is one chemical transformation. It carries the species going
+A `Reaction` is one chemical transformation. It carries the species going
 in, the species coming out, a symbolic rate, optional temperature bounds, and
 an energy budget.
 
@@ -173,7 +173,7 @@ rxn.products  # species created
   unbounded);
 - `verbatim` — the human-readable reaction string.
 
-**Rate expressions.** Most thermal reactions use an Arrhenius-type law:
+**Rate expressions.** Most thermal reactions use an **Arrhenius-type law**:
 
 $$k(T) = \alpha \left(\frac{T}{300}\right)^\beta e^{-\gamma/T}$$
 
@@ -189,7 +189,7 @@ goes through every reaction type and the catalogue API.
 
 ## Network files
 
-JAFF reads several community formats and detects which one it is looking at
+JAFF reads several community formats and **detects which one it is looking at**
 automatically:
 
 - **KIDA** — the KInetic Database for Astrochemistry;
@@ -198,7 +198,7 @@ automatically:
 - **KROME** — the KROME package for astrochemistry;
 - **UCLCHEM** — the UCL Chemistry and Dust code.
 
-Whatever the source, the loaded model is identical — that uniform
+Whatever the source, **the loaded model is identical** — that uniform
 representation is the point of the parser.
 
 ---
@@ -212,7 +212,7 @@ mark up the parts that depend on the network with `$$JAFF` directives. `jaffgen`
 loads a network, expands every directive against it, and writes the result out.
 
 A template is real source code with small generated regions. Every line that is
-**not** a directive is copied verbatim; directive blocks are filled in:
+not a directive is **copied verbatim**; directive blocks are **filled in**:
 
 ```cpp
 // rates.cpp — a template
@@ -235,7 +235,7 @@ jaffgen --network networks/h_photoionization/h_photo.jet --files rates.cpp
 
 The expanded file lands in `generated/`, keeping its name. `SUB` swaps a single
 value; `REPEAT` loops a line once per item in a collection (here `rates`). The
-directive lines themselves stay in the output as comments:
+directive lines themselves **stay in the output as comments**:
 
 ```cpp
 // rates.cpp — a template
@@ -254,14 +254,14 @@ void compute_rates(double* k, double T) {
 The directive language is small — `SUB`, `REPEAT`, `REDUCE`, `GET`, `HAS`,
 `DEFINE`, `LANG`, `COMMENT` and `END`, plus options such as `REPLACE` and `USE`. The
 [Template Syntax](../user-guide/code-generation/template-syntax.md) page is the
-full reference. Three ideas explain what the collections emit: indexing, CSE,
+full reference. **Three ideas** explain what the collections emit: indexing, CSE,
 and the ODE/Jacobian pair.
 
 ### Array indexing
 
 Languages disagree on where arrays start and how they are bracketed. JAFF reads
 the target language from each file's extension (or from a `$$JAFF LANG` line
-in the file) and emits the right convention automatically:
+in the file) and **emits the right convention** automatically:
 
 | Language | Starting index | Example  |
 | -------- | -------------- | -------- |
@@ -273,8 +273,8 @@ So the same template gives `k[0]` in C++ and `k(1)` in Fortran with no change.
 
 ### Common Subexpression Elimination (CSE)
 
-The indexed collections (`rates`, `odes`, `jacobian`, …) can factor repeated
-work into temporaries so each sub-expression is computed once. A
+The indexed collections (`rates`, `odes`, `jacobian`, …) can **factor repeated
+work into temporaries** so each sub-expression is computed once. A
 `REPEAT idx, cse IN cses` block names a CSE group and emits its temporaries; the
 blocks it serves join it with `CSE { GROUP -> name }`:
 
@@ -299,7 +299,7 @@ blocks it serves join it with `CSE { GROUP -> name }`:
 
 ### ODEs and the Jacobian
 
-A chemical network is a system of ODEs describing how concentrations change:
+A chemical network is a **system of ODEs** describing how concentrations change:
 
 $$\frac{dy_i}{dt} = \sum_j \nu_{ij} R_j$$
 
@@ -308,7 +308,7 @@ $\nu_{ij}$ the stoichiometric coefficient of species $i$ in reaction $j$. The
 `odes` collection emits exactly this right-hand side; implicit solvers also need
 the **Jacobian** $J_{ij} = \partial f_i / \partial y_j$ (where $f_i = dy_i/dt$),
 which the `jacobian` collection emits. Because every `rate` is a symbolic
-expression, JAFF differentiates it exactly rather than numerically:
+expression, JAFF **differentiates it exactly** rather than numerically:
 
 ```cpp
 $$JAFF REPEAT idx, ode IN odes
@@ -325,16 +325,16 @@ $$JAFF END
 ## Configuration files
 
 Settings live in two TOML files with [one schema](../user-guide/configuration/index.md):
-a `jaff.toml` next to a network file describes how that network is built
+a `jaff.toml` next to a network file describes **how that network is built**
 (temperature cutoffs, radiation, dust, the equation of state, …) and is picked
-up by every `Network(...)` that loads it; a `jaffgen.toml` declares a
-code-generation run once, so the command collapses to:
+up by every `Network(...)` that loads it; a `jaffgen.toml` declares **a
+code-generation run** once, so the command collapses to:
 
 ```bash
 jaffgen --config jaffgen.toml
 ```
 
-Command-line options (and `--set key.path=value`) still win over the files, so
+Command-line options (and `--set key.path=value`) **still win over the files**, so
 a file is a baseline you can override per run. Each run writes its complete
 config to `config.toml` in the output directory. Editors can
 [complete and check](../user-guide/configuration/editor-setup.md) these files
@@ -344,7 +344,7 @@ as you type.
 
 ## Putting it together
 
-A first analysis pass touches only the model — no code generation at all:
+A first analysis pass **touches only the model** — no code generation at all:
 
 ```python
 from jaff import Network

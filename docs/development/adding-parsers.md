@@ -6,7 +6,7 @@ icon: phosphor/file-code
 
 # Adding a New Network Parser
 
-JAFF's file parser (`NetworkParser` in `src/jaff/core/parsers/network/_engine.py`) auto-detects the format of an astrochemical network file and parses each reaction line into a common internal representation. Each supported format is a self-contained **parser**: one `Parser` subclass that lives in its own subpackage's `parser.py` under `core/parsers/network/_formats/` and owns a list of plain **handler** objects (one per line-type). Adding a new format means adding one subpackage — the engine and the existing formats are never touched.
+JAFF's file parser (`NetworkParser` in `src/jaff/core/parsers/network/_engine.py`) auto-detects the format of an astrochemical network file and parses each reaction line into a common internal representation. Each supported format is a self-contained **parser**: one `Parser` subclass that lives in its own subpackage's `parser.py` under `core/parsers/network/_formats/` and owns a list of plain **handler** objects (one per line-type). Adding a new format means **adding one subpackage** — the engine and the existing formats are never touched.
 
 ## How the Parser Works
 
@@ -52,11 +52,11 @@ Every format subclasses `Parser` (`_formats/_parser.py`, the **only** ABC in thi
 
 `Parser` also provides `_initial_state()`, which merges every handler's `default_state()` (if it defines one) into a single local `state` dict — call it at the top of `process` for formats that need mutable, file-order state.
 
-There is no shared `ParseContext` threaded through handlers anymore: each parser keeps its own local `state` dict and its own `globals` dict inside `process`, and returns both (as `ParseResult.reactions` / `ParseResult.globals`) for the engine to merge.
+There is no shared `ParseContext` threaded through handlers anymore: each parser keeps **its own local** `state` dict and its own `globals` dict inside `process`, and returns both (as `ParseResult.reactions` / `ParseResult.globals`) for the engine to merge.
 
 ### Handlers: one per line-type, no base class
 
-A **handler** is a plain class — it does not subclass anything — living in its own file (e.g. `krome/header.py`, `krome/var.py`, `krome/reaction.py`). It exposes:
+A **handler** is a plain class — it **does not subclass anything** — living in its own file (e.g. `krome/header.py`, `krome/var.py`, `krome/reaction.py`). It exposes:
 
 | Member                      | Purpose                                                                                                          |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -73,7 +73,7 @@ A **handler** is a plain class — it does not subclass anything — living in i
 
 ### The Parsed Reaction Dict
 
-A reaction handler's `parse` returns a dict with exactly these keys (the same shape `ParsedRecord` is built from), or a list of such dicts if its parser's `process` expects one per segment (UDFA):
+A reaction handler's `parse` returns a dict with **exactly these keys** (the same shape `ParsedRecord` is built from), or a list of such dicts if its parser's `process` expects one per segment (UDFA):
 
 | Key        | Type            | Description                                         |
 | ---------- | --------------- | ---------------------------------------------------- |
@@ -87,7 +87,7 @@ A reaction handler's `parse` returns a dict with exactly these keys (the same sh
 
 The parser's `process` wraps this dict in a `ParsedRecord` (from `_formats/_record.py`), adding `source_index` and `sub_order` from the `Record` the engine handed it. The engine then sets each record's `format` to the parser's `name` and hands the records themselves to `Network`, which reads their attributes (`record.reactants`, `record.rate`, ...).
 
-`ParsedRecord` also takes an optional `metadata` dict for format-private data. `Network` stores the parser name and that dict on each `Reaction` as the private fields `_format` and `_metadata`, so the parser's [post-processing hook](#post-processing-hook) can find its own reactions (`network.reactions.with_format(self.name)`) and read back what it recorded.
+`ParsedRecord` also takes an optional `metadata` dict for **format-private data**. `Network` stores the parser name and that dict on each `Reaction` as the private fields `_format` and `_metadata`, so the parser's [post-processing hook](#post-processing-hook) can find its own reactions (`network.reactions.with_format(self.name)`) and read back what it recorded.
 
 ### Concluding the reaction type
 
@@ -96,13 +96,13 @@ it **structurally** so it survives custom/auxiliary rates, and inject the drivin
 **agent pseudo-species** into the reactant list when the format implies one but
 the line omits it:
 
-- A radiation-driven reaction carries `_PHOTON` as a reactant → `"photo"`.
-- A cosmic-ray reaction carries `_CR` / `_CRP` / `_CRPHOT` → `"cosmic_ray"`.
-- Three or more *real* (non-`_`) reactants → `"3_body"`.
-- Otherwise `"unknown"`.
+- A **radiation-driven** reaction carries `_PHOTON` as a reactant → `"photo"`.
+- A **cosmic-ray** reaction carries `_CR` / `_CRP` / `_CRPHOT` → `"cosmic_ray"`.
+- **Three or more** *real* (non-`_`) reactants → `"3_body"`.
+- **Otherwise** `"unknown"`.
 
 These special pseudo-species (leading `_`) give a reaction its identity and
-serialization but are excluded from the kinetics. See the existing formats'
+serialization but are **excluded from the kinetics**. See the existing formats'
 `_reaction_type` and agent-injection logic (e.g. `kida/reaction.py`,
 `krome/reaction.py`) for reference implementations.
 
@@ -110,7 +110,7 @@ After all parsers have run, the engine sorts every collected `ParsedRecord` by `
 
 ### Post-processing hook
 
-Some format-specific work needs the whole network, not one line at a time — for example numbering photo-reactions across every format in the file. `Parser.post_process(network)` is where that happens. `Network` calls it once for each parser that produced at least one record, in parser priority order:
+Some format-specific work needs the whole network, not one line at a time — for example numbering photo-reactions across every format in the file. `Parser.post_process(network)` is where that happens. `Network` calls it **once for each parser** that produced at least one record, in parser priority order:
 
 ```text
 parse file → build reactions and species → elements
@@ -118,7 +118,7 @@ parse file → build reactions and species → elements
 → standardise rates and collapse rate segments → thermodynamics → checks
 ```
 
-The hook sees the full `Network` API (`network.reactions`, `network.species`, `network.elements`, filters such as `with_type` and `with_format`). Rates are still raw SymPy expressions: they have not been standardised yet.
+The hook sees the full `Network` API (`network.reactions`, `network.species`, `network.elements`, filters such as `with_type` and `with_format`). Rates are **still raw SymPy expressions**: they have not been standardised yet.
 
 The hook **may** change things *on* existing reactions: `rate_segments[i].rate`, `rate.coefficient`, other reaction properties, and `_metadata`.
 
@@ -130,7 +130,7 @@ The usual pattern is a **placeholder**. The handler writes an undefined function
 2. `PrizmoParser.post_process` numbers every reaction in `network.reactions.with_type("photo")` from 1 and replaces `prizmo_photo(lo, hi)` with `photorates(n, lo, hi)` in its segments and rate coefficient.
 3. It then raises `ParserError` if any `prizmo_photo` is left in its own reactions (`with_format(self.name)`).
 
-Give the placeholder a name unique to your format (KROME uses `krome_photo`), so formats never rewrite each other's placeholders.
+Give the placeholder **a name unique to your format** (KROME uses `krome_photo`), so formats never rewrite each other's placeholders.
 
 ---
 
@@ -138,7 +138,7 @@ Give the placeholder a name unique to your format (KROME uses `krome_photo`), so
 
 ### 1. Create the format subpackage
 
-Add a folder under `src/jaff/core/parsers/network/_formats/`, e.g. `my_format/` (the name must not start with `_`: subpackages starting with an underscore are not imported, so their parser would never register), with a `reaction.py` handler module and a `parser.py` that registers the `Parser` subclass. Multi-line-type formats (like KROME's `@format:` header, `@var:`, and reaction lines) get one module per line type — see `krome/` (`header.py`, `var.py`, `reaction.py`).
+Add a folder under `src/jaff/core/parsers/network/_formats/`, e.g. `my_format/` (the name **must not start with** `_`: subpackages starting with an underscore are not imported, so their parser would never register), with a `reaction.py` handler module and a `parser.py` that registers the `Parser` subclass. Multi-line-type formats (like KROME's `@format:` header, `@var:`, and reaction lines) get one module per line type — see `krome/` (`header.py`, `var.py`, `reaction.py`).
 
 The simplest shape — a single reaction handler and no shared state — mirrors `kida/`:
 
@@ -237,9 +237,9 @@ class MyFormatParser(Parser):
         return
 ```
 
-1. **`global_re`** — match any non-comment line that contains `|`. Keep it broad and fast; it is checked against **every** line before any handler's `local_re` runs.
-2. **`local_re`** — use named groups (`?P<name>`) to capture every field. Named groups map directly to `#!python local.group("name")` calls in your handler.
-3. **`parse`** — receives the matched line, the parser's shared `state` dict, and the source file (for error messages); extracts fields and returns the reaction dict. Raise `ParserError` directly (there is no `ctx.raise_error` helper — handlers own no shared context object).
+1. `global_re` — match any non-comment line that contains `|`. Keep it broad and fast; it is checked against **every** line before any handler's `local_re` runs.
+2. `local_re` — use named groups (`?P<name>`) to capture every field. Named groups map directly to `#!python local.group("name")` calls in your handler.
+3. `parse` — receives the matched line, the parser's shared `state` dict, and the source file (for error messages); extracts fields and returns the reaction dict. Raise `ParserError` directly (there is no `ctx.raise_error` helper — handlers own no shared context object).
 
 !!! warning "Choosing `priority`"
     Handlers are matched in ascending `priority`, across **all** parsers at once. Place your handler **before** any handler whose `global_re` would also match your lines, and **after** any that should take precedence. The existing order (gap-spaced so you can insert between any two without renumbering):
@@ -269,7 +269,7 @@ from .parser import MyFormatParser
 __all__ = ["MyFormatParser"]
 ```
 
-`all_parsers()` (in `_formats/_parser.py`) discovers every registered parser automatically via `import_subpackages`, which imports every subpackage under `_formats/` — there is no central import line to edit. Adding the subpackage above is the only new file besides the format's own handler(s) and `parser.py`.
+`all_parsers()` (in `_formats/_parser.py`) discovers every registered parser automatically via `import_subpackages`, which imports every subpackage under `_formats/` — there is **no central import line** to edit. Adding the subpackage above is the only new file besides the format's own handler(s) and `parser.py`.
 
 ---
 
@@ -339,14 +339,14 @@ If your format introduces additional shorthand symbols, add them to your parser'
 
 A network format's numbers mean whatever the code it was made for computes from
 them, and the papers rarely say everything (which column wins when two disagree,
-what happens outside a temperature range). Compare the parser with that code, not
+what happens outside a temperature range). Compare the parser **with that code**, not
 only with the papers:
 
-1. Run the reference code's own rate routine on a real network and save its rate
+1. Run the reference code's **own rate routine** on a real network and save its rate
    coefficients as a fixture, with a script in `src/jaff/_utils/` that rebuilds it
    from pinned sources.
-2. Compare every reaction with `pytest.approx` (tight relative tolerance, `abs=0`).
-3. Where the reference code is wrong, do not copy it: leave those cases out of the
+2. Compare **every reaction** with `pytest.approx` (tight relative tolerance, `abs=0`).
+3. Where the reference code is wrong, **do not copy it**: leave those cases out of the
    comparison with the reason, test JAFF's behaviour against the documentation
    instead, and list them on the format's page.
 

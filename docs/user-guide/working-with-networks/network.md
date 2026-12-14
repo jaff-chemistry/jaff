@@ -6,7 +6,7 @@ tags:
 
 # Network
 
-`Network` is the entry point for every JAFF workflow and the hub the other
+`Network` is the **entry point** for every JAFF workflow and the hub the other
 objects hang off. One constructor call reads a network file, parses it into
 typed [`Species`](species.md), [`Reactions`](reactions.md), and
 [`Elements`](elements.md) catalogues, rewrites every rate into a common symbolic
@@ -66,11 +66,11 @@ Network(
 Settings come from the network's [configuration](../configuration/index.md):
 the `jaff.toml` next to the network file (the network's own defaults), then
 `config`, then the keyword arguments. The keyword arguments are the keys of the
-[`[network]`](../configuration/reference.md#network) table, named and nested
-exactly as in the file: a table (`reactions`, `radiation`, `dust`,
+[`[network]`](../configuration/reference.md#network) table, **named and nested
+exactly as in the file**: a table (`reactions`, `radiation`, `dust`,
 `thermodynamics`) is a `dict` or its config model. Every keyword argument
-defaults to `None` — *not given* — so it only overrides the config when you pass
-it; a table merges key by key over the config's (an `eos` or a shielding model
+defaults to `None` — *not given* — so it **only overrides the config when you pass
+it**; a table merges key by key over the config's (an `eos` or a shielding model
 replaces it whole). The validated result is `net.config`.
 
 | Parameter                 | Type                                 | Description                                                                                                                         |
@@ -160,7 +160,7 @@ net.reactant_matrix.shape  # (2, 3)   — 2 reactions × 3 species
 
 The three catalogues are the same typed collections
 documented on [Species](species.md), [Reactions](reactions.md) and
-[Elements](elements.md) — anything there works straight off the network:
+[Elements](elements.md) — anything there **works straight off the network**:
 
 ```python
 net.species.names()  # ['H', 'H+', 'e-']
@@ -186,7 +186,7 @@ net.product_matrix
 #  [1 0 0]]
 ```
 
-The net stoichiometry `product_matrix - reactant_matrix` is the change in each
+The **net stoichiometry** `product_matrix - reactant_matrix` is the change in each
 species per reaction — the backbone of the ODE system below.
 
 ---
@@ -197,7 +197,7 @@ Inside JAFF every species number density is a reference into one SymPy
 `IndexedBase("nden", shape=(n_species,))` (`net.symbols.ndens`). Species _X_ is
 `nden[idx_X]`, where the index is the species' position in `net.species`. This is
 why rate and ODE expressions print terms like `nden[1]` rather than a named density — it keeps
-the whole network on one indexable vector the code generator can emit as an
+**the whole network on one indexable vector** the code generator can emit as an
 array.
 
 During loading (phase 3), convenience shorthands in rate expressions are
@@ -212,7 +212,7 @@ expanded into this form:
 | `rc_<N>` (e.g. `rc_12`)                        | rate of the reaction numbered `<N>` in the source file       |
 | `chi_pe`                                       | the dust photoelectric `chi` (needs radiation and dust)      |
 
-Name matching is case-insensitive.
+Name matching is **case-insensitive**.
 
 For example, a cosmic-ray ionization rate written with the `n_H_nuc` shorthand
 comes out as a weighted `nden` sum (note `2*nden[3]` — H₂ contributes two H
@@ -224,8 +224,8 @@ g.reactions.with_type("cosmic_ray")[0].rate.coefficient
 # crate*(1.5*nden[0]/(nden[0] + nden[10] + nden[14] + nden[15] + 3*nden[16] + nden[1] + 2*nden[3] + 2*nden[4]) + ...)
 ```
 
-Pass `expand_nuclei=False` to keep `n_<element>_nuc` tokens as opaque free
-symbols (e.g. `nh_nuc`) instead of expanding them — useful when an external
+Pass `expand_nuclei=False` to keep `n_<element>_nuc` tokens as **opaque free
+symbols** (e.g. `nh_nuc`) instead of expanding them — useful when an external
 driver supplies those densities directly.
 
 ---
@@ -238,7 +238,7 @@ through the stoichiometry into the chemistry's rates of change.
 
 ### Species ODEs
 
-`net.kinetics.odes()` returns one expression per species — the net rate of change of
+`net.kinetics.odes()` returns **one expression per species** — the net rate of change of
 its number density (cm⁻³ s⁻¹), summed over every reaction it takes part in:
 
 <!-- prettier-ignore -->
@@ -269,7 +269,7 @@ net.kinetics.drho_dt()  # d ρ / dt
 net.radiation.odes(0)  # radiation moment ODEs (order 0), if radiation configured
 ```
 
-A flux is the reaction rate coefficient times its reactant densities; the species
+A **flux** is the reaction rate coefficient times its reactant densities; the species
 ODEs and the density rates are weighted sums of these. See
 [`Kinetics`](../../reference/core/kinetics/index.md) and
 [`Radiation.odes`](../../reference/physics/radiation/odes.md) for details.
@@ -278,7 +278,7 @@ ODEs and the density rates are weighted sums of these. See
 
 `Network.ode_system(...)` gathers the equations a generated solver integrates
 into one [`OdeSystem`](../../reference/core/odesystem/index.md): the
-state vector and its time derivative. You choose the thermal equation
+**state vector and its time derivative**. You choose the thermal equation
 (`thermal="none"` (default), `"dedt"` for the internal energy in the `energy` form,
 or `"dtdt"` for the temperature) and whether to add the radiation moments
 (`radiation=True`, laid out by `rad_order`):
@@ -302,9 +302,9 @@ The species rows come from `net.kinetics`, the thermal row from
 `net.thermodynamics` and the radiation rows from `net.radiation`.
 
 `system.jacobian` is the derivative of `rhs` with respect to the state, a sparse
-`n × n` matrix holding only the non-zero entries. With `thermal="dedt"` the
+`n × n` matrix **holding only the non-zero entries**. With `thermal="dedt"` the
 equations are written in `tgas` while the state holds the energy `e`, so the
-energy column and the species columns go through the EOS chain rule
+energy column and the species columns go through the **EOS chain rule**
 (`net.thermodynamics.temperature_derivatives(energy)`):
 
 <!-- prettier-ignore -->
@@ -314,7 +314,7 @@ $$ \frac{\partial F}{\partial e} = \frac{\partial F}{\partial T}\frac{\partial T
 
 `form="reduced"` writes each reaction's rate coefficient as its symbol `krate[r]`
 (see [reactions](reactions.md)) and keeps the definitions apart, in
-`system.rate_coefficients`, so generated code can evaluate every coefficient once and
+`system.rate_coefficients`, so generated code can **evaluate every coefficient once** and
 share it between the rhs and the Jacobian. The default `form="expanded"` writes the
 coefficients out.
 
@@ -333,7 +333,7 @@ densities):
 $$ \frac{\partial F_i}{\partial y_j} = \frac{\partial F_i}{\partial y_j}\Big|_k + \sum_r \frac{\partial F_i}{\partial k_r}\frac{\partial k_r}{\partial y_j} $$
 
 Each $\partial k_r/\partial y_j$ is written as `krate[r]` $\cdot\, \partial \ln k_r/\partial y_j$
-(per `Piecewise` branch) wherever that is cheaper than writing the derivative out:
+(per `Piecewise` branch) wherever that is **cheaper than writing the derivative out**:
 an Arrhenius rate's temperature derivative becomes `(50 - 0.7*tgas)*krate[0]/tgas**2`
 instead of repeating its `exp`. Substituting `rate_coefficients` into the reduced
 `rhs` and `jacobian` gives the expanded ones.
@@ -344,7 +344,7 @@ instead of repeating its `exp`. Substituting `rate_coefficients` into the reduce
 
 ## Temperature cutoffs
 
-Each reaction's rate is only valid within a temperature range `[Tmin, Tmax]`.
+Each reaction's rate is **only valid within a temperature range** `[Tmin, Tmax]`.
 Whether `tgas` is clamped to that range (`clip`, the default) or left to
 extrapolate beyond it is the `t_cutoff` setting, for every reaction in
 `[network.reactions]` or for one reaction in its own table — see the
@@ -355,8 +355,8 @@ extrapolate beyond it is the `t_cutoff` setting, for every reaction in
 ## Validation
 
 JAFF validates the network during loading. With `strict=False` (default) each
-problem is logged as a warning; with `strict=True` the first check that finds a
-problem raises `jaff.errors.NetworkCheckError` (a `ParserError`; its `.report` holds
+problem is **logged as a warning**; with `strict=True` the first check that finds a
+problem **raises** `jaff.errors.NetworkCheckError` (a `ParserError`; its `.report` holds
 what was found). The individual checks can also be re-run by hand — each takes a
 `strict` flag (raise when it finds a problem), logs its
 findings and returns a report (`ConservationReport`, `SinkSourceReport`,
@@ -372,7 +372,7 @@ net.check_isomers(strict=False).groups  # species sharing one atomic composition
 ```
 
 Duplicate reactions (same species, mechanism/`type`, and temperature range) are
-resolved at load time by the network's
+**resolved at load time** by the network's
 [`duplicate_policy`](../configuration/reference.md#networkreactions) rather than by a separate
 check.
 
@@ -394,7 +394,7 @@ conservation — see [Reactions](reactions.md#conservation-is-checked-by-the-net
 
 ## Comparing networks
 
-`compare_reactions` and `compare_species` diff two loaded networks, logging what
+`compare_reactions` and `compare_species` **diff two loaded networks**, logging what
 is shared and what is unique to each. `verbosity=1` (default) also prints the
 full sets:
 
@@ -414,7 +414,7 @@ so isomer/duplicate handling is consistent with the rest of JAFF.
 
 ### Rate tables
 
-Reaction rates can be tabulated against temperature and written to HDF5 or text
+Reaction rates can be tabulated against temperature and written to **HDF5 or text**
 for use by external solvers:
 
 ```python
@@ -425,14 +425,14 @@ net.write_table(
 )  # general form; format from extension (.hdf5/.hdf/.txt)
 ```
 
-`err_tol` drives adaptive temperature sampling (set it to `None` for a fixed
+`err_tol` drives **adaptive temperature sampling** (set it to `None` for a fixed
 grid). See [`to_hdf5`](../../reference/core/network/to_hdf5.md) and
 [`to_txt`](../../reference/core/network/to_txt.md).
 
 ### JAFF serialized format
 
 `to_jaff` serializes an already-loaded network to a gzip-compressed JSON file
-(conventional extension `.jaff`). Loading `.jaff` files is not supported at the moment: `Network("x.jaff")` raises `ParserError`.
+(conventional extension `.jaff`). Loading `.jaff` files is **not supported at the moment**: `Network("x.jaff")` raises `ParserError`.
 
 ```python
 net = Network("uclchem_small_gas")
@@ -441,7 +441,7 @@ net.to_jaff("uclchem.jaff")  # save
 
 <!-- prettier-ignore -->
 !!! warning "Networks with undefined functions can't be serialized"
-    If any rate contains an undefined SymPy function — most commonly an
+    If any rate contains an **undefined SymPy function** — most commonly an
     unresolved `photorates(...)` (a photo-reaction loaded without radiation)
     or a custom `interp(...)` — `to_jaff` raises `ValueError`, because such
     expressions cannot be encoded in the JSON schema (GOW, for

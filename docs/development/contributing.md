@@ -9,7 +9,7 @@ icon: phosphor/git-pull-request
 Thank you for your interest in contributing to JAFF! This guide covers the
 workflow: forking, branching, opening a pull request, and getting it through CI.
 
-All work lands on `main` through pull requests. You never push directly to
+All work lands on `main` through **pull requests**. You never push directly to
 `main` — you push a branch to your fork and open a PR from it.
 
 ## Ways to Contribute
@@ -19,7 +19,7 @@ All work lands on `main` through pull requests. You never push directly to
 - **Fix issues / add features** — pick an issue, then send a PR.
 - **Improve docs** — corrections and clarifications are always welcome.
 
-For major changes, open an issue first so the direction can be agreed before you
+For major changes, **open an issue first** so the direction can be agreed before you
 invest time.
 
 ## 1. Fork and Clone
@@ -66,7 +66,7 @@ Prefix the branch with its purpose so its intent is clear at a glance:
 
 ## 3. Make Your Changes
 
-Keep changes focused — one logical change per branch makes review faster.
+Keep changes focused — **one logical change per branch** makes review faster.
 
 ### Commit Messages
 
@@ -98,7 +98,7 @@ Commit types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
 
 ### Tests and Code Style
 
-Before opening a PR, make sure tests pass and the code is formatted and linted:
+Before opening a PR, make sure **tests pass** and the code is **formatted and linted**:
 
 ```bash
 uv run --extra dev pytest                       # run the test suite
@@ -108,14 +108,14 @@ uv run --extra dev ty check <files>             # type check
 uv run --extra dev ruff format <files>          # format, if needed
 ```
 
-Run the formatter and linter on the files you changed (or on `src/`), not on the
+Run the formatter and linter **on the files you changed** (or on `src/`), not on the
 whole repository: `tests/` is not lint-clean, and a repo-wide `ruff format` or
 `ruff check --fix` rewrites unrelated files. Only reformat a file that was already
 formatted before you touched it. `ty` reports some pre-existing errors; make sure
 your change adds none.
 
 If you add or change a dependency, update `uv.lock` as well (`uv add <package>`, or
-`uv lock` after editing `pyproject.toml`) and commit it: CI installs with
+`uv lock` after editing `pyproject.toml`) and **commit it**: CI installs with
 `uv sync --locked`, which fails on a stale lock file.
 
 - See the [Testing Guide](testing.md) for running, writing, and covering tests.
@@ -134,9 +134,9 @@ git push origin feature/short-description
 
 GitHub will print a link to open the PR. In the PR description:
 
-- Summarize what changed and why.
-- Reference any related issues (`Fixes #123`).
-- Note anything reviewers should pay attention to.
+- Summarize **what changed and why**.
+- Reference **any related issues** (`Fixes #123`).
+- Note **anything reviewers should pay attention to**.
 
 ### Pre-submit Checklist
 
@@ -149,7 +149,7 @@ GitHub will print a link to open the PR. In the PR description:
 
 ## 5. Pass CI
 
-Every pull request to `main` must pass all CI checks before it can be merged.
+Every pull request to `main` must **pass all CI checks** before it can be merged.
 Two workflows run automatically:
 
 | Workflow                 | What it does                                                                                   |
@@ -160,17 +160,17 @@ Two workflows run automatically:
 The **Tests** run includes the [example notebooks](../getting-started/examples.md):
 `tests/meta/test_example_notebooks.py` executes each one headless and fails if it does
 not exit 0. Tests that build generated code (the Fortran and C++ solvers, and the
-notebooks that compile them) run only on Linux.
+notebooks that compile them) run **only on Linux**.
 
 Because tests run on three operating systems and three Python versions, keep
-code portable (use `pathlib` over hard-coded paths, avoid version-specific
+**code portable** (use `pathlib` over hard-coded paths, avoid version-specific
 syntax). If a check fails, open the failing job's logs from the PR's **Checks**
 tab, fix locally, and push again — CI re-runs on every push.
 
 ## 6. Address Review Feedback
 
-A maintainer will review your PR. To respond to comments, commit on the same
-branch and push — the PR updates automatically and CI re-runs:
+A maintainer will review your PR. To respond to comments, **commit on the same
+branch and push** — the PR updates automatically and CI re-runs:
 
 ```bash
 git add .
@@ -178,7 +178,7 @@ git commit -m "address review comments"
 git push origin feature/short-description
 ```
 
-Keep your branch current with `main` if it falls behind:
+**Keep your branch current** with `main` if it falls behind:
 
 ```bash
 git fetch upstream

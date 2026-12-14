@@ -6,13 +6,13 @@ tags:
 
 # Network Formats
 
-JAFF can currently parse five file formats that are standard in the astrochemical modelling community. Format detection is automatic — JAFF inspects the file content and picks the correct parser without requiring a format flag.
+JAFF can currently parse five file formats that are standard in the astrochemical modelling community. Format detection is **automatic** — JAFF inspects the file content and picks the correct parser without requiring a format flag.
 
 <!-- prettier-ignore -->
 !!! tip "You never declare the format"
-    Detection is per line, not per file. JAFF classifies each reaction line on its
+    Detection is **per line**, not per file. JAFF classifies each reaction line on its
     own, so a single file can mix formats freely (see [Using these formats in
-    JAFF](#using-these-formats-in-jaff)). The file extension is ignored.
+    JAFF](#using-these-formats-in-jaff)). The file extension is **ignored**.
 
 ## Supported Formats
 
@@ -28,7 +28,7 @@ JAFF can currently parse five file formats that are standard in the astrochemica
 
 ## Rate Expression Variables
 
-All rate expressions are parsed as SymPy expressions. The following physical symbols are canonical across all formats (they are the fixed symbols of `NetworkSymbols`):
+All rate expressions are parsed as SymPy expressions. The following physical symbols are **canonical across all formats** (they are the fixed symbols of `NetworkSymbols`):
 
 | Symbol  | Description                                      | Units         |
 | ------- | ------------------------------------------------ | ------------- |
@@ -42,7 +42,7 @@ All rate expressions are parsed as SymPy expressions. The following physical sym
 | `vdisp` | Velocity dispersion                              | cm s⁻¹        |
 | `ph_E`  | Photon energy (variable of cross sections and spectral profiles) | eV |
 
-The following convenience symbols are replaced by density expressions after loading (names are matched case-insensitively):
+The following convenience symbols are **replaced by density expressions** after loading (names are matched case-insensitively):
 
 | Symbol             | Replaced by                                                          |
 | ------------------ | -------------------------------------------------------------------- |
@@ -51,15 +51,15 @@ The following convenience symbols are replaced by density expressions after load
 | `n_<element>_nuc`  | Nucleus number density of an element, e.g. `n_H_nuc`, cm⁻³          |
 | `rc_<N>`           | Rate coefficient of reaction number `<N>` in the network file (see [Auxiliary Functions](auxiliary-functions.md)) |
 
-Any other symbol (for example a dust-to-gas ratio `d2g`) is left as a free variable that you supply at run time.
+Any other symbol (for example a dust-to-gas ratio `d2g`) is left as a **free variable** that you supply at run time.
 
-Format-specific shorthand variables (e.g. `t32`, `te`, `invtgas` from KROME files) are automatically rewritten to the canonical symbols above during parsing.
+Format-specific shorthand variables (e.g. `t32`, `te`, `invtgas` from KROME files) are **automatically rewritten** to the canonical symbols above during parsing.
 
 ---
 
 ## KIDA Format
 
-KIDA networks (e.g. kida.uva.2024) are fixed-width tables whose rate law comes from
+KIDA networks (e.g. kida.uva.2024) are **fixed-width tables** whose rate law comes from
 the reaction type and formula columns. They have their own page:
 [KIDA Format](formats/kida.md) (columns, rate laws, temperature ranges, and how JAFF
 is checked against Nautilus, the code kida.uva.2024 was released with).
@@ -70,7 +70,7 @@ is checked against Nautilus, the code kida.uva.2024 was released with).
 
 **Source:** [umistdatabase.uk](https://umistdatabase.uk/)
 
-The UMIST Database for Astrochemistry (Rate22) uses a colon-delimited format with a leading integer ID and reaction-type tag. Up to two reactants and four products are supported; unused slots are left empty between consecutive colons.
+The UMIST Database for Astrochemistry (Rate22) uses a **colon-delimited format** with a leading integer ID and reaction-type tag. Up to two reactants and four products are supported; unused slots are left empty between consecutive colons.
 
 ### Column layout
 
@@ -90,17 +90,17 @@ ID:type:R1:R2:P1:P2:P3:P4:NTR:α:β:γ:Tmin:Tmax:<extra>...[:α:β:γ:Tmin:Tmax:
 | `<extra>`   | Per-block metadata (accuracy, references, …); ignored         |
 
 Each of the `NTR` parameter blocks becomes one temperature segment of the reaction, so
-a reaction with several ranges is written on a single line. All blocks must have the
+a reaction with several ranges is **written on a single line**. All blocks must have the
 same number of fields; double-quoted metadata may contain `:`.
 
 The rate expression depends on `type`: `CP` (direct cosmic-ray ionisation) gives
 `α/ζ₀ · crate`, `CR` (cosmic-ray-induced photoreaction) gives
 `α γ/(1−ω) (tgas/300)^β / ζ₀ · crate` with `ζ₀ = 1.36×10⁻¹⁷ s⁻¹` and `ω = 0.5`, `PH`
-gives `α exp(−γ · av)`, and every other type uses the Kooij form
+gives `α exp(−γ · av)`, and every other type uses **the Kooij form**
 `α (tgas/300)^β exp(−γ/tgas)`.
 
-A `Tmin` of zero or below means no lower bound, and a `Tmax` of `41000` K or
-above (UMIST's upper limit) means no upper bound; both become `None`.
+A `Tmin` of zero or below means **no lower bound**, and a `Tmax` of `41000` K or
+above (UMIST's upper limit) means **no upper bound**; both become `None`.
 
 ### Example
 
@@ -118,7 +118,7 @@ A comprehensive example of the UDFA format implementation can be found in `netwo
 
 **Source:** [jaff-chemistry.prizmo](https://github.com/jaff-chemistry/prizmo)
 
-PRIZMO networks are Fortran-flavoured text files with an optional `VARIABLES{}` block at the top. Inside the block, shorthand aliases are defined and then used in the rate expressions on subsequent reaction lines. Comment lines start with `#` or `!`.
+PRIZMO networks are **Fortran-flavoured text files** with an optional `VARIABLES{}` block at the top. Inside the block, shorthand aliases are defined and then used in the rate expressions on subsequent reaction lines. Comment lines start with `#` or `!`.
 
 ### `VARIABLES{}` block
 
@@ -129,7 +129,7 @@ VARIABLES{
 }
 ```
 
-Variables can reference each other and the standard physical symbols (`tgas`, `av`, etc.). Inside the block, Fortran double-precision literals (`1d0`, `3d2`) and `**` are converted to SymPy automatically; an expression that still fails to parse is skipped with a warning. Assignments outside the block are an error.
+Variables can reference each other and the standard physical symbols (`tgas`, `av`, etc.). Inside the block, Fortran double-precision literals (`1d0`, `3d2`) and `**` are **converted to SymPy automatically**; an expression that still fails to parse is skipped with a warning. Assignments outside the block are an error.
 
 ### Reaction line syntax
 
@@ -137,21 +137,21 @@ Variables can reference each other and the standard physical symbols (`tgas`, `a
 Reactant1 [+ Reactant2 ...] -> Product1 [+ Product2 ...]    [tmin, tmax]    rate_expression
 ```
 
-The square-bracketed temperature range is mandatory; leave it empty (`[]`) or leave
+The square-bracketed temperature range is **mandatory**; leave it empty (`[]`) or leave
 either bound empty (`[, 300]`) for no limit. A `tmin` of zero or below and a `tmax` of
 `1e8` or above also mean no limit. Species are separated by ` + ` (spaces around
 the `+`).
 
 <!-- prettier-ignore -->
 !!! warning "No Fortran literals in reaction rates"
-    The `d` exponent conversion only applies inside `VARIABLES{}`. In a reaction's
+    The `d` exponent conversion **only applies inside** `VARIABLES{}`. In a reaction's
     rate expression write `1.2e-10`, not `1.2d-10` — the latter fails to parse. The
     bracketed temperature bounds accept either form.
 
 ### Photoreaction syntax
 
 Photo reactions are specified with the `PHOTO` keyword (case-insensitive) as the rate.
-It accepts an optional photon-energy band in eV, in any of these forms:
+It accepts an **optional photon-energy band** in eV, in any of these forms:
 
 ```text
 H -> H+ + E    []    PHOTO, 13.60
@@ -160,7 +160,7 @@ H -> H+ + E    []    photo(13.60, 100.0)
 H -> H+ + E    []    PHOTO
 ```
 
-The first value is the lower band edge (the photon energy threshold) and the second the
+The first value is **the lower band edge** (the photon energy threshold) and the second the
 upper edge; a missing edge defaults to `1e99`. A `_PHOTON` pseudo-reactant is added to
 the reaction. See [Photochemistry](photochemistry.md) for how the band is used.
 
@@ -185,7 +185,7 @@ H -> H+ + E        []           PHOTO, 13.60
 
 **Source:** [kromepackage.org](https://kromepackage.org/)
 
-KROME files are comma-separated reaction lines whose column semantics are set by an optional `@format:` header. Global Fortran-style variable aliases can be defined with `@var:`. Other KROME declaratives (e.g. `@common:`, `@noTabNext`) are ignored. Comment lines start with `#` or `!`, and a reaction line may end with a `#` or `!` comment. A comment mentioning `grain` or `grains` marks the reaction as a grain reaction (type `grain`):
+KROME files are **comma-separated reaction lines** whose column semantics are set by an optional `@format:` header. Global Fortran-style variable aliases can be defined with `@var:`. Other KROME declaratives (e.g. `@common:`, `@noTabNext`) are ignored. Comment lines start with `#` or `!`, and a reaction line may end with a `#` or `!` comment. A comment mentioning `grain` or `grains` **marks the reaction as a grain reaction** (type `grain`):
 
 ```text
 223,H,H,H2,3d-18*sqrt(Tgas)*fA # H2 formation on grains
@@ -197,15 +197,15 @@ KROME files are comma-separated reaction lines whose column semantics are set by
 @format:idx,R,R,R,P,P,P,P,tmin,tmax,rate
 ```
 
-Tokens: `idx` (index), `R` (reactant), `P` (product), `tmin`/`tmax` (temperature bounds, K), `rate` (reaction rate coefficient). Tokens are case-insensitive. A header applies to every following reaction line until the next header; lines before any header use the default layout shown above (`idx,R,R,R,P,P,P,P,tmin,tmax,rate`). Each line must have exactly as many reactant and product slots as the active layout declares; empty slots are left blank between commas.
+Tokens: `idx` (index), `R` (reactant), `P` (product), `tmin`/`tmax` (temperature bounds, K), `rate` (reaction rate coefficient). Tokens are case-insensitive. A header applies to **every following reaction line** until the next header; lines before any header use the default layout shown above (`idx,R,R,R,P,P,P,P,tmin,tmax,rate`). Each line must have exactly as many reactant and product slots as the active layout declares; empty slots are left blank between commas.
 
-Temperature bounds may be written `NONE` (no limit) and may carry Fortran comparison prefixes such as `.LE.` or `>`, which are stripped. Fortran double-precision literals (`1d4`) are accepted in bounds and rates.
+Temperature bounds may be written `NONE` (no limit) and may carry **Fortran comparison prefixes** such as `.LE.` or `>`, which are stripped. Fortran double-precision literals (`1d4`) are accepted in bounds and rates.
 
 ### Special species
 
 `E` / `e` is the electron (`e-`); `g` / `G` is the photon (`_PHOTON`); `CR`, `CRP`,
 `CRPHOT` and `PHOTON` become `_CR`, `_CRP`, `_CRPHOT` and `_PHOTON`. A photon carries no
-density, so it does not change the rate equations. It sets the reaction type: a photon
+density, so it does not change the rate equations. It **sets the reaction type**: a photon
 reactant makes a `photo` reaction (with a radiation field, its rate then comes from the
 cross sections); a photon product makes a `recombination` when an `e-` is a reactant
 (`H+,E,,H,g`) and a `radiative_association` otherwise (`H,H+,,H2+,g`).
@@ -213,7 +213,7 @@ cross sections); a photon product makes a `recombination` when an `e-` is a reac
 ### Conditional rates
 
 A rate may start with a Fortran condition, `if(<condition>): <rate>`; the rate then
-applies only while the condition holds and is 0 otherwise:
+**applies only while the condition holds** and is 0 otherwise:
 
 ```text
 24,HE+,g,,HE++,E,,,NONE,NONE,if(user_Trad.gt.1d3): 5.0d1*user_Trad**(1.63d0)
@@ -221,12 +221,12 @@ applies only while the condition holds and is 0 otherwise:
 
 becomes `Piecewise((50*user_trad**1.63, user_trad > 1000), (0, True))`. The condition
 may compare with `.gt.`, `.ge.`, `.lt.`, `.le.` (or `>`, `>=`, `<`, `<=`) and combine
-comparisons with `.and.` / `.or.`; `.eq.`, `.ne.` and `.not.` are not supported yet. A
+comparisons with `.and.` / `.or.`; `.eq.`, `.ne.` and `.not.` are **not supported yet**. A
 row's `tmin`/`tmax` still apply on top of the condition.
 
 ### Built-in temperature shortcuts
 
-As in KROME, a rate may use these names without defining them (names are
+As in KROME, a rate may use these names **without defining them** (names are
 case-insensitive; `Tgas` is the gas temperature in K):
 
 | Name | Value | Name | Value |
@@ -241,7 +241,7 @@ case-insensitive; `Tgas` is the gas temperature in K):
 | `invT32` | `1 / T32` | `T0inv` | `1 / T0` |
 | `invTe` | `1 / Te` | | |
 
-An `@var` of the same name replaces the built-in value.
+An `@var` of the same name **replaces the built-in value**.
 
 ### Variable aliases
 
@@ -254,7 +254,7 @@ An `@var` of the same name replaces the built-in value.
 <!-- prettier-ignore -->
 !!! warning "No inline comments on `@var` lines"
     A trailing comment such as `@var:x = tgas / 3e2   ! note` makes the expression
-    unparseable: the variable is skipped with a warning and `x` is left as a free
+    **unparseable**: the variable is skipped with a warning and `x` is left as a free
     symbol in every rate that uses it. Put comments on their own line.
 
 ### Example
@@ -275,7 +275,7 @@ A comprehensive example can be found at `networks/COthin/react_COthin.jet`
 ```
 
 The two lines cover adjacent temperature ranges of the same reaction, so JAFF merges
-them into one reaction with a piecewise rate.
+them into **one reaction with a piecewise rate**.
 
 ---
 
@@ -283,7 +283,7 @@ them into one reaction with a piecewise rate.
 
 **Source:** [uclchem.github.io](https://uclchem.github.io/)
 
-UCLCHEM networks are **comma-separated**, produced by the UCLCHEM Python tool. Every reaction always carries three reactant and four product slots; empty slots are filled with the `NAN` sentinel (this `NAN` is what identifies the format). Gas-phase species have no prefix; ice-surface species are prefixed with `#`, bulk-ice species with `@`.
+UCLCHEM networks are **comma-separated**, produced by the UCLCHEM Python tool. Every reaction always carries three reactant and four product slots; empty slots are filled with the `NAN` sentinel (this `NAN` is what **identifies the format**). Gas-phase species have no prefix; ice-surface species are prefixed with `#`, bulk-ice species with `@`.
 
 ### Column layout
 
@@ -303,11 +303,11 @@ R1,R2,R3,P1,P2,P3,P4,α,β,γ,Tmin,Tmax,reduced_mass,extrapolate
 UCLCHEM switches a rate off only when the gas temperature falls outside
 `[Tmin, Tmax]`, and gives the reactions it generates itself (freeze-out,
 desorption, ice swaps, …) the placeholder range `0`–`10000` K. A `Tmin` of zero or
-below therefore never applies, and JAFF treats it as no lower bound (`None`).
+below therefore never applies, and JAFF treats it as **no lower bound** (`None`).
 
 <!-- prettier-ignore -->
 !!! warning "`extrapolate` is currently not honoured"
-    Due to a known parser issue the flag is never read as `True`: every row keeps
+    Due to a known parser issue the flag is **never read** as `True`: every row keeps
     its own `[Tmin, Tmax]` whatever its `extrapolate` value. The `reduced_mass`
     column is not used either.
 
@@ -329,14 +329,14 @@ C,CO+,NAN,CO,C+,NAN,NAN,1.1e-10,0.0,0.0,10.0,41000.0,0.0,False
 
 ### Mechanism keywords
 
-UCLCHEM encodes the reaction *mechanism* as a keyword in a reactant slot
+UCLCHEM encodes the reaction *mechanism* **as a keyword in a reactant slot**
 (`CRP`, `CRPHOT`, `PHOTON`, `FREEZE`, `THERM`, `DESCR`, `DEUVCR`, `DESOH2`,
 `LH`, `LHDES`, `ER`, `ERDES`, `H2FORM`, `BULKSWAP`, `SURFSWAP`). JAFF reads this
 keyword to (a) set the reaction [`type`](../working-with-networks/reactions.md#reaction-types)
 and (b) select the rate-coefficient formula. The radiation and cosmic-ray keywords
 `CRP`, `CRPHOT` and `PHOTON` are kept as the pseudo-species `_CRP`, `_CRPHOT` and
 `_PHOTON` (e.g. `H,CRP,…` becomes `H + _CRP -> H+ + e-`); the grain-mechanism
-keywords (`FREEZE`, `THERM`, `LH`, `BULKSWAP`, …) are dropped from the species
+keywords (`FREEZE`, `THERM`, `LH`, `BULKSWAP`, …) are **dropped** from the species
 list. Reactions with no keyword are two-body gas-phase reactions using the
 Kooij/Arrhenius form.
 
@@ -344,7 +344,7 @@ Not every mechanism has a closed-form, per-line rate. The gas-phase and grain
 non-thermal mechanisms (`CRP`, `CRPHOT`, `PHOTON`, `FREEZE`, `DESCR`, `DEUVCR`,
 two-body) are emitted as rate expressions; the surface-diffusion and
 bulk/surface-swap mechanisms (`THERM`, `DESOH2`, `LH`, `LHDES`, `ER`, `ERDES`,
-`H2FORM`, `BULKSWAP`, `SURFSWAP`) need machinery JAFF does not yet expose (dust
+`H2FORM`, `BULKSWAP`, `SURFSWAP`) **need machinery JAFF does not yet expose** (dust
 temperature, a surface competition formula, or coupling to another reaction's
 rate) and are emitted as `0.0`. The full per-mechanism formula table, source
 references, and the free symbols each rate expects are documented in the parser's
@@ -355,7 +355,7 @@ references, and the free symbols each rate expects are documented in the parser'
     several disjoint `[Tmin, Tmax]` ranges, JAFF merges the rows into one
     reaction with a piecewise rate — see
     [Temperature ranges and piecewise rates](../working-with-networks/reactions.md#temperature-ranges-and-piecewise-rates).
-    Overlapping ranges raise a `ValueError`; the same reaction repeated over the
+    **Overlapping ranges** raise a `ValueError`; the same reaction repeated over the
     exact same range is a duplicate, resolved by the
     [duplicate policy](../configuration/reference.md#networkreactions).
 
@@ -363,11 +363,11 @@ references, and the free symbols each rate expects are documented in the parser'
 
 ## Using these formats in JAFF
 
-Since these formats are simple text files, JAFF can read any of these formats irrespective of the file name extension. However, it is recommended to use the `.jet` extension for JAFF networks for the sole purpose of consistency. Network formats in JAFF can also be combined in a single file and JAFF will be able to correctly detect and parse that format.
+Since these formats are simple text files, JAFF can read any of these formats **irrespective of the file name extension**. However, it is recommended to use the `.jet` extension for JAFF networks for the sole purpose of consistency. Network formats in JAFF can also be **combined in a single file** and JAFF will be able to correctly detect and parse that format.
 
 ### How a line's format is recognised
 
-Each line is checked on its own, in this order:
+Each line is checked on its own, **in this order**:
 
 1. **PRIZMO**: the reaction arrow `->` and the `[tmin, tmax]` bracket, before any comma.
 2. **UDFA**: the line starts with its index and a colon (`326:CE:...`).
@@ -377,7 +377,7 @@ Each line is checked on its own, in this order:
 So a KROME rate may contain `:` (e.g. `get_Hnuclei(n(:))`) and a KROME comment may
 contain `->` without the line being taken for UDFA or PRIZMO. A line no format
 recognises but that has `->` or `:` is reported as an invalid PRIZMO or UDFA
-reaction (e.g. a PRIZMO line missing its `[tmin, tmax]`), not skipped.
+reaction (e.g. a PRIZMO line missing its `[tmin, tmax]`), **not skipped**.
 
 ### Example
 

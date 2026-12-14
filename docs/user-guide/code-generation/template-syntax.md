@@ -15,7 +15,7 @@ reads the file line by line and does exactly one of two things with each line:
   against the loaded [`Network`](../working-with-networks/network.md);
 - **Every other line** is copied to the output **verbatim**.
 
-So a template is your real source code, with small generated regions created
+So a template is your real source code, with **small generated regions** created
 by directives. The directive lines themselves are written to the output as
 comments (see [Echo](#echo)).
 
@@ -66,7 +66,7 @@ state.rates[$idx$] = $rate$;
 $$JAFF END
 ```
 
-Comments are handy for switching options off without deleting them:
+Comments are handy for **switching options off** without deleting them:
 
 ```cpp
 $$JAFF REPEAT idx, rhs IN rhses {
@@ -81,13 +81,13 @@ $$JAFF END
 ```
 
 Header comments only exist inside the header and its option block. In the body a
-`#` is ordinary template text and is copied to the output. Commented-out header
+`#` is **ordinary template text** and is copied to the output. Commented-out header
 lines are still part of the directive, so with [echo](#echo) on they appear in
 the echoed header.
 
 Directive blocks **do not nest**: a `$$JAFF` line inside a body is an error.
 Indentation of the directive and of the body lines (spaces and tabs) is
-preserved in the output, so directives can sit inside a function body. Output
+**preserved in the output**, so directives can sit inside a function body. Output
 lines always end in `\n`, also for templates written with `\r\n`.
 
 ---
@@ -186,7 +186,7 @@ per item (**vertical**); without it, the body's bracketed list is filled inline
 ### Vertical mode
 
 Every body line holding a placeholder of the REPEAT (`$idx…$`, `$IDX$` or the
-item variable) is written once per item; other lines are copied once. `$idx$` is the zero-based index; `$idx+N$`, `$idx-N$`, `$idx*N$` and
+item variable) is written once per item; other lines are copied once. `$idx$` is the **zero-based index**; `$idx+N$`, `$idx-N$`, `$idx*N$` and
 `$idx/N$` transform it. If a line has `$idx$` tokens, their number must match the
 collection's dimensionality (1 for lists, 2 for matrices).
 
@@ -233,12 +233,12 @@ dens[1][4] = 1;
 // $$JAFF END
 ```
 
-In Fortran, `$idx$` is still zero-based; write `$idx+1$` where the target array
+In Fortran, `$idx$` is **still zero-based**; write `$idx+1$` where the target array
 is one-based.
 
 ### Horizontal mode
 
-With no `idx`, the body must contain the variable inside brackets. The engine
+With no `idx`, the body must contain the variable **inside brackets**. The engine
 fills the bracket with every item, reusing the surrounding bracket, optional
 quotes, and the separator it finds:
 
@@ -260,7 +260,7 @@ The recognised brackets are `(`, `{`, `<`, `[` and Fortran's `(/` with the
 matching closers `)`, `}`, `>`, `]` and `/)`. A line without a bracketed
 variable is copied (with `REPLACE` applied). Between the opening bracket and the
 variable only whitespace and an optional quote (`'` or `"`, matching the one after the variable) are
-allowed, and the quote is preserved. The separator is what follows the variable
+allowed, and the quote is preserved. The **separator** is what follows the variable
 before the closing bracket (`{$x$, }` joins with `", "`; it may consist of `,`,
 `;`, `:` and whitespace). When none is written, `", "` is used:
 
@@ -316,7 +316,7 @@ dydt[4] = x1;
 Each block keeps its own options (`THERMAL`, `RADIATION`, `REPLACE`, …); the CSE
 block takes `GROUP` and `REPLACE` / `USE` only, so give it the same `REPLACE` as
 the blocks it serves (a shared `DEFINE` holding just the `REPLACE` works well).
-Emit the CSE block before the expression blocks in the generated code: they
+**Emit the CSE block before** the expression blocks in the generated code: they
 read its temporaries.
 
 **Several blocks in one group** share one set of temporaries. A solver that
@@ -341,20 +341,20 @@ The bundled `rosenbrock_cpp` template builds its `rhs_jac()` this way, and its
 integrator calls it whenever it needs an analytic Jacobian.
 
 With the energy in the state (`THERMAL { MODE -> dedt }`) the temperature
-`T(e, n)` depends on every density, so the Jacobian is nearly dense. The split
-properties give it as `J = A + a cᵀ`: `jacobian_fixed_t` is the sparse part at
+`T(e, n)` depends on every density, so the Jacobian is nearly dense. The **split
+properties** give it as `J = A + a cᵀ`: `jacobian_fixed_t` is the sparse part at
 fixed temperature (energy column empty), `rhs_dt` the column `a` and
 `temperature_gradient` the row `c`. A solver can factor `I/(γh) - A` sparsely and
 add the rank-one term with the Sherman–Morrison formula. Like the other
 expression properties they print only non-zero entries and can join a CSE group
 with `rhses`. They need `MODE -> dedt`.
 
-Groups are per template file, and a block joins one by name, so two blocks with
+Groups are **per template file**, and a block joins one by name, so two blocks with
 the same options can still be in different groups (or in none). A group named by
 a block but without a `cses` block, a `cses` block no block joins, and a group
 name declared twice are errors.
 
-The temporaries are named after the identifier that contains `$idx$` on the
+The temporaries are **named after the identifier** that contains `$idx$` on the
 `$cse$` line: `x$idx$` gives `x0, x1, …` and `tmp$idx$_value` gives
 `tmp0_value, tmp1_value, …`, with or without spaces around `=`. That line must
 be the first line of the `cses` block that expands. The identifier must start
@@ -412,7 +412,7 @@ with `CSE` among their option groups can join a [CSE group](#cse-common-subexpre
 | `charge_truths`                | `idx, charge_truth`                        | —              |
 | `charge_truths_ne`             | `idx, charge_truth_ne`                     | —              |
 
-The `_ne` variants exclude the electron. `neutral_indices` and `charged_indices`
+The `_ne` variants **exclude the electron**. `neutral_indices` and `charged_indices`
 list the same values as `neutral_specie_indices` and `charged_specie_indices`
 under shorter variable names.
 
@@ -442,7 +442,7 @@ under shorter variable names.
 ### REPEAT option groups
 
 `REPEAT` takes option groups per property (last column above). Anything not
-listed for a property is an error. `REPLACE` and `USE` are accepted
+listed for a property is **an error**. `REPLACE` and `USE` are accepted
 everywhere; see [Options](#options) for their general rules.
 
 | Group       | Key       | Values                                       | Description                                                                                       |
@@ -547,8 +547,8 @@ $$JAFF END
 Retrieve properties of a named entity (species, reaction, element,
 auxiliary function or radiation band). Each property is substituted as `$property$` in the body.
 The entity must exist in the network and be of the kind the property needs;
-this is checked before anything renders. A reaction is named by its verbatim
-text, which contains spaces, so it must be a quoted string, e.g.
+this is **checked before anything renders**. A reaction is named by its verbatim
+text, which contains spaces, so it must be a **quoted string**, e.g.
 `GET reaction_idx IN "H+ + e- -> H"`. A reaction name shared by several
 mechanisms is rejected by `GET`.
 A radiation band is named by its 0-based number (`0` to `nbands - 1`, the
@@ -636,7 +636,7 @@ $$JAFF END
 ```
 
 Substitute `1` if an entity exists in the network, `0` otherwise. The
-placeholder is the kind itself. A missing entity is not an error (that is the
+placeholder is the kind itself. A missing entity is **not an error** (that is the
 point): it gives `0`. Reactions are named by quoted verbatim text, as for `GET`.
 
 **Kinds:** `specie`, `reaction`, `element`.
@@ -675,8 +675,8 @@ $$JAFF END
 
 Build a single summed expression over one or more collections by expanding the
 `$( ... )$` region once per item and joining the pieces with `+`. Each piece and
-the whole sum are wrapped in parentheses, so the result is safe to use as an
-operand (`2 * $(...)$`, `1 / $(...)$`). A reduction over an empty collection
+the whole sum are wrapped in parentheses, so the result is **safe to use as an
+operand** (`2 * $(...)$`, `1 / $(...)$`). A reduction over an empty collection
 expands to `0`.
 
 ```cpp
@@ -694,7 +694,7 @@ double total_charge = ((0) + (-1) + (1) + (2) + (1));
 ```
 
 Multiple collections can be reduced together (the i-th term takes the i-th
-value of each; the first collection sets the number of terms). For example,
+value of each; the **first collection sets the number of terms**). For example,
 electron density from charge balance over the charged, non-electron species:
 
 ```cpp
@@ -746,7 +746,7 @@ copied (with `REPLACE` applied).
 $$JAFF CALL name { options }
 ```
 
-Insert text that no other command produces. `name` is a Python function in the
+Insert text that **no other command produces**. `name` is a Python function in the
 template's `jaffgen_template_functions.py`, registered with the
 `@jaffgen_function` decorator; it takes the network and returns a string, and
 that string replaces the `CALL` line. `CALL` has no body and no `$$JAFF END`.
@@ -791,17 +791,17 @@ void reset(double* y) {
 }
 ```
 
-- A function is called by its own name, or by the name given to the decorator
+- A function is called by **its own name**, or by the name given to the decorator
   (`@jaffgen_function("reset")`). Functions without the decorator are plain
   helpers and cannot be called.
-- Every returned line gets the indentation of the `CALL` line (empty lines get
+- Every returned line gets the **indentation** of the `CALL` line (empty lines get
   none), so functions can return unindented text. A final newline is added if
   missing; an empty string renders nothing.
 - `REPLACE`, written on the `CALL` or pulled in with `USE`, runs on every
-  returned line. `CALL` takes no option groups.
-- The returned text is inserted as is: no placeholders, no language printing,
+  returned line. `CALL` takes **no option groups**.
+- The returned text is **inserted as is**: no placeholders, no language printing,
   no CSE.
-- The file runs when the first `CALL` is checked, once per jaffgen run; a run
+- The file runs when the first `CALL` is checked, **once per jaffgen run**; a run
   without `CALL` never runs it. How jaffgen finds the file is described in
   [jaffgen](jaffgen.md#template-functions).
 
@@ -810,7 +810,7 @@ From Python, pass the functions to `TemplateParser` yourself:
 
 !!! warning "The functions file is code"
     `jaffgen_template_functions.py` is ordinary Python that jaffgen runs. Only
-    render templates you trust.
+    render **templates you trust**.
 
 ---
 
@@ -837,7 +837,7 @@ solver and still render for a network without radiation.
 | `RADIATION` | the network has a [`[network.radiation]`](../configuration/reference.md) table |
 | `DUST`      | the network has a [`[network.dust]`](../configuration/reference.md) table |
 
-`NOT` inverts the condition. An unknown condition is an error, so a misspelt one
+`NOT` inverts the condition. An unknown condition is **an error**, so a misspelt one
 never drops code silently.
 
 ```cpp
@@ -861,7 +861,7 @@ const int NRAD_SPEC = $nspec$;
 The body may hold text and any directive with a body or `CALL`; the first
 `$$JAFF END` after them closes the `IF`. An `IF` takes no option block, cannot
 hold another `IF`, and cannot hold `LANG` or `COMMENT` (they apply to the whole
-file). A `DEFINE` inside an `IF` is registered only when the condition holds, so
+file). A `DEFINE` inside an `IF` is **registered only when the condition holds**, so
 a set of options can depend on the network: define it once in each branch.
 
 ```cpp
@@ -878,7 +878,7 @@ $$JAFF END
 
 A `USE` of a `DEFINE` that sits only in a false `IF` is the usual unknown-`DEFINE`
 error. The headers
-in a false body are still parsed, so a syntax error there is reported. A
+in a false body are **still parsed**, so a syntax error there is reported. A
 [CSE group](#cse-common-subexpression-elimination) only counts the blocks that
 are rendered: a group whose `REPEAT IN cses` block sits in a false `IF` does not
 exist for blocks outside it.
@@ -890,18 +890,18 @@ exist for blocks outside it.
 Body lines are substituted as follows:
 
 - `$name$` is replaced by the value of `name` (a SUB token, a GET property, a
-  REPEAT variable, …). Unknown names are left alone.
-- `$name+N$`, `$name-N$`, `$name*N$`, `$name/N$` apply arithmetic with an
-  integer literal `N` to an integer value (`$nspec+1$`, `$specie_idx*2$`).
+  REPEAT variable, …). Unknown names are **left alone**.
+- `$name+N$`, `$name-N$`, `$name*N$`, `$name/N$` apply **arithmetic with an
+  integer literal** `N` to an integer value (`$nspec+1$`, `$specie_idx*2$`).
   Spaces around the operator are allowed. This works in `SUB`, `GET` and `HAS`;
   `/` is integer (floor) division, so `$nspec/2$` with five species gives `2`.
-- In `REPEAT`, `$idx$` is the item index and takes the same arithmetic
+- In `REPEAT`, `$idx$` is the **item index** and takes the same arithmetic
   (`$idx+1$`, `$idx * 2$`, …). **Every** `$idx…$` token on a line counts
   towards the dimensionality check. `$IDX$` is the first index, through the
   arithmetic of the line's first `$idx…$` token if it has one.
-- In a `cses` block, the line `cse$idx$ = $cse$` must be the first line that
-  expands (see [CSE](#cse-common-subexpression-elimination)).
-- In `REDUCE`, `$( … )$` marks the part repeated per item.
+- In a `cses` block, the line `cse$idx$ = $cse$` must be **the first line that
+  expands** (see [CSE](#cse-common-subexpression-elimination)).
+- In `REDUCE`, `$( … )$` marks **the part repeated per item**.
 
 A division by zero in a placeholder (`$x/0$`) is reported as a `ParserError` at
 the directive.
@@ -916,14 +916,14 @@ Options go inside `{ … }` after the header. Each option is either
 - `USE name` — pull in a `DEFINE`d set; or
 - `NAME { KEY -> value … }` — a group of settings (`THERMAL`, `SIGN`, …).
 
-Groups do not nest, and keys are written inside their group — there is no
+Groups **do not nest**, and keys are written inside their group — there is no
 top-level `KEY -> value`. Values are bare words (no spaces, braces, commas or
 quotes); anything else must be a double-quoted string.
 
 ### REPLACE
 
 `REPLACE` applies Python regex substitutions to the generated output **after**
-expansion. It is the template engine's most powerful feature — it lets you
+expansion. It is the template engine's **most powerful feature** — it lets you
 target languages or naming conventions JAFF does not model natively.
 
 ```text
@@ -936,14 +936,14 @@ REPLACE {
 - Patterns and replacements are **double-quoted** strings. Only `\"` is
   unescaped (to `"`); everything else reaches the regex untouched, so write
   `\d`, `\+`, `\[` as in any regex.
-- Replacements may refer to capture groups with `\1`, `\2`, …. A reference to a
+- Replacements may refer to **capture groups** with `\1`, `\2`, …. A reference to a
   group the pattern does not have is an error.
 - Pairs apply **in order** to every output line of the block — expanded or
   copied — on the line's content after substitution (the indentation is never
   touched, but trailing whitespace is part of the content, so anchor with
   `\s*$` rather than `$` if the template may have trailing spaces). A pattern
   cannot match across lines.
-- Patterns are compiled and checked before any rendering.
+- Patterns are compiled and **checked before any rendering**.
 
 ```cpp
 $$JAFF REPEAT idx, specie IN species {
@@ -956,7 +956,7 @@ const int idx_$specie$ = $idx$;
 $$JAFF END
 ```
 
-Without `REPLACE`, the raw species names leak invalid identifier characters
+Without `REPLACE`, the raw species names **leak invalid identifier characters**
 (`idx_H+`, `idx_e-`). With the two pairs above:
 
 ```cpp
@@ -985,7 +985,7 @@ $$JAFF END
 would turn `"H2"` into `"H_2"` and `"H2O"` into `"H_2O"` (this network has no such
 species, so it is unchanged here).
 
-REPLACE is handy for mapping JAFF's standard symbols (`tgas`, `nden[…]`,
+REPLACE is handy for **mapping JAFF's standard symbols** (`tgas`, `nden[…]`,
 `radeden[…]`, `photden[…]`, `rflux[…]`) onto your code's own names:
 
 ```cpp
@@ -1006,7 +1006,7 @@ state.rates[2] = nden[3];
 
 ### DEFINE and USE
 
-When several directives share the same options, name them once with `DEFINE`
+When several directives **share the same options**, name them once with `DEFINE`
 and pull them in with `USE`:
 
 ```cpp
@@ -1029,7 +1029,7 @@ dydt[$idx$] = $ode$;
 $$JAFF END
 ```
 
-The `DEFINE` line produces no output other than its echo. Output (the second
+The `DEFINE` line **produces no output** other than its echo. Output (the second
 block's local `REPLACE` pair runs after the one from `micro`, so `state.T` is
 renamed to `T_gas`; long lines abridged):
 
@@ -1060,16 +1060,16 @@ dydt[4] = state.xn[1]*std::pow(state.xn[3], 2);
 
 Rules:
 
-- `DEFINE name { … }` has no body and no `END`. The option block is required;
+- `DEFINE name { … }` has no body and no `END`. The option block is **required**;
   a `DEFINE` without one is an error. The name must not be defined
   twice in a file, and a `DEFINE` cannot contain a `USE`.
 - A `DEFINE` must appear **earlier in the file** than any `USE` of it.
-- A block may have several `USE` lines, each naming a different set.
+- A block may have several `USE` lines, each naming **a different set**.
 - The `USE` sets apply first, in the order written, then the block's own
   options. `REPLACE` lists **concatenate** (the `USE` pairs first); other groups
   **merge key by key**, with the local key winning.
 - A `DEFINE` accepts any group some command takes; the group and keys are
-  checked against the command that uses them, wherever they came from. Options
+  checked against **the command that uses them**, wherever they came from. Options
   that arrive through a `USE` are reported at the `USE` line in errors.
 
 `END` takes no options.
@@ -1121,7 +1121,7 @@ $$JAFF COMMENT "token"
 ```
 
 Sets the token used to [echo](#echo) directives. It is quoted, so `//`, `!!`
-and `#` all work. The default is the comment token of the language. Use it for
+and `#` all work. The default is **the comment token of the language**. Use it for
 non-code files — configuration or parameter files — where the language's own
 token is wrong:
 
@@ -1156,25 +1156,25 @@ token.
 
 ## Echo
 
-By default each directive line is written to the output as a comment: the
+By default each directive line is **written to the output as a comment**: the
 directive's indentation, then the comment token, a space, and the rest of the
 line. `$$JAFF END` is echoed too; `DEFINE` and `USE` lines appear as well, as
 the examples above show. Every line of a multi-line header is echoed, with its
 own indentation. Trailing whitespace is dropped, and a missing final newline is
 added.
 
-The echo can be switched off with the `echo_directives` argument of
+The echo can be **switched off** with the `echo_directives` argument of
 `TemplateParser`. `jaffgen` sets it from `echo` in
 [`jaffgen.toml`](../configuration/index.md) or the `--echo/--no-echo` flag (default on).
 
-In Fortran, wrapping of long lines leaves comment lines alone.
+In Fortran, wrapping of long lines **leaves comment lines alone**.
 
 ---
 
 ## Errors
 
-Every template problem is raised as a `ParserError` carrying the file name, the
-line number and the line text, for example:
+Every template problem is raised as a `ParserError` carrying **the file name, the
+line number and the line text**, for example:
 
 ```text
 ParserError: File: err1.cpp
@@ -1197,7 +1197,7 @@ language at all, and for `CALL`: no `jaffgen_template_functions.py`, a name it
 does not register, a file that fails to run, or two functions registered under
 one name.
 
-Errors in a multi-line header report the line they occur on; errors about a
+Errors in a multi-line header report **the line they occur on**; errors about a
 body line (the CSE line, the number of `$idx$` tokens) report that body line.
 Any other failure while a command renders (for example no radiation bands, or a
 division by zero in `$x/0$`, a `CALL` function that raises or returns something

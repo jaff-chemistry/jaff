@@ -15,7 +15,7 @@ where the same ground is covered in detail.
 ## Load and explore a network
 
 A [`Network`](../user-guide/working-with-networks/network.md) is the backbone of
-JAFF — it holds every species and reaction, with all their derived properties.
+JAFF — it **holds every species and reaction**, with all their derived properties.
 Load one from a file:
 
 ```python
@@ -35,7 +35,7 @@ Reactions: 2
 ```
 
 JAFF reads all the common community formats — KIDA, UDFA, PRIZMO, KROME, and
-UCLCHEM — and detects which one a file uses automatically, so you never pass a
+UCLCHEM — and **detects which one a file uses** automatically, so you never pass a
 format flag. See [Network Formats](../user-guide/designing-networks/network-formats.md).
 
 ### Species
@@ -71,7 +71,7 @@ H+ + e- -> H
 
 <!-- prettier-ignore -->
 !!! tip "Look up by key instead of looping"
-    Indexing a catalogue returns the object directly — no search needed:
+    Indexing a catalogue **returns the object directly** — no search needed:
     `#!python net.species["H"]` gives the `H` specie, and `#!python net.reactions[0]`
     the first reaction.
 
@@ -99,8 +99,8 @@ INFO     Successfully generated files
 ```
 
 `generated/demo2_fortran_dlsodes_<date>-<time>/` (a new folder for each run)
-now holds a complete Fortran solver that builds with `make`
-(using `gfortran`), plus `config.toml`, a record of the settings `jaffgen` ran
+now holds **a complete Fortran solver** that builds with `make`
+(using `gfortran`), plus `config.toml`, **a record of the settings** `jaffgen` ran
 with:
 
 ```text
@@ -113,15 +113,15 @@ opkda1.f       opkda2.f            opkdmain.f  config.toml
     The same command works for `h_photo.jet`, but its photo-ionization rate is
     emitted as a call to `photorates(...)`, which the `fortran_dlsodes`
     template does not define. It compiles, but `user_functions.f90` holds only
-    a stub that stops the run: replace it (and the stubs of its partial
+    **a stub that stops the run**: replace it (and the stubs of its partial
     derivatives) with your own `photorates` before running.
 
-Each template names its own language with a `$$JAFF LANG` line or by its file
+Each template **names its own language** with a `$$JAFF LANG` line or by its file
 extension; see [jaffgen](../user-guide/code-generation/jaffgen.md) for the other
 built-in templates and input options.
 
 From here the [Code Generation](../user-guide/code-generation/index.md) guide
-shows how to write your own templates with the
+shows how to **write your own templates** with the
 [directive language](../user-guide/code-generation/template-syntax.md). For
 code generation from Python, when the template syntax is insufficient, see
 [`Codegen`](../user-guide/advanced-code-generation/codegen.md).

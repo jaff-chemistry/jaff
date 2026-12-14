@@ -46,7 +46,7 @@ one loaded network behind it._
 
 ## Input sources
 
-The three input flags are additive, not exclusive:
+The three input flags are **additive**, not exclusive:
 
 | Flag         | Adds                                                          |
 | ------------ | ------------------------------------------------------------- |
@@ -56,10 +56,10 @@ The three input flags are additive, not exclusive:
 
 For `--template`, every file in the template's folder is rendered, keeping its
 path relative to the folder; files without `$$JAFF` directives (a solver's
-driver, its Makefile, bundled library sources) come out unchanged.
+driver, its Makefile, bundled library sources) **come out unchanged**.
 
 A `$label$` in a file or folder name (of `--indir` or `--template` files) becomes
-the network label, so a template can name folders after the network:
+**the network label**, so a template can name folders after the network:
 `units/$label$/rates.f90` is written as `units/GOW/rates.f90` for the GOW network.
 
 ---
@@ -90,7 +90,7 @@ jaffgen --network networks/GOW/GOW.jet --indir my_solver/ --outdir output/
 ```
 
 !!! warning "The functions file is code"
-    `jaffgen_template_functions.py` is ordinary Python that jaffgen runs when
+    `jaffgen_template_functions.py` is **ordinary Python that jaffgen runs** when
     a template uses `$$JAFF CALL`. Only render templates you trust.
 
 ---
@@ -111,7 +111,7 @@ jaffgen --network networks/GOW/GOW.jet --indir my_solver/ --outdir output/
 
 When `--network` is a built-in network name (a sub-directory of `networks/`),
 it resolves to the single `.jet` file inside that directory — the directory
-must contain exactly one. A built-in name takes precedence over a same-named
+must contain exactly one. **A built-in name takes precedence** over a same-named
 path on disk. jaffgen forwards the resolved absolute path to `Network`, which
 performs this resolution.
 
@@ -141,7 +141,7 @@ performs this resolution.
 
 ## Configuration priority
 
-Each setting is resolved highest-wins:
+Each setting is resolved **highest-wins**:
 
 1. `--set key.path=value` items
 2. Other command-line options (e.g. `--network`, `--strict`)
@@ -156,7 +156,7 @@ directory. Each option sets one config key; see the
 [option table](../configuration/index.md#from-the-command-line).
 
 The run folder also receives `config.toml`: the run's whole config after
-merging, every key and default included — an exact record of what the run used,
+merging, every key and default included — **an exact record of what the run used**,
 loadable again with `--config`. It records the output directory actually used,
 the default one included, not the run folder, and `output_subfolder`, so a rerun
 from it lays its files out the same way (a new timestamped folder next to this
@@ -165,8 +165,8 @@ one, by default). (The `jaffgen.toml` itself is not copied.)
 ### Run folders
 
 By default each run writes into a new folder in the output directory, named
-`<network>_<template>_<YYYYmmdd-HHMMSS>`, so earlier runs are never
-overwritten:
+`<network>_<template>_<YYYYmmdd-HHMMSS>`, so **earlier runs are never
+overwritten**:
 
 ```text
 output/
@@ -198,9 +198,9 @@ output_subfolder = "none"   # "timestamped" (default) | "named" | "none"
 | `"named"`          | `build/<network>_<template>/`                     |
 | `"none"`           | `build/` itself                                   |
 
-With `"named"` or `"none"` the folder may already exist: it is written in
-place. Files of the same name (the rendered files, `config.toml`, tables) are
-overwritten and logged as such; every other file is kept, nothing is deleted.
+With `"named"` or `"none"` the folder may already exist: it is **written in
+place**. Files of the same name (the rendered files, `config.toml`, tables) are
+overwritten and logged as such; every other file is kept, **nothing is deleted**.
 For a one-off run, `--set jaffgen.output_subfolder=none` does the same.
 
 ---
@@ -227,7 +227,7 @@ jaffgen \
 
 ### Process specific files
 
-The language of each file comes from the file itself: a `$$JAFF LANG <language>`
+The language of each file **comes from the file itself**: a `$$JAFF LANG <language>`
 line, or else its extension (see
 [Template syntax](template-syntax.md)). Files named here with an extension JAFF
 knows, such as `.cpp`, need nothing extra:
@@ -253,7 +253,7 @@ jaffgen \
     The `microphysics` collection ships non-source files (e.g. `Make.package`
     and an extension-less `_parameters`) alongside its `.cpp`/`.H` templates.
     Files with no `$$JAFF` directives and no known extension (a `Makefile`,
-    `CMakeLists.txt`, a `.toml`) are copied unchanged. A file that does contain
+    `CMakeLists.txt`, a `.toml`) are **copied unchanged**. A file that does contain
     directives names its language with a `$$JAFF LANG` line (and, if needed, a
     `$$JAFF COMMENT` token for echoed directives), as `_parameters` does.
 
@@ -276,7 +276,7 @@ the command collapses to:
 jaffgen --config jaffgen.toml
 ```
 
-A bundled template can even supply its own config. The `microphysics` collection
+A bundled template can even **supply its own config**. The `microphysics` collection
 ships a `jaffgen.toml` with a `[network.radiation]` block, so `--template microphysics`
 uses it and turns on photochemistry without any extra flags. See the
 [configuration reference](../configuration/reference.md) for every key.

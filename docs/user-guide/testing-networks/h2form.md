@@ -6,7 +6,7 @@ tags:
 
 # H₂ Formation
 
-This test has a single reaction with a constant rate, which means there is an exact solution to compare against at every point in time, not only at the end. Because the chemistry is so simple, what it really exercises is the integrator rather than the network.
+This test has a single reaction with a constant rate, which means there is an **exact solution** to compare against at every point in time, not only at the end. Because the chemistry is so simple, what it really exercises is **the integrator** rather than the network.
 
 ## The network
 
@@ -20,7 +20,7 @@ There are two species: `H` and `H2`. The generated indices are `idx_h` and `idx_
 
 ## What it checks
 
-The rate coefficient is a constant, so nothing here depends on temperature, on an equation of state, or on any other species. What remains is the ODE on its own:
+The rate coefficient is a constant, so nothing here depends on temperature, on an equation of state, or on any other species. What remains is **the ODE on its own**:
 
 $$\frac{dn_{\text{H}}}{dt} = -2\,k\,n_{\text{H}}^2, \qquad \frac{dn_{\text{H}_2}}{dt} = +\,k\,n_{\text{H}}^2$$
 
@@ -28,11 +28,11 @@ which integrates exactly:
 
 $$n_{\text{H}}(t) = \frac{n_{\text{H},0}}{1 + t/\tau}, \qquad \tau = \frac{1}{2\,k\,n_{\text{H},0}}, \qquad n_{\text{H}_2}(t) = \frac{n_{\text{H},0} - n_{\text{H}}(t)}{2}$$
 
-Because the answer is known at every instant, you can measure the error directly rather than only spotting outright failure, and watch how that error responds as you tighten tolerances.
+Because the answer is known at every instant, you can **measure the error directly** rather than only spotting outright failure, and watch how that error responds as you tighten tolerances.
 
 <!-- prettier-ignore -->
 !!! note "The factor of two"
-    Both reactants are the same species, so each reaction event removes **two** H atoms. JAFF's generated right-hand side already accounts for this: the flux is `k n_H²`, and it enters `dn_H/dt` twice. So if the measured `τ` comes out a factor of two off while the shape of the curve looks right, the most likely explanation is that the host code is applying its own duplicate-reactant convention on top of the one already in the generated code.
+    Both reactants are the same species, so each reaction event removes **two** H atoms. JAFF's generated right-hand side already accounts for this: the flux is `k n_H²`, and it enters `dn_H/dt` twice. So if the measured `τ` comes out a factor of two off while the shape of the curve looks right, the most likely explanation is that the host code is **applying its own duplicate-reactant convention** on top of the one already in the generated code.
 
 ## Setup
 
@@ -46,7 +46,7 @@ Because the answer is known at every instant, you can measure the error directly
 
 <!-- prettier-ignore -->
 !!! note "Density only rescales time"
-    As with `cie_h`, the reaction is second order, so the solution depends on `t` and `n_H0` only through the ratio `t/τ`. Any starting density works, as long as you rescale the end time to keep `t/τ` covering the same range.
+    As with `cie_h`, the reaction is second order, so the solution depends on `t` and `n_H0` **only through the ratio** `t/τ`. Any starting density works, as long as you rescale the end time to keep `t/τ` covering the same range.
 
 ## What to plot
 
@@ -55,9 +55,9 @@ Left: `n_H/n_H0` and `2 n_H2/n_H0` against `t/τ`, log-log, with the analytic cu
 ![Atomic hydrogen decaying as 1/(1+t/tau) while H2 rises, with the relative error against the analytic solution staying below 1e-11](../../assets/figures/testing-networks/h2form_light.png#only-light){ width="760" }
 ![Atomic hydrogen decaying as 1/(1+t/tau) while H2 rises, with the relative error against the analytic solution staying below 1e-11](../../assets/figures/testing-networks/h2form_dark.png#only-dark){ width="760" }
 
-Two features of the left panel are worth reading off directly. The curves cross at `t/τ = 1` by construction, and `n_H` becomes a straight line of slope −1 once `t ≫ τ`. A late-time slope that is not −1 points to the wrong reaction order — something a single end-state comparison would miss entirely.
+Two features of the left panel are worth reading off directly. The curves cross at `t/τ = 1` by construction, and `n_H` becomes a straight line of slope −1 once `t ≫ τ`. A late-time slope that is not −1 points to **the wrong reaction order** — something a single end-state comparison would miss entirely.
 
-The right panel shows what a reference-quality run looks like: error near round-off early on, growing to about `1e-11` as the steps accumulate. A production run will sit higher than this, and that is entirely expected.
+The right panel shows what a reference-quality run looks like: **error near round-off** early on, growing to about `1e-11` as the steps accumulate. A production run will sit higher than this, and that is entirely expected.
 
 ## What to expect
 
@@ -81,7 +81,7 @@ Suggested acceptance:
 | largest departure of `(n_H + 2 n_H2) / n_H0` from 1  | < 1e-10                       |
 | fitted `τ` from the late-time slope                  | within 1% of `1 / (2 k n_H0)` |
 
-The first threshold is written in terms of your own tolerance on purpose: the point is whether the integrator delivers the accuracy it claims, not whether it hits some fixed number. A useful check is to halve `rtol` and see whether the error drops with it. If it does not, something other than truncation is setting the error floor — usually a species floor, a clip, or a wrong Jacobian.
+The first threshold is written in terms of your own tolerance on purpose: the point is whether the integrator **delivers the accuracy it claims**, not whether it hits some fixed number. A useful check is to halve `rtol` and see whether **the error drops with it**. If it does not, something other than truncation is setting the error floor — usually a species floor, a clip, or a wrong Jacobian.
 
 ## Reference data
 
