@@ -1,4 +1,5 @@
 ---
+icon: phosphor/sliders
 tags:
     - User-guide
     - Configuration

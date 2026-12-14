@@ -21,13 +21,12 @@ For a complete, runnable solver project, use the built-in templates through
 
 <div class="grid cards" markdown>
 
-- :phosphor-gear:{ .sm .middle } **Codegen**
+- [:phosphor-gear: Codegen :octicons-arrow-right-24:{ .jaff-card-arrow }](codegen.md)
 
-    ***
+    The low-level engine that prints rates, ODEs and Jacobians as code.
 
-    Low-level engine for generating rates, fluxes, ODEs, RHS vectors, Jacobians, and radiation ODEs as formatted strings for any of the seven supported languages.
-
-    [:octicons-arrow-right-24: Codegen](codegen.md)
+    `Codegen` *Rates* *ODEs* *Jacobian*
+    { .jaff-pills }
 
 </div>
 

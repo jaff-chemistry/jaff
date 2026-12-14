@@ -7,7 +7,7 @@ copyright = "Copyright &copy; 2025 JAFF Team"
 docs_dir = "docs"
 site_dir = "site"
 dev_addr = "localhost:8000"
-extra_css = ["stylesheets/extra.css?v=23"]
+extra_css = ["stylesheets/extra.css?v=32"]
 repo_url = "https://github.com/jaff-chemistry/jaff"
 repo_name = "jaff-chemistry/jaff"
 edit_uri = "edit/main/docs/"
@@ -719,7 +719,6 @@ font.code = "JetBrains Mono"
 "navigation.instant" = true
 "navigation.instant.prefetch" = true
 "navigation.instant.progress" = true
-"navigation.instant.preview" = true
 "navigation.tracking" = true
 "navigation.path" = true
 "navigation.top" = true

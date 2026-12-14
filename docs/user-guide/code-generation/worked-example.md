@@ -136,7 +136,7 @@ Run `jaffgen` over the template, pointing it at the network:
 jaffgen --network toy.jet --files chem_rhs.hpp --outdir generated/
 ```
 
-```text
+```{ .text .output }
 INFO     Network loaded successfully!
 INFO     chem_rhs.hpp created at .../generated/toy_custom_20261031-101500
 INFO     Successfully generated files
@@ -317,7 +317,7 @@ g++ -O2 -std=c++17 main.cpp -o toy_solver
 ./toy_solver
 ```
 
-```text
+```{ .text .output }
       t[s]         n(H)        n(H2)       H_nuclei
          0   1.0000e+06   0.0000e+00   1.000000e+06
      40000   1.1649e+05   4.4175e+05   1.000000e+06

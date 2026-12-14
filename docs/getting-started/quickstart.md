@@ -28,7 +28,7 @@ print(f"Species:   {net.species.count}")
 print(f"Reactions: {net.reactions.count}")
 ```
 
-```text
+```{ .text .output }
 Label:     h_photo
 Species:   3
 Reactions: 2
@@ -48,7 +48,7 @@ for s in net.species:
     print(f"{s.index}: {s.name:<3} mass={s.mass:.5e} g  charge={s.charge:+d}")
 ```
 
-```text
+```{ .text .output }
 0: H   mass=1.67377e-24 g  charge=+0
 1: H+  mass=1.67286e-24 g  charge=+1
 2: e-  mass=9.10938e-28 g  charge=-1
@@ -64,7 +64,7 @@ for r in net.reactions:
     print(r.verbatim)
 ```
 
-```text
+```{ .text .output }
 H + _PHOTON -> H+ + e-
 H+ + e- -> H
 ```
@@ -92,7 +92,7 @@ jaffgen \
     --outdir   generated/
 ```
 
-```text
+```{ .text .output }
 INFO     Network loaded successfully!
 ...
 INFO     Successfully generated files

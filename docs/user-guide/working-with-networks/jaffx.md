@@ -62,7 +62,7 @@ it, a validation problem ends the run with exit status 1:
 jaffx get num-species --network networks/GOW/GOW.jet --set network.strict=true
 ```
 
-```text
+```{ .text .output }
 WARNING  Electron recombination not found for H2+
 ERROR    Recombination errors found
 ```
@@ -80,7 +80,7 @@ it carries the usual `INFO` prefix.
 jaffx get num-species --network networks/GOW/GOW.jet
 ```
 
-```text
+```{ .text .output }
 INFO     Total number of species: 18
 ```
 
@@ -90,7 +90,7 @@ INFO     Total number of species: 18
 jaffx get num-reactions --network networks/GOW/GOW.jet
 ```
 
-```text
+```{ .text .output }
 INFO     Total number of reactions: 50
 ```
 

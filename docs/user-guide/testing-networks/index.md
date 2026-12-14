@@ -13,29 +13,26 @@ This section describes three tests you can run against any such host. They are s
 
 <div class="grid cards" markdown>
 
-- :phosphor-lightning:{ .sm .middle } **cie_h**
+- [:phosphor-lightning: cie_h :octicons-arrow-right-24:{ .jaff-card-arrow }](cie-h.md)
 
-    ***
+    Two reactions whose equilibrium ionization is closed-form in temperature.
 
-    Two reactions, fixed temperature. The equilibrium ionization fraction is a closed-form function of temperature alone, which makes it a quick check that the rates are right.
+    *2 reactions* *Analytic*
+    { .jaff-pills }
 
-    [:octicons-arrow-right-24: Collisional ionization equilibrium](cie-h.md)
+- [:phosphor-function: h2form :octicons-arrow-right-24:{ .jaff-card-arrow }](h2form.md)
 
-- :phosphor-function:{ .sm .middle } **h2form**
+    One constant-rate reaction with an exact solution: tests the integrator alone.
 
-    ***
+    *1 reaction* *Exact solution*
+    { .jaff-pills }
 
-    One reaction, constant rate, exact solution. No temperature dependence, so it isolates the integrator and the Jacobian from the chemistry.
+- [:phosphor-chart-line: GOW :octicons-arrow-right-24:{ .jaff-card-arrow }](gow.md)
 
-    [:octicons-arrow-right-24: H₂ formation](h2form.md)
+    Chemistry and thermal balance together; reproduces a published equilibrium curve.
 
-- :phosphor-chart-line:{ .sm .middle } **GOW**
-
-    ***
-
-    Fifty reactions, custom rate functions, tabulated cooling, and a thermal balance solved together with the chemistry. Reproduces a published equilibrium curve.
-
-    [:octicons-arrow-right-24: GOW equilibrium](gow.md)
+    *50 reactions* *Cooling tables* *Thermal balance*
+    { .jaff-pills }
 
 </div>
 
