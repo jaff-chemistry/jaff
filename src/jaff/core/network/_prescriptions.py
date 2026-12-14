@@ -10,7 +10,13 @@ from typing import TYPE_CHECKING, Iterator
 from ...errors import ParserError
 
 from ..parsers import AuxiliaryFunctionParser
-from ..prescription import JfuncPrescription, Prescription, Prescriptions
+from ..prescription import (
+    HelperPrescription,
+    JfuncPrescription,
+    Prescription,
+    Prescriptions,
+    helpers,
+)
 
 if TYPE_CHECKING:
     from ..parsers.auxiliary_func import AuxiliaryFunctionProps
@@ -28,7 +34,8 @@ class NetworkPrescriptions(Prescriptions):
     The one place templates (``GET aux_func IN <name>``), analysis and plotting look
     a prescription up by name, whichever source defines it and whoever owns it.  It
     owns the library (the network's ``.jfunc`` helpers,
-    :class:`~jaff.core.prescription.JfuncPrescription`) and views the catalogues of
+    :class:`~jaff.core.prescription.JfuncPrescription`, and the registered plugin
+    helpers, :class:`~jaff.core.prescription.HelperPrescription`) and views the catalogues of
     the other owners (``thermodynamics.heating_cooling``), which claim the ``.jfunc``
     functions of their role (``heatingCoolingRate``).  Each prescription is
     read with :meth:`~jaff.core.prescription.Prescription.value` (parameters as
@@ -84,6 +91,8 @@ class NetworkPrescriptions(Prescriptions):
             kind = ROLE_FUNCTIONS.get(name)
             prescription = JfuncPrescription(net, name, function, kind=kind)
             (self._unclaimed if kind is not None else self).add(prescription)
+        for name, function in helpers().items():
+            self.add(HelperPrescription(net, name, function))
 
     def claim(self, kind: str) -> list[Prescription]:
         """Hand the ``.jfunc`` functions of role *kind* to their owner.

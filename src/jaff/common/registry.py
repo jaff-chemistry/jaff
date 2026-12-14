@@ -81,15 +81,34 @@ class Registry(Generic[T]):
                 f"to that reaction's folder"
             )
 
-        key = (cls.name.lower(), cls.reaction)
-        if key in self._plugins:
-            raise RegistrationError(
-                f"Key already exists for {self.kind}: {cls.name}, {cls.reaction}"
-            )
-
-        self._plugins[key] = cls()
+        self.add(cls.name, cls.reaction, cls())
 
         return cls
+
+    def add(self, name: str, reaction: str | None, plugin: T) -> None:
+        """Register *plugin* (an instance, or a function) under ``(name, reaction)``.
+
+        Parameters
+        ----------
+        name : str
+            Its name (case-insensitive).
+        reaction : str or None
+            The serialized reaction it is bound to; ``None`` for a global one.
+        plugin : object
+            What :meth:`find` returns for it.
+
+        Raises
+        ------
+        RegistrationError
+            If a plugin with the same ``(name, reaction)`` is already registered.
+        """
+        key = (name.lower(), reaction)
+        if key in self._plugins:
+            raise RegistrationError(
+                f"Key already exists for {self.kind}: {name}, {reaction}"
+            )
+
+        self._plugins[key] = plugin
 
     def find(self, name: str, reaction: str | None) -> T | None:
         """The plugin *name* for the serialized *reaction*, or ``None``.

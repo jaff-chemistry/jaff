@@ -9,10 +9,13 @@ from typing import TYPE_CHECKING
 
 from sympy import Expr, Float, Integer
 
+from jaff.core.prescription import register
+
 if TYPE_CHECKING:
     from jaff.core.network import Network
 
 
+@register
 def visser2018_critical_density(net: Network, k_photo: Expr) -> Expr:
     """Critical density of vibrationally excited H2, Visser et al. (2018).
 

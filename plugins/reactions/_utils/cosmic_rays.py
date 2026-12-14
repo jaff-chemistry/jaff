@@ -1,5 +1,5 @@
 # ABOUTME: Cosmic-ray ionization helpers shared by the H and H2 plugins: secondaries per
-# ABOUTME: primary (Glassgold & Langer 1974), heat per primary in H (DM72) and H2 (K14)
+# ABOUTME: primary (GL74), heat per primary in H (DM72) and H2 (K14); registered helpers
 
 """Secondary cosmic-ray ionizations and cosmic-ray heating."""
 
@@ -9,10 +9,13 @@ from typing import TYPE_CHECKING, Callable
 
 from sympy import Expr, Float, Integer, Piecewise, log
 
+from jaff.core.prescription import register
+
 if TYPE_CHECKING:
     from jaff.core.network import Network
 
 
+@register
 def glassgold_langer_1974_secondary_factor(net: Network) -> Expr:
     """Total over primary cosmic-ray ionizations of H, Glassgold & Langer (1974).
 
@@ -37,6 +40,7 @@ def glassgold_langer_1974_secondary_factor(net: Network) -> Expr:
     return 2.3 * x_h2 + 1.5 * x_h
 
 
+@register
 def glassgold_2012_krumholz_2014_heat_h2(net: Network) -> Expr:
     """Heat per primary cosmic-ray ionization of H2, Krumholz (2014) fit to Glassgold+ 2012.
 
@@ -73,6 +77,7 @@ SECONDARY_IONIZATIONS: dict[str, Callable[[Network], Expr]] = {
 }
 
 
+@register
 def dalgarno_mccray_1972_heat_h(net: Network) -> Expr:
     """Heat per primary cosmic-ray ionization of H, Dalgarno & McCray (1972).
 

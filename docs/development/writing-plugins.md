@@ -95,6 +95,40 @@ absorption spectra are functions of `ph_E`: JAFF integrates (emissivity) or aver
 (absorption) them over each radiation band, so the expression must have a closed-form
 integral over the band edges.
 
+## Helpers
+
+A helper is a function plugins share, such as the secondary-ionization factor of
+cosmic rays: it lives in a `_`-folder (`plugins/reactions/_utils/`). Register it with
+`jaff.core.prescription.register` and every network lists it by its function name in
+`net.prescriptions`, next to the `.jfunc` functions: templates read it with
+`$$JAFF GET aux_func IN <name>` and analysis evaluates it, as for a `.jfunc` function.
+That keeps a `.jfunc` helper reachable once it is ported to a plugin.
+
+A helper takes `net` first; every other argument is a parameter, plain positional and
+without a default. `value()` reads each parameter as the network quantity it names
+(`n_e`, `tgas`, ...) and `call(args)` substitutes values or expressions for them:
+
+```python
+from sympy import Expr
+
+from jaff.core.prescription import register
+
+
+@register
+def visser2018_critical_density(net, k_photo) -> Expr:
+    """Critical density of vibrationally excited H2 (Visser et al. 2018)."""
+    ...
+```
+
+```python
+>>> net.prescriptions["visser2018_critical_density"].call([1e-11])
+```
+
+The decorator returns the function unchanged, so plugins keep calling it directly.
+A helper is built for a network only when used, so one that needs species the network
+lacks fails only then. Its name must not be a `.jfunc` function's name in any network
+that loads it (a `ParserError`).
+
 ## Example: energy change of a reaction
 
 Bound to `H + H -> H2`, in `plugins/reactions/H.H__H2/thermodynamics/`:
@@ -381,6 +415,8 @@ into a fresh registry per test with `install(monkeypatch)`.
       way starts with `_`
 - [x] Schemas regenerated (`uv run --extra dev python -m jaff.config.json_schema`) so
       editors complete the new type
+- [x] Shared helpers registered with `jaff.core.prescription.register` when they port a
+      `.jfunc` function (so it stays reachable by name)
 - [x] `uv run --extra dev ty check plugins` is clean
 
 ## See Also
