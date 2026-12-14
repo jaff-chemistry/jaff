@@ -62,7 +62,7 @@ from ..reaction import (
 )
 from ..reaction.config import ReactionsConfig
 from ..species import Specie, Species
-from ._functions import NetworkFunctions
+from ._prescriptions import NetworkPrescriptions
 from ._symbols import NetworkSymbols
 from .kinetics import Kinetics
 from .config import NetworkConfig, NetworkConfigSource, load_network_config
@@ -226,9 +226,9 @@ class Network:
     dust : Dust or None
         Dust module; ``None`` when no ``[network.dust]`` table (in the config or
         the ``dust`` argument) is given.
-    functions : NetworkFunctions
-        The ``.jfunc`` file's functions, standardized on use; the file itself
-        is ``functions.filepath``.
+    prescriptions : NetworkPrescriptions
+        Every prescription by name: the ``.jfunc`` file's functions, standardized
+        on use; the file itself is ``prescriptions.filepath``.
     config : NetworkConfig
         The validated config: the ``jaff.toml`` next to the network, the
         ``config`` layers, then the keyword arguments.
@@ -380,7 +380,9 @@ class Network:
         self.reactions: Reactions = Reactions(self.config.reactions)
         self.symbols: NetworkSymbols = NetworkSymbols(self)
         self.kinetics: Kinetics = Kinetics(self)
-        self.functions: NetworkFunctions = NetworkFunctions(self, self.config.funcfile)
+        self.prescriptions: NetworkPrescriptions = NetworkPrescriptions(
+            self, self.config.funcfile
+        )
         self.radiation: Radiation | None = (
             Radiation(self, self.config.radiation)
             if self.config.radiation is not None
@@ -502,7 +504,7 @@ class Network:
         special_species : dict[str, Specie]
             The pseudo-species, keyed by name (see :meth:`__build_species`).
         """
-        functions = self.functions
+        functions = self.prescriptions
 
         resolved_vars: dict[str, Expr] = {
             var: resolve_dependencies(expr, {}, functions)
@@ -594,7 +596,7 @@ class Network:
         Checks, in priority order:
 
         1. Whether a ``.jfunc`` function named *aux_chem_rate* exists (custom
-           rate, read with :meth:`NetworkFunctions.value`).
+           rate, read with :meth:`~jaff.core.prescription.Prescription.value`).
         2. Whether *rate* is a global variable name.
         3. Falls back to ``sympy.parse_expr``.
 
@@ -615,8 +617,8 @@ class Network:
         Expr
             The rate expression.
         """
-        if aux_chem_rate in self.functions:
-            rate_expr = self.functions.value(aux_chem_rate)
+        if aux_chem_rate in self.prescriptions:
+            rate_expr = self.prescriptions[aux_chem_rate].value()
         elif rate in global_vars:
             rate_expr = symbols(rate)
         else:

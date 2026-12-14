@@ -115,8 +115,9 @@ A parameter means one of two things, depending on how the function is used:
   in the network file, e.g. `fselfH2(1e21*n_CO, 1e5)`): each parameter is a
   placeholder for its argument, even when it is named like a density.
 
-In Python, `net.functions.value(name)` gives a function read the first way and
-`net.functions.call(name, args)` the second.
+In Python, each function is a prescription in `net.prescriptions`:
+`net.prescriptions[name].value()` gives it read the first way and
+`net.prescriptions[name].call(args)` the second.
 
 ### Referencing species densities
 

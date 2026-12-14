@@ -1,7 +1,7 @@
-# ABOUTME: Network package: Network, NetworkFunctions, NetworkSymbols, Kinetics,
+# ABOUTME: Network package: Network, NetworkPrescriptions, NetworkSymbols, Kinetics,
 # ABOUTME: OdeSystem, reports
 
-from ._functions import NetworkFunctions
+from ._prescriptions import NetworkPrescriptions
 from ._symbols import NetworkSymbols
 from .kinetics import Kinetics
 from .network import (
@@ -18,7 +18,7 @@ __all__ = [
     "IsomerReport",
     "Kinetics",
     "Network",
-    "NetworkFunctions",
+    "NetworkPrescriptions",
     "OdeSystem",
     "RecombinationReport",
     "SinkSourceReport",

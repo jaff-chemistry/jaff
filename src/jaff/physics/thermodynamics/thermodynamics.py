@@ -361,8 +361,8 @@ class Thermodynamics:
         from .heating_cooling_rate import heating_cooling_rate_function
 
         dEdt = Float(0.0)
-        if "heatingcoolingrate" in self.net.functions:
-            dEdt = self.net.functions.value("heatingcoolingrate")
+        if "heatingcoolingrate" in self.net.prescriptions:
+            dEdt = self.net.prescriptions["heatingcoolingrate"].value()
 
         for entry in self.config.heating_cooling_rate:
             plugin = heating_cooling_rate_function(entry.type)

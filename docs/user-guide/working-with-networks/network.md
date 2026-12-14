@@ -136,7 +136,7 @@ net = Network(
 | `filename`        | `str`             | Name of the source file (`filepath.name`)                                                                           |
 | `label`           | `str`             | Network name                                                                                                        |
 | `config`          | `NetworkConfig`   | The validated [configuration](../configuration/index.md) the network was built from                                |
-| `functions`       | `NetworkFunctions` | The `.jfunc` functions, used via `value(name)` / `call(name, args)` ([parameters](../designing-networks/auxiliary-functions.md#what-a-parameter-means)); the file is `functions.filepath` / `functions.filename` (`None` without one) |
+| `prescriptions`   | `NetworkPrescriptions` | Every prescription by name, e.g. the `.jfunc` functions, used via `prescriptions[name].value()` / `.call(args)` ([parameters](../designing-networks/auxiliary-functions.md#what-a-parameter-means)); the file is `prescriptions.filepath` / `prescriptions.filename` (`None` without one) |
 | `species`         | `Species`         | Ordered [`Species`](species.md) catalogue                                                                           |
 | `reactions`       | `Reactions`       | Ordered [`Reactions`](reactions.md) catalogue                                                                       |
 | `elements`        | `Elements`        | [`Elements`](elements.md) catalogue derived from the species                                                        |

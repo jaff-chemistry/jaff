@@ -80,7 +80,7 @@ class TestNetworkInitialization:
                     return_value=NetworkConfig(),
                 ),
                 patch(
-                    "jaff.core.network._functions.NetworkFunctions._load",
+                    "jaff.core.network._prescriptions.NetworkPrescriptions._load",
                     return_value={},
                 ),
                 patch.object(Network, "_Network__load_network", MagicMock()),

@@ -227,6 +227,23 @@ nav = [
         "reference/core/networksymbols/standardize.md",
         "reference/core/networksymbols/log_summary.md",
       ] },
+      { "core.NetworkPrescriptions" = [
+        "reference/core/networkprescriptions/index.md",
+        "reference/core/networkprescriptions/filename.md",
+      ] },
+      { "core.Prescription" = [
+        "reference/core/prescription/index.md",
+        "reference/core/prescription/body.md",
+        "reference/core/prescription/value.md",
+        "reference/core/prescription/expr.md",
+        "reference/core/prescription/call.md",
+      ] },
+      { "core.Prescriptions" = [
+        "reference/core/prescriptions/index.md",
+        "reference/core/prescriptions/add.md",
+        "reference/core/prescriptions/names.md",
+        "reference/core/prescriptions/total.md",
+      ] },
       { "core.Kinetics" = [
         "reference/core/kinetics/index.md",
         "reference/core/kinetics/odes.md",

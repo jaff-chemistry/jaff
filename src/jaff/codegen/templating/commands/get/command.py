@@ -28,7 +28,7 @@ _KIND_NAMES = {
 def _has_entity(ctx: RenderContext, kind: str, entity: str) -> bool:
     """Whether *entity* exists as *kind* and resolves to a single item for GET."""
     if kind == "aux":
-        return entity in ctx.net.functions
+        return entity in ctx.net.prescriptions
 
     if kind == "band":
         nbands = ctx.net.radiation.nbands if ctx.net.radiation else 0

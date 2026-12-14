@@ -394,7 +394,7 @@ class Reaction:
 
         ``<N>`` is :attr:`index`; e.g. ``function("deltaE")`` is the reaction's
         ``deltaE<N>``, with its parameters read as network quantities (see
-        :meth:`~jaff.core.network.NetworkFunctions.value`).
+        :meth:`~jaff.core.prescription.Prescription.value`).
 
         Parameters
         ----------
@@ -419,9 +419,9 @@ class Reaction:
         (False, True)
         """
         name = f"{kind}{self.index}"
-        functions = self.net.functions
+        prescriptions = self.net.prescriptions
 
-        return functions.value(name) if name in functions else None
+        return prescriptions[name].value() if name in prescriptions else None
 
     MODEL_KINDS: ClassVar[dict[str, str]] = {
         "energy_change": "deltaE",
@@ -557,10 +557,10 @@ class Reaction:
 
     def __check_functions(self) -> None:
         """Reject a reaction with both a custom rate and a custom cross section."""
-        functions = self.net.functions
+        prescriptions = self.net.prescriptions
         if (
-            f"chemratecoeff{self.index}" in functions
-            and f"photocrosssection{self.index}" in functions
+            f"chemratecoeff{self.index}" in prescriptions
+            and f"photocrosssection{self.index}" in prescriptions
         ):
             raise ParserError(
                 "A reaction cannot have both a chemRateCoeff and a photoCrossSection "

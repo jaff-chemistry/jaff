@@ -32,7 +32,7 @@ PROPERTIES: Dict[str, Tuple[str, _Getter]] = {
     "reaction_verbatim": ("reaction", lambda c, r: c.net.reactions[r].verbatim),
     "aux_func": (
         "aux",
-        lambda c, f: c.cg.lang.code(c.net.functions.value(f)),
+        lambda c, f: c.cg.lang.code(c.net.prescriptions[f].value()),
     ),
     # A band is named by its 0-based number, as $idx$ counts bands in REPEAT
     "radiation_spectral_index": ("band", lambda c, b: _band(c, b).profile_idx),

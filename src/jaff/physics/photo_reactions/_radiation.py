@@ -1093,8 +1093,8 @@ class Radiation:
             "absorption_coefficient": absorption_coefficient_function,
         }[key]
         terms: list[sp.Expr] = []
-        if function in self.network.functions:
-            terms.append(self.network.functions.value(function))
+        if function in self.network.prescriptions:
+            terms.append(self.network.prescriptions[function].value())
         for entry in getattr(self.config, key):
             plugin = lookup(entry.type)
             terms.append(getattr(plugin, key)(self.network, entry.params))

@@ -242,8 +242,9 @@ To add a setting, follow `docs/development/adding-configuration.md`. In short:
    expression it holds in `expressions()` and rewrites them in
    `substitute(mapping)`: `Reactions.link()` resolves `rc_<N>` through them and
    `tests/e2e/test_no_shorthand_survives.py` checks them. `.jfunc` functions are
-   read through `net.functions` (`value(name)` / `call(name, args)`) or
-   `reaction.function(kind)`, already standardized. Checks against the network
+   prescriptions, read through `net.prescriptions[name]` (`.value()` / `.call(args)`)
+   or `reaction.function(kind)`, already standardized (spec
+   .superpowers/specs/2026-12-14-prescriptions.md). Checks against the network
    raise `ParserError` with the key path.
 4. `Network`'s keyword arguments are exactly the `[network]` keys: a new top-level
    field of `NetworkConfig` needs a keyword of the same name (a test enforces it);

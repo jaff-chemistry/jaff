@@ -1,10 +1,11 @@
-# ABOUTME: net.functions: the .jfunc functions, used by calling them with arguments
-# ABOUTME: (call) or reading their parameters as network inputs (value)
+# ABOUTME: net.prescriptions: the .jfunc functions as prescriptions, used by calling them
+# ABOUTME: with arguments (call) or reading their parameters as network inputs (value)
 
 import pytest
 import sympy as sp
 
-from jaff.core.network import NetworkFunctions
+from jaff.core.network import NetworkPrescriptions
+from jaff.core.prescription import JfuncPrescription
 from jaff.errors import ParserError
 
 LINES = "H + E -> H-  []  1e-10\nH2 + C -> CH + H  []  1e-10\nCH -> C + H  []  1e-9\n"
@@ -30,22 +31,24 @@ class TestValue:
         net = func_network(
             "@function chemRateCoeff0(tgas, n_e)\n@return 1e-10*n_e*tgas\n"
         )
-        value = net.functions.value("chemRateCoeff0")
+        value = net.prescriptions["chemRateCoeff0"].value()
 
         assert value == 1e-10 * _std(net, "n_e") * sp.Symbol("tgas")
 
     def test_name_is_case_insensitive(self, func_network):
         net = func_network("@function chemRateCoeff0(n_e)\n@return 2*n_e\n")
 
-        assert net.functions.value("CHEMRATECOEFF0") == net.functions.value(
-            "chemratecoeff0"
+        assert (
+            net.prescriptions["CHEMRATECOEFF0"].value()
+            == net.prescriptions["chemratecoeff0"].value()
         )
 
     def test_is_cached(self, func_network):
         net = func_network("@function chemRateCoeff0(n_e)\n@return 2*n_e\n")
 
-        assert net.functions.value("chemratecoeff0") is net.functions.value(
-            "chemratecoeff0"
+        assert (
+            net.prescriptions["chemratecoeff0"].value()
+            is net.prescriptions["chemratecoeff0"].value()
         )
 
     def test_nested_call_is_standardized(self, func_network):
@@ -54,7 +57,7 @@ class TestValue:
             "@function heatingCoolingRate(tgas, n_CO)\n@return -cool(n_CO, tgas)\n"
         )
         net = func_network(jfunc, lines=LINES + "CO -> C + O  []  1e-9\n")
-        value = net.functions.value("heatingcoolingrate")
+        value = net.prescriptions["heatingcoolingrate"].value()
         tgas = sp.Symbol("tgas")
 
         assert value == -1e-24 * _std(net, "n_CO") * tgas * _std(net, "n_H")
@@ -64,19 +67,19 @@ class TestCall:
     def test_arguments_replace_parameters(self, func_network):
         net = func_network("@function f(x)\n@return 3*x*n_H\n")
 
-        assert net.functions.call("f", [sp.Integer(2)]) == 6 * _std(net, "n_H")
+        assert net.prescriptions["f"].call([sp.Integer(2)]) == 6 * _std(net, "n_H")
 
     def test_parameter_named_like_a_density_is_a_placeholder(self, func_network):
         net = func_network("@function g(n_C)\n@return 2*n_C\n")
         arg = sp.Symbol("x")
 
-        assert net.functions.call("g", [arg]) == 2 * arg
+        assert net.prescriptions["g"].call([arg]) == 2 * arg
 
     def test_wrong_argument_count_raises(self, func_network):
         net = func_network("@function f(x)\n@return 3*x\n")
 
         with pytest.raises(ParserError, match="argument"):
-            net.functions.call("f", [sp.Integer(1), sp.Integer(2)])
+            net.prescriptions["f"].call([sp.Integer(1), sp.Integer(2)])
 
     def test_global_calls_helper(self, func_network):
         jfunc = "@function shield(NH2)\n@return 1/(1 + 1e-20*NH2)\n"
@@ -94,9 +97,24 @@ class TestTable:
     def test_is_on_the_network(self, func_network):
         net = func_network("@function f(x)\n@return x\n")
 
-        assert isinstance(net.functions, NetworkFunctions)
-        assert "F" in net.functions
-        assert "g" not in net.functions
+        assert isinstance(net.prescriptions, NetworkPrescriptions)
+        assert "F" in net.prescriptions
+        assert "g" not in net.prescriptions
+
+    def test_jfunc_functions_are_jfunc_prescriptions(self, func_network):
+        net = func_network("@function f(x, tgas)\n@return x*tgas\n")
+        f = net.prescriptions["f"]
+
+        assert isinstance(f, JfuncPrescription)
+        assert f.source == "jfunc"
+        assert f.name == "f"
+        assert f.parameters == (sp.Symbol("x"), sp.Symbol("tgas"))
+        assert f.kind is None
+
+    def test_functions_attribute_is_gone(self, func_network):
+        net = func_network("@function f(x)\n@return x\n")
+
+        assert not hasattr(net, "functions")
 
     def test_raw_table_is_not_on_the_network(self, func_network):
         net = func_network("@function f(x)\n@return x\n")
@@ -106,7 +124,7 @@ class TestTable:
     def test_unused_helper_with_unknown_species_loads(self, func_network):
         net = func_network("@function unused(x)\n@return x*n_Xe\n")
 
-        assert "unused" in net.functions
+        assert "unused" in net.prescriptions
 
 
 class TestReactionFunction:

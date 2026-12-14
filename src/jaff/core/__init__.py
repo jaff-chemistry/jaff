@@ -13,6 +13,9 @@ astrochemical reaction networks:
   mass, charge and other attributes and helper methods.
 - :class:`Reactions` / :class:`Reaction` hold the network's reactions, each
   with a symbolic rate expression and other attributes and helper methods.
+- :class:`Prescriptions` / :class:`Prescription` hold named pieces of physics (a
+  ``.jfunc`` function or a plugin); ``net.prescriptions``
+  (:class:`NetworkPrescriptions`) finds any of them by name.
 - :class:`Elements` / :class:`Element` extract the chemical elements of a set
   of species and their collective atomic properties; each :class:`Element` is
   a record of :func:`~jaff.chemistry.periodic_table`.
@@ -40,7 +43,7 @@ Elements can also be built directly from a list of species names:
 [[1, 0], [0, 2], [1, 1]]
 """
 
-from . import analysis, elements, network, reaction, species
+from . import analysis, elements, network, prescription, reaction, species
 from .analysis import (
     Analysis,
     AnalysisSpec,
@@ -51,7 +54,15 @@ from .analysis import (
     Parameters,
 )
 from .elements import Element, Elements
-from .network import Kinetics, Network, NetworkSymbols, OdeSystem, StateVariable
+from .network import (
+    Kinetics,
+    Network,
+    NetworkPrescriptions,
+    NetworkSymbols,
+    OdeSystem,
+    StateVariable,
+)
+from .prescription import Prescription, Prescriptions
 from .reaction import (
     PhotoReaction,
     Rate,
@@ -66,6 +77,7 @@ __all__ = [
     "analysis",
     "elements",
     "network",
+    "prescription",
     "reaction",
     "species",
     "Element",
@@ -76,6 +88,9 @@ __all__ = [
     "Specie",
     "Species",
     "NetworkSymbols",
+    "NetworkPrescriptions",
+    "Prescription",
+    "Prescriptions",
     "Kinetics",
     "OdeSystem",
     "StateVariable",

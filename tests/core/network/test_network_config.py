@@ -410,9 +410,9 @@ class TestNetworkFiles:
 
         net = make_network(self.NET, name="n.dat")
 
-        assert net.functions.filepath == tmp_path / "n.jfunc"
-        assert net.functions.filename == "n.jfunc"
-        assert "f" in net.functions
+        assert net.prescriptions.filepath == tmp_path / "n.jfunc"
+        assert net.prescriptions.filename == "n.jfunc"
+        assert "f" in net.prescriptions
 
     def test_jfunc_given_explicitly(self, make_network, tmp_path):
         jfunc = tmp_path / "other.jfunc"
@@ -420,8 +420,8 @@ class TestNetworkFiles:
 
         net = make_network(self.NET, name="n.dat", funcfile=jfunc)
 
-        assert net.functions.filepath == jfunc
-        assert "g" in net.functions
+        assert net.prescriptions.filepath == jfunc
+        assert "g" in net.prescriptions
 
     def test_explicit_jfunc_must_exist(self, make_network, tmp_path):
         with pytest.raises(FileNotFoundError, match="missing.jfunc"):
@@ -431,8 +431,8 @@ class TestNetworkFiles:
     def test_no_jfunc(self, make_network, funcfile):
         net = make_network(self.NET, name="n.dat", funcfile=funcfile)
 
-        assert net.functions.filepath is None
-        assert net.functions.filename is None
+        assert net.prescriptions.filepath is None
+        assert net.prescriptions.filename is None
 
     def test_network_spec_is_gone(self, make_network):
         import jaff

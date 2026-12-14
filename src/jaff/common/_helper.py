@@ -31,7 +31,7 @@ from sympy.core.function import AppliedUndef
 from ..errors import ParserError
 
 if TYPE_CHECKING:
-    from ..core.network import NetworkFunctions
+    from ..core.network import NetworkPrescriptions
 
 # ---------------------------------------------------------------------------
 # File-extension groups used by parsers and code generators
@@ -212,7 +212,7 @@ def float_piecewise_branches(expr: Basic) -> Basic:
 def resolve_dependencies(
     expr: Basic,
     subs_dict: dict[Basic, Basic] | None = None,
-    functions: NetworkFunctions | None = None,
+    functions: NetworkPrescriptions | None = None,
 ) -> Expr:
     """
     Resolve undefined SymPy function calls inside a single expression.
@@ -222,8 +222,8 @@ def resolve_dependencies(
 
     * **Built-in shims** -- ``merge(a, b, cond)`` → ``Piecewise((a, cond), (b, True))``
       and ``log10(x)`` → ``log(x)/log(10)``.
-    * **functions** -- the network's ``.jfunc`` functions, called with the
-      call's arguments (:meth:`~jaff.core.network.NetworkFunctions.call`);
+    * **functions** -- the network's prescriptions, called with the call's
+      arguments (:meth:`~jaff.core.prescription.Prescription.call`);
       arguments are recursively resolved first.
     * **subs_dict** -- direct substitution table, matched case-insensitively
       on the call's string form.
@@ -239,8 +239,8 @@ def resolve_dependencies(
     subs_dict : dict[sympy.Basic, sympy.Basic] or None, optional
         Pre-populated substitution table.  Modified in-place as new
         substitutions are discovered.  Defaults to an empty dict.
-    functions : NetworkFunctions or None, optional
-        The network's ``.jfunc`` functions; ``None`` (default) for none.
+    functions : NetworkPrescriptions or None, optional
+        The network's prescriptions; ``None`` (default) for none.
 
     Returns
     -------
@@ -279,7 +279,7 @@ def resolve_dependencies(
         elif functions is not None and name in functions:
             args = [resolve_dependencies(arg, subs_dict, functions) for arg in f.args]
             subs_dict[f] = resolve_dependencies(
-                functions.call(name, args), subs_dict, functions
+                functions[name].call(args), subs_dict, functions
             )
 
     return expr.xreplace(subs_dict)

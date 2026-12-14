@@ -14,7 +14,7 @@ This page maps the `src/jaff` source tree, explains what each package owns, and 
 src/jaff/
 ├── core/                       # Domain model
 │   ├── network/                # network.py (Network — main entry point; validation reports)
-│   │   ├── _functions.py       # NetworkFunctions — the .jfunc file and its functions (net.functions)
+│   │   ├── _prescriptions.py   # NetworkPrescriptions — every prescription by name (net.prescriptions)
 │   │   ├── _symbols.py         # NetworkSymbols — fixed physics symbols, densities (net.symbols)
 │   │   ├── config.py           # NetworkConfig ([network]), JaffTomlConfig, load_network_config
 │   │   ├── kinetics.py         # Kinetics — species ODEs and weighted density rates (net.kinetics)
@@ -25,6 +25,7 @@ src/jaff/
 │   │   ├── config.py           # [network.reactions] models (ReactionConfig, PhotoConfig, ...)
 │   │   ├── _helper.py          # to_float_or_none
 │   │   └── types/              # RateSegment / RateSegments (rate per temperature range)
+│   ├── prescription/           # Prescription (+ JfuncPrescription) · Prescriptions catalogue
 │   ├── species/                # specie.py (Specie) · species.py (Species)
 │   ├── elements/               # element.py (Element, a periodic-table record) · elements.py (Elements)
 │   ├── parsers/                # File parsers (network + auxiliary)
