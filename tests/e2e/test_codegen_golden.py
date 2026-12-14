@@ -76,7 +76,8 @@ def test_golden_file_set_matches(name: str, rendered: Callable[[str], Path]) -> 
 
 @pytest.mark.parametrize("name", list(NETWORKS))
 def test_aux_template_covers_every_aux_function(name: str) -> None:
-    functions = set(Network(NETWORKS[name]).functions)
+    prescriptions = Network(NETWORKS[name]).prescriptions
+    functions = {p.name for p in prescriptions if p.source == "jfunc"}
     template = (TEMPLATES / f"aux_{name}.py").read_text()
     covered = set(re.findall(r"GET aux_func IN (\w+)", template))
     assert covered == functions, (

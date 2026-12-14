@@ -568,7 +568,9 @@ A radiation band is named by its 0-based number (`0` to `nbands - 1`, the
 | `reaction_tmin`     | verbatim reaction  | `float` — minimum temperature       |
 | `reaction_tmax`     | verbatim reaction  | `float` — maximum temperature       |
 | `reaction_verbatim` | verbatim reaction  | `str` — verbatim string             |
-| `aux_func`          | auxiliary function | `str` — the function definition as target-language code |
+| `reaction_rate_coefficient` | reaction    | `str` — the rate coefficient the reaction uses (network file, `.jfunc` `chemRateCoeff<N>` or plugin), as target-language code |
+| `reaction_energy_change` | reaction       | `str` — the energy per event (erg) the reaction uses (`.jfunc` `deltaE<N>`, plugin, network file, else `0`), as target-language code |
+| `aux_func`          | prescription name  | `str` — a [prescription](../working-with-networks/network.md) (`.jfunc` function, heating/cooling entry or plugin helper) read with its parameters as network quantities, as target-language code |
 | `radiation_spectral_index` | band number | `float` — spectral index *α* of the band (`n(E) ∝ E^(α-2)`, config `profile_index`) |
 
 ```cpp
