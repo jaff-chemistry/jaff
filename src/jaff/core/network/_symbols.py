@@ -15,7 +15,7 @@ from __future__ import annotations
 from functools import cached_property, reduce
 from typing import TYPE_CHECKING, ClassVar, Collection
 
-from sympy import Basic, Expr, Float, Function, IndexedBase, Symbol, sympify
+from sympy import Basic, Expr, Float, Function, Indexed, IndexedBase, Symbol, sympify
 from sympy.core.function import AppliedUndef, UndefinedFunction
 
 from ...chemistry import periodic_table
@@ -122,8 +122,9 @@ class NetworkSymbols:
     def free_symbols(expr: Basic) -> set[Basic]:
         """Free symbols of *expr*, excluding ``nden`` entries.
 
-        ``nden[i]`` references are internal index variables, not user-visible
-        physical symbols.
+        ``nden[i]`` references (and their base ``nden``) are internal index
+        variables, not user-visible physical symbols.  Other names that merely
+        contain ``nden`` (e.g. a parameter ``nden_floor``) are kept.
 
         Parameters
         ----------
@@ -133,9 +134,15 @@ class NetworkSymbols:
         Returns
         -------
         set[Basic]
-            Free symbols that do not involve ``"nden"``.
+            Free symbols other than ``nden`` and its entries ``nden[i]``.
         """
-        return {fs for fs in expr.free_symbols if "nden" not in str(fs)}
+        nden = Symbol("nden")
+
+        return {
+            fs
+            for fs in expr.free_symbols
+            if fs != nden and not (isinstance(fs, Indexed) and fs.base.label == nden)
+        }
 
     @cached_property
     def ndens(self) -> IndexedBase:

@@ -50,6 +50,20 @@ def test_free_symbols_excludes_nden_entries():
     assert NetworkSymbols.free_symbols(expr) == {Symbol("tgas"), Symbol("av")}
 
 
+def test_free_symbols_keeps_names_containing_nden():
+    nden = sympy.IndexedBase("nden")
+    expr = nden[0] * Symbol("nden_floor") + Symbol("min_nden")
+    assert NetworkSymbols.free_symbols(expr) == {
+        Symbol("nden_floor"),
+        Symbol("min_nden"),
+    }
+
+
+def test_variables_keep_a_parameter_named_like_nden(make_network):
+    net = make_network(["H + H -> H2 [10,1000] 1e-10*nden_floor"], funcfile=False)
+    assert Symbol("nden_floor") in net.symbols.variables
+
+
 def _h_h2(make_network):
     net = make_network(TWO_SPECIES, funcfile=False)
     return net, net.species["H"].index, net.species["H2"].index
