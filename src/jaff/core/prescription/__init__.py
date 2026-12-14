@@ -10,7 +10,8 @@ catalogue holds a set of them by name; the network's index of every one is
 """
 
 from .jfunc import JfuncPrescription
+from .plugin import PluginPrescription
 from .prescription import Prescription
 from .prescriptions import Prescriptions
 
-__all__ = ["JfuncPrescription", "Prescription", "Prescriptions"]
+__all__ = ["JfuncPrescription", "PluginPrescription", "Prescription", "Prescriptions"]

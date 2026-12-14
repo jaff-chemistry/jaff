@@ -1,5 +1,5 @@
 # ABOUTME: Global heating/cooling-rate plugins: [network.thermodynamics] heating_cooling_rate,
-# ABOUTME: a list summed with the .jfunc heatingCoolingRate into dEdt_extra; exact copies rejected
+# ABOUTME: prescriptions in thermodynamics.heating_cooling with heatingCoolingRate; names unique
 
 import pytest
 from pydantic import ValidationError
@@ -7,6 +7,7 @@ from sympy import Float
 
 from tests.helpers.heating_cooling_rate_plugins import install
 from jaff import Network
+from jaff.core.prescription import JfuncPrescription, PluginPrescription
 from jaff.errors import ParserError
 from jaff.physics.thermodynamics.config import ThermodynamicsConfig
 
@@ -63,16 +64,36 @@ def test_the_jfunc_rate_is_added_to_the_plugins(tmp_path):
     assert float(_extra(net)) == pytest.approx(5e-25)
 
 
-def test_same_type_with_other_settings_counts_each(tmp_path):
+def test_same_type_with_other_settings_and_names_counts_each(tmp_path):
     net = _network(
         tmp_path,
         [
             {"type": "constant_rate_test", "value": 2e-25},
-            {"type": "constant_rate_test", "value": 1e-25},
+            {"type": "constant_rate_test", "name": "second", "value": 1e-25},
         ],
     )
 
     assert float(_extra(net)) == pytest.approx(3e-25)
+
+
+def test_same_type_twice_without_names_is_rejected():
+    entries = [
+        {"type": "constant_rate_test", "value": 2e-25},
+        {"type": "constant_rate_test", "value": 1e-25},
+    ]
+
+    with pytest.raises(ValidationError, match=r"heating_cooling_rate\.1.*name"):
+        ThermodynamicsConfig.model_validate({"heating_cooling_rate": entries})
+
+
+def test_names_are_unique_case_insensitively():
+    entries = [
+        {"type": "constant_rate_test", "name": "pe", "value": 2e-25},
+        {"type": "cooling_test", "name": "PE"},
+    ]
+
+    with pytest.raises(ValidationError, match=r"heating_cooling_rate\.1.*'PE'"):
+        ThermodynamicsConfig.model_validate({"heating_cooling_rate": entries})
 
 
 def test_an_exact_copy_is_rejected():
@@ -82,6 +103,15 @@ def test_an_exact_copy_is_rejected():
         ThermodynamicsConfig.model_validate(
             {"heating_cooling_rate": [entry, dict(entry)]}
         )
+
+
+def test_name_is_not_a_setting():
+    entry = {"type": "constant_rate_test", "name": "pe", "value": 2e-25}
+    config = ThermodynamicsConfig.model_validate({"heating_cooling_rate": [entry]})
+    table = config.heating_cooling_rate[0]
+
+    assert table.name == "pe"
+    assert table.params.model_dump() == {"value": 2e-25}
 
 
 def test_the_rate_enters_the_total_and_temperature_rates(tmp_path):
@@ -107,7 +137,87 @@ def test_type_is_required():
 
 
 def test_dumps_as_flat_tables():
-    entries = [{"type": "constant_rate_test", "value": 2e-25}, {"type": "cooling_test"}]
+    entries = [
+        {"type": "constant_rate_test", "value": 2e-25},
+        {"type": "cooling_test", "name": "lines"},
+    ]
     config = ThermodynamicsConfig.model_validate({"heating_cooling_rate": entries})
 
     assert config.model_dump()["heating_cooling_rate"] == entries
+
+
+class TestPrescriptions:
+    """thermodynamics.heating_cooling: the prescriptions dEdt_extra is the total of."""
+
+    JFUNC = "@function heatingCoolingRate()\n    @return 3e-25\n"
+
+    def test_holds_the_jfunc_rate_then_the_entries_in_order(self, tmp_path):
+        net = _network(
+            tmp_path,
+            [{"type": "constant_rate_test", "value": 2e-25}, {"type": "cooling_test"}],
+            jfunc=self.JFUNC,
+        )
+        heating = net.thermodynamics.heating_cooling
+
+        assert heating.names() == [
+            "heatingcoolingrate",
+            "constant_rate_test",
+            "cooling_test",
+        ]
+        assert [p.source for p in heating] == ["jfunc", "plugin", "plugin"]
+        assert {p.kind for p in heating} == {"heating_cooling_rate"}
+
+    def test_an_entry_is_a_plugin_prescription(self, tmp_path):
+        entry = {"type": "constant_rate_test", "name": "Background", "value": 2e-25}
+        net = _network(tmp_path, [entry])
+        prescription = net.thermodynamics.heating_cooling["background"]
+
+        assert isinstance(prescription, PluginPrescription)
+        assert prescription.name == "Background"
+        assert prescription.parameters == ()
+        assert prescription.settings.value == pytest.approx(2e-25)
+        assert float(prescription.value()) == pytest.approx(2e-25)
+
+    def test_the_jfunc_rate_is_a_jfunc_prescription(self, tmp_path):
+        net = _network(tmp_path, jfunc=self.JFUNC)
+
+        assert isinstance(
+            net.thermodynamics.heating_cooling["heatingCoolingRate"], JfuncPrescription
+        )
+
+    def test_extra_rate_is_their_total(self, tmp_path):
+        net = _network(
+            tmp_path, [{"type": "constant_rate_test", "value": 2e-25}], jfunc=self.JFUNC
+        )
+
+        assert _extra(net) == net.thermodynamics.heating_cooling.total()
+
+    def test_the_network_index_finds_them(self, tmp_path):
+        net = _network(
+            tmp_path, [{"type": "constant_rate_test", "value": 2e-25}], jfunc=self.JFUNC
+        )
+        heating = net.thermodynamics.heating_cooling
+
+        assert net.prescriptions["constant_rate_test"] is heating["constant_rate_test"]
+        assert net.prescriptions["heatingcoolingrate"] is heating["heatingcoolingrate"]
+        assert "constant_rate_test" in net.prescriptions.names()
+
+    def test_jfunc_helpers_stay_in_the_library(self, tmp_path):
+        jfunc = "@function helper(x)\n    @return 2*x\n" + self.JFUNC
+        net = _network(tmp_path, jfunc=jfunc)
+
+        assert "helper" in net.prescriptions
+        assert "helper" not in net.thermodynamics.heating_cooling
+
+    def test_without_any_it_is_empty(self, tmp_path):
+        assert len(_network(tmp_path).thermodynamics.heating_cooling) == 0
+
+    def test_an_entry_named_like_a_jfunc_function_is_rejected(self, tmp_path):
+        jfunc = "@function helper(x)\n    @return 2*x\n"
+
+        with pytest.raises(ParserError, match="'HELPER'.*already"):
+            _network(
+                tmp_path,
+                [{"type": "constant_rate_test", "name": "HELPER", "value": 2e-25}],
+                jfunc=jfunc,
+            )

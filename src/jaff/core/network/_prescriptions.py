@@ -1,33 +1,43 @@
 # ABOUTME: NetworkPrescriptions (net.prescriptions): the network's index of prescriptions by
-# ABOUTME: name; owns the library (.jfunc functions no role uses); found from the .jfunc file
+# ABOUTME: name; owns the library (helpers), views the owners (thermodynamics.heating_cooling)
 """The :class:`NetworkPrescriptions` index of a :class:`~jaff.Network` (``net.prescriptions``)."""
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Iterator
+
+from ...errors import ParserError
 
 from ..parsers import AuxiliaryFunctionParser
-from ..prescription import JfuncPrescription, Prescriptions
+from ..prescription import JfuncPrescription, Prescription, Prescriptions
 
 if TYPE_CHECKING:
     from ..parsers.auxiliary_func import AuxiliaryFunctionProps
     from .network import Network
+
+#: ``.jfunc`` function (lower-cased) -> the role it fills; its owner claims it.
+ROLE_FUNCTIONS: dict[str, str] = {
+    "heatingcoolingrate": "heating_cooling_rate",
+}
 
 
 class NetworkPrescriptions(Prescriptions):
     """Every prescription of a network, by name, held as ``net.prescriptions``.
 
     The one place templates (``GET aux_func IN <name>``), analysis and plotting look
-    a prescription up by name, whichever source defines it.  It holds the functions
-    of the network's ``.jfunc`` file (:class:`~jaff.core.prescription.JfuncPrescription`),
-    each read with :meth:`~jaff.core.prescription.Prescription.value` (parameters as
+    a prescription up by name, whichever source defines it and whoever owns it.  It
+    owns the library (the network's ``.jfunc`` helpers,
+    :class:`~jaff.core.prescription.JfuncPrescription`) and views the catalogues of
+    the other owners (``thermodynamics.heating_cooling``), which claim the ``.jfunc``
+    functions of their role (``heatingCoolingRate``).  Each prescription is
+    read with :meth:`~jaff.core.prescription.Prescription.value` (parameters as
     network quantities, as the network reads ``chemRateCoeff<N>``, ``deltaE<N>``,
     ``heatingCoolingRate``, ...) or
     :meth:`~jaff.core.prescription.Prescription.call` (with arguments, as a
     network-file rate or global variable does: ``fselfH2(1e21*n_CO, 1e5)``).
 
-    Names are case-insensitive.
+    Names are case-insensitive and unique across the library and the owners.
 
     Attributes
     ----------
@@ -67,10 +77,102 @@ class NetworkPrescriptions(Prescriptions):
             If the ``.jfunc`` file is malformed.
         """
         self.filepath: Path | None = self._find(net.filepath, funcfile)
-        super().__init__(
-            JfuncPrescription(net, name, function)
-            for name, function in self._load(self.filepath).items()
+        self._owners: list[Prescriptions] = []
+        self._unclaimed: Prescriptions = Prescriptions()
+        super().__init__()
+        for name, function in self._load(self.filepath).items():
+            kind = ROLE_FUNCTIONS.get(name)
+            prescription = JfuncPrescription(net, name, function, kind=kind)
+            (self._unclaimed if kind is not None else self).add(prescription)
+
+    def claim(self, kind: str) -> list[Prescription]:
+        """Hand the ``.jfunc`` functions of role *kind* to their owner.
+
+        The owner adds them to its catalogue and :meth:`attach` es it; until then they
+        are found here.
+
+        Parameters
+        ----------
+        kind : str
+            The role (e.g. ``"heating_cooling_rate"``).
+
+        Returns
+        -------
+        list[Prescription]
+            The functions filling it, in file order (none without a ``.jfunc`` one).
+        """
+        claimed = [p for p in self._unclaimed if p.kind == kind]
+        self._unclaimed = Prescriptions(p for p in self._unclaimed if p.kind != kind)
+
+        return claimed
+
+    def attach(self, owner: Prescriptions) -> None:
+        """View *owner*'s catalogue: its prescriptions are found here by name.
+
+        Parameters
+        ----------
+        owner : Prescriptions
+            An owner's catalogue (e.g. ``thermodynamics.heating_cooling``).
+
+        Raises
+        ------
+        ParserError
+            If one of its names is already a prescription of the network.
+        """
+        for prescription in owner:
+            self._check_free(prescription)
+        self._owners.append(owner)
+
+    def add(self, prescription: Prescription) -> None:
+        """Add *prescription* to the library.
+
+        Raises
+        ------
+        ParserError
+            If one of the same name (case-insensitive) is already a prescription of
+            the network.
+        """
+        self._check_free(prescription)
+        super().add(prescription)
+
+    def _check_free(self, prescription: Prescription) -> None:
+        """Raise ``ParserError`` if *prescription*'s name is taken."""
+        if prescription.name in self:
+            other = self[prescription.name]
+            raise ParserError(
+                f"A prescription named {prescription.name!r} is already defined "
+                f"({other.source} {other.name!r}); names are case-insensitive"
+            )
+
+    def _others(self) -> list[Prescriptions]:
+        """The attached owners' catalogues, then the functions not yet claimed."""
+        return [*self._owners, self._unclaimed]
+
+    def __getitem__(self, name: str) -> Prescription:
+        """The prescription called *name*, whoever owns it; ``KeyError`` if none."""
+        if Prescriptions.__contains__(self, name):
+            return Prescriptions.__getitem__(self, name)
+        for catalogue in self._others():
+            if name in catalogue:
+                return catalogue[name]
+
+        raise KeyError(name)
+
+    def __contains__(self, name: object) -> bool:
+        """Whether a prescription of the network is called *name* (a string)."""
+        return Prescriptions.__contains__(self, name) or any(
+            name in catalogue for catalogue in self._others()
         )
+
+    def __iter__(self) -> Iterator[Prescription]:
+        """Every prescription: the library, then each owner's, then unclaimed ones."""
+        yield from Prescriptions.__iter__(self)
+        for catalogue in self._others():
+            yield from catalogue
+
+    def __len__(self) -> int:
+        """The number of prescriptions of the network."""
+        return Prescriptions.__len__(self) + sum(len(c) for c in self._others())
 
     @property
     def filename(self) -> str | None:

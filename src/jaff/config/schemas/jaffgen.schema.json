@@ -825,7 +825,7 @@
         },
         "heating_cooling_rate": {
           "default": [],
-          "description": "Global heating/cooling mechanisms, each `{ type = \"<plugin>\", ... }` (erg cm⁻³ s⁻¹; negative cools).  Their rates are summed and added to the `.jfunc` `heatingCoolingRate`; an entry repeating another exactly (same type and settings) is rejected.  Empty by default.",
+          "description": "Global heating/cooling mechanisms, each `{ type = \"<plugin>\", ... }` (erg cm⁻³ s⁻¹; negative cools), with an optional `name` (default its `type`). Their rates are summed and added to the `.jfunc` `heatingCoolingRate`; names are unique (case-insensitive), so the same type twice needs a `name`. Empty by default.",
           "items": {
             "$ref": "#/$defs/HeatingCoolingRateConfig"
           },

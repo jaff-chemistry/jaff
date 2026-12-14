@@ -414,9 +414,10 @@ docs/           # Documentation
   heating/cooling: `physics/thermodynamics/heating_cooling_rate/` (`HeatingCoolingRateFunction`
   plugins, `heating_cooling_rate(net, params)` in erg cm⁻³ s⁻¹; own registry, never bound to
   a reaction), listed in `[network.thermodynamics] heating_cooling_rate = [{type = ...}, ...]`;
-  `dEdt_extra` = `.jfunc` `heatingCoolingRate` + every entry (summed; an exact copy of an
-  entry is rejected, the same type with other settings is not; `check_no_copies` in
-  `plugin_table`). Test-only plugins: `tests/helpers/heating_cooling_rate_plugins.py`. Radiation:
+  each entry (a `NamedPluginTable`: optional `name`, default its `type`, unique,
+  `check_unique_names`) and the `.jfunc` `heatingCoolingRate` are prescriptions of
+  `net.thermodynamics.heating_cooling` (a `Prescriptions`; the `.jfunc` one claimed from
+  `net.prescriptions`, which views the catalogue); `dEdt_extra` = its `total()`. Test-only plugins: `tests/helpers/heating_cooling_rate_plugins.py`. Radiation:
   `physics/photo_reactions/emissivity/` and `.../absorption_coefficient/` (plugins return a
   spectrum in `ph_E`: erg cm⁻³ s⁻¹ eV⁻¹ / cm⁻¹), listed in `[network.radiation] emissivity` /
   `absorption_coefficient`; `Radiation.compute()` sums them with the `.jfunc`

@@ -7,7 +7,7 @@ from __future__ import annotations
 from pydantic import field_validator
 
 from ...config.base import ConfigModel
-from ...config.plugin_table import check_no_copies
+from ...config.plugin_table import check_unique_names
 from .eos.config import EosConfig, IdealEosConfig
 from .heating_cooling_rate.config import HeatingCoolingRateConfig
 
@@ -25,9 +25,10 @@ class ThermodynamicsConfig(ConfigModel):
         Equation of state; its ``type`` selects the model and its keys.
     heating_cooling_rate : list[HeatingCoolingRateConfig]
         Global heating/cooling mechanisms, each ``{ type = "<plugin>", ... }`` (erg
-        cm⁻³ s⁻¹; negative cools).  Their rates are summed and added to the ``.jfunc``
-        ``heatingCoolingRate``; an entry repeating another exactly (same type and
-        settings) is rejected.  Empty by default.
+        cm⁻³ s⁻¹; negative cools), with an optional ``name`` (default its ``type``).
+        Their rates are summed and added to the ``.jfunc`` ``heatingCoolingRate``;
+        names are unique (case-insensitive), so the same type twice needs a ``name``.
+        Empty by default.
     """
 
     eos: EosConfig = IdealEosConfig()
@@ -35,10 +36,10 @@ class ThermodynamicsConfig(ConfigModel):
 
     @field_validator("heating_cooling_rate")
     @classmethod
-    def _no_copies(
+    def _unique_names(
         cls, entries: list[HeatingCoolingRateConfig]
     ) -> list[HeatingCoolingRateConfig]:
-        """Reject an entry repeating another exactly (it would be counted twice)."""
-        check_no_copies(entries, "heating_cooling_rate")
+        """Reject an entry whose name repeats another's (an exact copy does too)."""
+        check_unique_names(entries, "heating_cooling_rate")
 
         return entries

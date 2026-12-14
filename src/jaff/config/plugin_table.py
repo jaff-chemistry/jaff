@@ -17,9 +17,11 @@ if TYPE_CHECKING:
     from ..common.registry import Registry
 
 __all__ = [
+    "NamedPluginTable",
     "PluginParams",
     "PluginTable",
     "check_no_copies",
+    "check_unique_names",
     "check_shared_settings",
     "settings_model",
 ]
@@ -165,19 +167,38 @@ class PluginTable(ConfigModel):
             raise ValueError(f"{cls.label}: type is required")
 
         name = str(data.get("type", cls.default_type)).lower()
-        settings = {k: v for k, v in data.items() if k != "type"}
+        own = cls._own_keys()
+        settings = {k: v for k, v in data.items() if k not in own}
         try:
             model = settings_model(cls.registry(), name, cls.label)
         except ParserError as e:
             raise ValueError(str(e)) from e
 
         # A ValidationError raised here keeps its key paths (``<table>.<key>``).
-        return {"type": name, "params": model.model_validate(settings)}
+        kept = {k: v for k, v in data.items() if k in own and k != "type"}
+
+        return {"type": name, **kept, "params": model.model_validate(settings)}
+
+    @classmethod
+    def _own_keys(cls) -> set[str]:
+        """The table's own keys (``type``, ...): every other key is a plugin setting."""
+        return set(cls.model_fields) - {"params"}
 
     @model_serializer
     def _flat(self) -> dict[str, Any]:
-        """Dump as the flat TOML table it is written as."""
-        return {"type": self.type, **self.params.model_dump(exclude_unset=True)}
+        """Dump as the flat TOML table it is written as (unset own keys left out)."""
+        own = {
+            k: getattr(self, k)
+            for k in sorted(self._own_keys() - {"type"})
+            if getattr(self, k) is not None
+        }
+
+        return {"type": self.type, **own, **self.params.model_dump(exclude_unset=True)}
+
+    @classmethod
+    def _own_properties(cls) -> dict[str, JsonSchemaValue]:
+        """Editor-schema properties of the table's own keys but ``type``."""
+        return {}
 
     @classmethod
     def __get_pydantic_json_schema__(
@@ -210,6 +231,7 @@ class PluginTable(ConfigModel):
                     "title": f"{name} {cls.label}{only}",
                     "properties": {
                         "type": {"const": name},
+                        **cls._own_properties(),
                         **params.get("properties", {}),
                     },
                     "required": [
@@ -239,3 +261,63 @@ class PluginTable(ConfigModel):
             "description": f"{cls.summary}; `type` selects the model{choice} and its keys.",
             "anyOf": branches,
         }
+
+
+class NamedPluginTable(PluginTable):
+    """A plugin table of a summed list, with an optional ``name`` (default its ``type``).
+
+    The name is how the entry's prescription is looked up (``net.prescriptions``,
+    ``GET aux_func IN <name>``); the same type twice needs a ``name`` on one of them.
+
+    Attributes
+    ----------
+    name : str or None
+        The entry's name, unique in the list and among the network's prescriptions
+        (case-insensitive); its ``type`` when unset.
+    """
+
+    name: str | None = None
+
+    @property
+    def resolved_name(self) -> str:
+        """The entry's name: its ``name``, else its ``type``."""
+        return self.name if self.name is not None else self.type
+
+    @classmethod
+    def _own_properties(cls) -> dict[str, JsonSchemaValue]:
+        """The ``name`` key."""
+        return {
+            "name": {
+                "type": "string",
+                "description": "The entry's name (default its type); unique in the list.",
+            }
+        }
+
+
+def check_unique_names(entries: Sequence[NamedPluginTable], key: str) -> None:
+    """Reject an entry of a summed list whose name repeats an earlier one's.
+
+    The name is ``name``, else ``type``, compared case-insensitively, so the same type
+    twice needs a ``name`` on one of them (an exact copy repeats the name too).
+
+    Parameters
+    ----------
+    entries : Sequence[NamedPluginTable]
+        The list's tables, in order.
+    key : str
+        The list's key, for the message.
+
+    Raises
+    ------
+    ValueError
+        As ``"<key>.<index>: <message>"`` for the first repeat.
+    """
+    seen: dict[str, int] = {}
+    for index, entry in enumerate(entries):
+        name = entry.resolved_name
+        if name.lower() in seen:
+            raise ValueError(
+                f"{key}.{index}: name {name!r} repeats entry {seen[name.lower()]}; give "
+                "each entry of the same type its own name"
+            )
+        seen[name.lower()] = index

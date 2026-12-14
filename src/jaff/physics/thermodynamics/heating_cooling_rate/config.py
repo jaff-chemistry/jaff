@@ -1,5 +1,5 @@
 # ABOUTME: Config of the global heating/cooling-rate plugins: one heating_cooling_rate table
-# ABOUTME: (type + settings) per entry of [network.thermodynamics] heating_cooling_rate
+# ABOUTME: (type, optional name + settings) per entry of [network.thermodynamics] list
 """Config of the global heating/cooling rates (``heating_cooling_rate`` tables)."""
 
 from __future__ import annotations
@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import ClassVar
 
 from ....config.base import LowerStr
-from ....config.plugin_table import PluginParams, PluginTable
+from ....config.plugin_table import NamedPluginTable, PluginParams
 
 __all__ = [
     "HeatingCoolingRateConfig",
@@ -24,18 +24,22 @@ class HeatingCoolingRateParams(PluginParams):
     """
 
 
-class HeatingCoolingRateConfig(PluginTable):
+class HeatingCoolingRateConfig(NamedPluginTable):
     """One global heating/cooling mechanism (an entry of ``heating_cooling_rate``).
 
-    Written flat in TOML (``{ type = "<plugin>", <its settings>... }``): ``type`` names
-    the heating/cooling-rate plugin and every other key is one of its settings.  Its
-    rate (erg cm⁻³ s⁻¹; negative cools) is added to the ``.jfunc``
+    Written flat in TOML (``{ type = "<plugin>", name = "<name>", <its settings>... }``):
+    ``type`` names the heating/cooling-rate plugin, ``name`` (optional) the entry, and
+    every other key is one of its settings.  Its rate (erg cm⁻³ s⁻¹; negative cools)
+    is a prescription of ``thermodynamics.heating_cooling``, added to the ``.jfunc``
     ``heatingCoolingRate`` and to the other entries.
 
     Attributes
     ----------
     type : str
         Heating/cooling-rate model (case-insensitive); required.
+    name : str or None
+        The entry's name (default its ``type``), unique in the list and among the
+        network's prescriptions (case-insensitive); the same type twice needs one.
     params : HeatingCoolingRateParams
         The plugin's settings, validated by its ``config_model()``.
     """

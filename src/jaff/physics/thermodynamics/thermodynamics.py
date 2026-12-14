@@ -3,11 +3,12 @@
 
 from __future__ import annotations
 
-from functools import cached_property
+from functools import cached_property, partial
 from typing import TYPE_CHECKING, Any, Callable
 
 from sympy import Expr, Float, diff
 
+from ...core.prescription import PluginPrescription, Prescriptions
 from .config import ThermodynamicsConfig
 from .eos import EosFactory
 from .internal_energy import DEDt, InternalEnergy
@@ -15,6 +16,9 @@ from .specie_thermodynamics import SpecieThermodynamics
 
 if TYPE_CHECKING:
     from ...core import Network
+
+#: The role of the global heating/cooling rates.
+HEATING_COOLING = "heating_cooling_rate"
 
 
 class Thermodynamics:
@@ -31,10 +35,14 @@ class Thermodynamics:
     eos : InternalEnergy
         Internal energy for the configured equation of state (``config.eos``;
         an ideal gas with ``gamma = 1.6666666666667`` by default).
+    heating_cooling : Prescriptions
+        The non-reactive heating/cooling rates [erg cm⁻³ s⁻¹; negative cools], one
+        prescription each: the ``.jfunc`` ``heatingCoolingRate`` (when defined), then
+        every ``heating_cooling_rate`` entry, by name (its ``name``, else its ``type``).
+        Also found in ``net.prescriptions``.
     dEdt_extra : DEDt
-        Non-reactive heating/cooling rate: the ``heatingcoolingrate`` auxiliary
-        function (``0`` when absent) plus every ``heating_cooling_rate`` plugin entry
-        [erg cm⁻³ s⁻¹].
+        Non-reactive heating/cooling rate: the total of :attr:`heating_cooling`
+        (``0`` when empty) [erg cm⁻³ s⁻¹].
     dTdt_extra : sympy.Expr
         ``Ė_extra / (∂E/∂T)`` [K s⁻¹].
 
@@ -108,11 +116,32 @@ class Thermodynamics:
         self.net: Network = net
         self.config: ThermodynamicsConfig = config
         self._by_form: dict[tuple[str, str], Any] = {}
+        self.heating_cooling: Prescriptions = self._heating_cooling()
+        net.prescriptions.attach(self.heating_cooling)
         supported = SpecieThermodynamics.supports(config.eos)
         for specie in net.species:
             specie.thermodynamics = (
                 SpecieThermodynamics(specie, config.eos) if supported else None
             )
+
+    def _heating_cooling(self) -> Prescriptions:
+        """The ``.jfunc`` ``heatingCoolingRate`` (claimed), then one per plugin entry."""
+        from .heating_cooling_rate import heating_cooling_rate_function
+
+        heating_cooling = Prescriptions(self.net.prescriptions.claim(HEATING_COOLING))
+        for entry in self.config.heating_cooling_rate:
+            plugin = heating_cooling_rate_function(entry.type)
+            heating_cooling.add(
+                PluginPrescription(
+                    self.net,
+                    entry.resolved_name,
+                    partial(plugin.heating_cooling_rate, self.net, entry.params),
+                    kind=HEATING_COOLING,
+                    settings=entry.params,
+                )
+            )
+
+        return heating_cooling
 
     def _cached(self, name: str, form: str, build: Callable[[], Any]) -> Any:
         """*build()* once per (*name*, *form*); *form* is checked first."""
@@ -150,8 +179,8 @@ class Thermodynamics:
     def dEdt_extra(self) -> DEDt:
         """Non-reactive heating/cooling rate [erg cm⁻³ s⁻¹].
 
-        The ``.jfunc`` ``heatingcoolingrate`` plus every ``[network.thermodynamics]
-        heating_cooling_rate`` plugin entry (summed).
+        The total of :attr:`heating_cooling`: the ``.jfunc`` ``heatingCoolingRate``
+        plus every ``[network.thermodynamics] heating_cooling_rate`` entry.
         """
         return self._get_dEdt_extra()
 
@@ -349,23 +378,14 @@ class Thermodynamics:
         return DEDt(dEdt, self.net, form)
 
     def _get_dEdt_extra(self) -> DEDt:
-        """Build the non-reactive heating rate: ``heatingcoolingrate`` plus the plugins.
+        """Build the non-reactive heating rate: the total of :attr:`heating_cooling`.
 
         Returns
         -------
         DEDt
-            The standardised auxiliary-function definition (zero if absent) plus the
-            rate of every ``heating_cooling_rate`` entry, with every rate-coefficient
-            reference (``rc_<N>``, ``rc[<s>]``) resolved.
+            The sum of the heating/cooling prescriptions (zero when there are none),
+            with every rate-coefficient reference (``rc_<N>``, ``rc[<s>]``) resolved.
         """
-        from .heating_cooling_rate import heating_cooling_rate_function
-
-        dEdt = Float(0.0)
-        if "heatingcoolingrate" in self.net.prescriptions:
-            dEdt = self.net.prescriptions["heatingcoolingrate"].value()
-
-        for entry in self.config.heating_cooling_rate:
-            plugin = heating_cooling_rate_function(entry.type)
-            dEdt += plugin.heating_cooling_rate(self.net, entry.params)
+        dEdt = self.heating_cooling.total()
 
         return DEDt(self.net.reactions.resolve_rate_references(dEdt), self.net)

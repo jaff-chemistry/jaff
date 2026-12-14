@@ -84,6 +84,20 @@ entry is one term of the sum:
   `line_cooling` entry per species): each counts;
 - an entry that **repeats another exactly** (same `type`, same settings) is an error,
   as it would count one process twice;
+- in `heating_cooling_rate`, each entry has a **name**: its optional `name` key, else
+  its `type`. Names are unique (case-insensitive), so the same type twice needs a
+  `name` on one of them, and an entry can't share a name with a `.jfunc` function.
+  Each entry is then a prescription of `net.thermodynamics.heating_cooling`, found
+  by name in `net.prescriptions`:
+
+  ```toml
+  [network.thermodynamics]
+  heating_cooling_rate = [
+      { type = "line_cooling", species = "C+" },
+      { type = "line_cooling", name = "o_cooling", species = "O" },
+  ]
+  ```
+
 - a list given in a later [config layer](index.md) (e.g. `config=` or a keyword
   argument over the `jaff.toml`) **replaces** the earlier list whole; it is not
   appended to.
