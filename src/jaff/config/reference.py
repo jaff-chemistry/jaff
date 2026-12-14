@@ -6,7 +6,9 @@ One section per TOML table of a ``jaffgen.toml`` (a ``jaff.toml`` holds its
 ``[network]`` part): each key with its type, default and description, the
 description being the key's numpydoc ``Attributes`` entry in the model's
 docstring (or a base model's).  Tables whose keys depend on their ``type``
-(the EOS, the shielding models) get one subsection per type.  The page is
+(the EOS) get one subsection per type; plugin tables (shielding, rate
+coefficient, energy change, and the entries of the heating/cooling, emissivity
+and absorption lists) one per registered plugin, with the reaction it is bound to.  The page is
 written to :data:`REFERENCE_PAGE` (not committed; CI builds it before the
 site); write it before serving the docs locally with:
 
@@ -28,6 +30,7 @@ from pydantic.fields import FieldInfo
 from ._config import SRC_DIR
 from .base import attribute_descriptions, field_descriptions
 from .loader import _members
+from .plugin_table import PluginTable
 
 #: The generated reference page (gitignored, not committed).
 REFERENCE_PAGE: Path = (
@@ -181,14 +184,14 @@ def _document_child(
     documented: Dict[type, str],
 ) -> None:
     """Append the sections of the sub-table(s) a field holds, if any."""
-    from ..physics.photo_reactions.shielding.config import ShieldingConfig
-
     members = _members(field.annotation)
     tables = [m for m in members if _is_model(m)]
     dicts = [m for m in members if get_origin(m) is dict]
+    plugins = _plugin_table(field)
 
-    if tables == [ShieldingConfig]:
-        sections.append(_shielding_section((*path, name), description))
+    if plugins is not None:
+        table, array = plugins
+        sections.append(_plugin_section((*path, name), description, table, array))
     elif len(tables) > 1:
         sections.append(_variants_section((*path, name), description, tables, default))
     elif tables:
@@ -216,32 +219,72 @@ def _variants_section(
     return "\n".join(parts)
 
 
-def _shielding_section(path: Tuple[str, ...], description: str) -> str:
-    """Section of a ``shielding`` table: one subsection per shielding plugin."""
-    from ..physics.photo_reactions.shielding import shielding_functions
-    from ..physics.photo_reactions.shielding.config import ShieldingConfig
+def _plugin_table(field: FieldInfo) -> Tuple[type[PluginTable], bool] | None:
+    """The plugin table a field holds and whether it holds a list of them, if it does."""
+    for member in _members(field.annotation):
+        array = get_origin(member) is list
+        for table in _members(get_args(member)[0]) if array else [member]:
+            if _is_model(table) and issubclass(table, PluginTable):
+                return table, array
 
-    default = ShieldingConfig.model_fields["type"].default
-    parts = [
-        f"## `{_table(path)}`\n\n{description}  Written as one table, e.g. "
-        '`shielding = { type = "leiden", shielded_by = ["self"] }`; its `type` '
-        "selects the shielding model and its other keys.\n"
+    return None
+
+
+def _plugin_section(
+    path: Tuple[str, ...], description: str, table: type[PluginTable], array: bool
+) -> str:
+    """Section of a plugin table (or list entry): its keys, then one subsection per
+    registered plugin with its settings and the reaction it is bound to."""
+    written = "Each entry is written" if array else "Written"
+    named = "name" in table.model_fields
+    name_key = ", name = ..." if named else ""
+    keys = "`name` names the entry and the other keys" if named else "the other keys"
+    fields = field_descriptions(table)
+    rows = [
+        _row(key, field, fields.get(key, ""), path, None)
+        for key, field in table.model_fields.items()
+        if key != "params"
     ]
+    parts = [
+        f"## `{_table(path, array)}`\n\n{description}  {written} as one flat table, "
+        f'`{{ type = "<plugin>"{name_key}, <its settings>... }}`: `type` selects the '
+        f"plugin, {keys} are its settings.\n\n"
+        f"{_TABLE_HEAD}\n" + "\n".join(rows) + "\n"
+    ]
+    plugins = table.registry().items()
     for (name, reaction), plugin in sorted(
-        shielding_functions().items(), key=lambda item: (item[0][0], item[0][1] or "")
+        plugins.items(), key=lambda item: (item[0][0], item[0][1] or "")
     ):
-        note = " (the default)" if name == default else ""
+        note = " (the default)" if name == table.default_type else ""
         only = f" — only for `{reaction}`" if reaction is not None else ""
-        parts.append(_variant(name, note + only, plugin.config_model(), path))
+        summary = _first_paragraph(type(plugin).__doc__)
+        parts.append(_variant(name, note + only, plugin.config_model(), path, summary))
+    if not plugins:
+        parts.append("No plugins of this kind are registered.\n")
 
     return "\n".join(parts)
 
 
+def _first_paragraph(doc: str | None) -> str:
+    """The first paragraph of a docstring, on one line."""
+    summary, _ = attribute_descriptions(doc)
+
+    return " ".join(summary.split("\n\n")[0].split())
+
+
 def _variant(
-    type_name: str, note: str, model: type[BaseModel], path: Tuple[str, ...]
+    type_name: str,
+    note: str,
+    model: type[BaseModel],
+    path: Tuple[str, ...],
+    summary: str | None = None,
 ) -> str:
-    """Subsection of one ``type`` of a type-selected table."""
-    summary, _ = attribute_descriptions(model.__doc__)
+    """Subsection of one ``type`` of a type-selected table.
+
+    *summary* is its text, by default the summary of *model*'s docstring.
+    """
+    if summary is None:
+        summary, _ = attribute_descriptions(model.__doc__)
     fields = field_descriptions(model)
     if not set(model.model_fields) - {"type"}:
         return f'### `type = "{type_name}"`{note}\n\n{summary}\n\nNo other keys.\n'
@@ -286,6 +329,10 @@ def _row(
 
 def _sub_table(name: str, field: FieldInfo, path: Tuple[str, ...]) -> str | None:
     """Header of the sub-table a field holds, if it holds one."""
+    plugins = _plugin_table(field)
+    if plugins is not None:
+        return _table((*path, name), plugins[1])
+
     members = _members(field.annotation)
     if any(_is_model(m) for m in members):
         return _table((*path, name))
@@ -351,9 +398,11 @@ def _is_model(member: Any) -> bool:
     return isinstance(member, type) and issubclass(member, BaseModel)
 
 
-def _table(path: Tuple[str, ...]) -> str:
-    """TOML table header of a key path."""
-    return "[" + ".".join(path) + "]"
+def _table(path: Tuple[str, ...], array: bool = False) -> str:
+    """TOML table header of a key path (``[[...]]`` for an entry of a list)."""
+    header = "[" + ".".join(path) + "]"
+
+    return f"[{header}]" if array else header
 
 
 def write_reference(path: Path = REFERENCE_PAGE) -> None:

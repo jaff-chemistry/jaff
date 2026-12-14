@@ -86,3 +86,93 @@ def test_table_cells_contain_no_raw_pipes(page):
         if line.startswith("| `"):
             cells = line.replace("\\|", "").split("|")
             assert len(cells) == 6, line
+
+
+RATE = '[network.reactions.reaction."<serialized>".rate_coefficient]'
+ENERGY = '[network.reactions.reaction."<serialized>".thermodynamics.energy_change]'
+
+
+def _list_section(page, header):
+    """The text of the array-of-tables section *header* (``[[...]]``)."""
+    return _section(page, f"[{header}]")
+
+
+@pytest.mark.parametrize(
+    "header",
+    [RATE, ENERGY, "[network.reactions.photo.shielding]"],
+)
+def test_plugin_tables_have_no_params_key(page, header):
+    section = _section(page, header)
+
+    assert "| `params` |" not in section
+    assert ".params]" not in page
+
+
+def test_plugin_tables_list_type_as_a_key(page):
+    assert "| `type` | string | required |" in _section(page, ENERGY)
+    assert '| `type` | string | `"leiden"` |' in _section(
+        page, "[network.reactions.photo.shielding]"
+    )
+
+
+def test_rate_coefficient_does_not_copy_the_energy_change_table(page):
+    assert "Same keys as" not in _section(page, RATE)
+
+
+@pytest.mark.parametrize(
+    ("header", "plugin", "reaction"),
+    [
+        (RATE, "glassgold_langer_1974", "H._CR__H+.e-"),
+        (RATE, "glassgold_langer_1974", "H2._CR__H2+.e-"),
+        (ENERGY, "dalgarno_mccray_1972", "H._CR__H+.e-"),
+        (ENERGY, "glassgold_2012_krumholz_2014", "H2._CR__H2+.e-"),
+        (ENERGY, "hollenbach_mckee_1979", "H.H._GRAIN__H2"),
+    ],
+)
+def test_each_plugin_has_a_subsection_with_its_reaction(page, header, plugin, reaction):
+    assert f'### `type = "{plugin}"` — only for `{reaction}`' in _section(page, header)
+
+
+def test_a_plugin_subsection_lists_its_settings(page):
+    section = _section(page, ENERGY)
+    start = section.index('### `type = "dalgarno_mccray_1972"`')
+    subsection = section[start : section.find("\n### ", start + 1)]
+
+    assert "| `secondary_ionizations` |" in subsection
+    assert '`"glassgold_langer_1974"` or `"none"`' in subsection
+
+
+@pytest.mark.parametrize(
+    ("parent", "key"),
+    [
+        ("[network.thermodynamics]", "heating_cooling_rate"),
+        ("[network.radiation]", "emissivity"),
+        ("[network.radiation]", "absorption_coefficient"),
+    ],
+)
+def test_plugin_lists_have_an_array_of_tables_section(page, parent, key):
+    header = f"[{parent[1:-1]}.{key}]"
+    row = next(
+        line for line in _section(page, parent).splitlines() if f"| `{key}` |" in line
+    )
+    section = _list_section(page, header)
+
+    assert f"See `[{header}]`." in row
+    assert "| `type` | string | required |" in section
+    assert "| `name` | string | unset |" in section
+
+
+def test_a_plugin_subsection_starts_with_the_plugin_summary(page):
+    section = _section(page, RATE)
+    start = section.index(
+        '### `type = "glassgold_langer_1974"` — only for `H._CR__H+.e-`'
+    )
+
+    assert section[start:].split("\n\n")[1].startswith("H is ionized at the primary rate")
+    assert "Base of the settings" not in section
+
+
+def test_a_list_without_plugins_says_so(page):
+    assert "No plugins of this kind are registered." in _list_section(
+        page, "[network.thermodynamics.heating_cooling_rate]"
+    )

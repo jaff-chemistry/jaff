@@ -409,6 +409,9 @@ into a fresh registry per test with `install(monkeypatch)`.
       `config_model()`, or none
 - [x] Plugin class subclasses the kind's base, sets `name` (and `reaction` for a
       per-reaction kind) and is decorated with the kind's `register`
+- [x] Plugin class docstring opens with a one-paragraph summary: the
+      [configuration reference](../user-guide/configuration/reference.md) lists each
+      plugin under its table with that paragraph, its reaction and its settings
 - [x] Its method returns an expression in the network's symbols, in the kind's units
 - [x] Placed in the kind's folder (a reaction's folder named by its exact
       serialization); every folder has an `__init__.py`; no folder or module on the
