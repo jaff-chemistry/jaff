@@ -1,4 +1,5 @@
 ---
+description: "Expose new network data to templates."
 tags:
     - Development
 icon: phosphor/squares-four

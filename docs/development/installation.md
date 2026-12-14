@@ -1,4 +1,5 @@
 ---
+description: "An editable development install with the dev tooling."
 tags:
     - Development
     - Installation

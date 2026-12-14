@@ -1,4 +1,5 @@
 ---
+description: "Networks, species, reactions, templates and configuration on one page."
 tags:
     - Introduction
 icon: phosphor/stack

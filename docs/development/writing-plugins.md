@@ -1,4 +1,5 @@
 ---
+description: "Rate, energy, heating and radiation plugins in plugins/."
 tags:
     - Development
 icon: phosphor/cube

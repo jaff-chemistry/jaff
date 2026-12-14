@@ -1,4 +1,5 @@
 ---
+description: "Generate code from Python with the Codegen class, without templates."
 tags:
     - User-guide
     - Code-generation

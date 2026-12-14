@@ -1,5 +1,7 @@
 # ABOUTME: jaff.config package: re-exports the package paths and the bundled
 # ABOUTME: network / template listings and network-name resolution
+"""Configuration: the ``jaff.toml`` / ``jaffgen.toml`` models, paths and bundled data."""
+
 from ._config import (
     CONFIG_DIR,
     DATA_DIR,

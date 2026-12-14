@@ -1,4 +1,5 @@
 ---
+description: "Load a network, inspect it and generate solver code in a few minutes."
 tags:
     - Introduction
 icon: phosphor/rocket-launch

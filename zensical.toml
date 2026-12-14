@@ -7,7 +7,7 @@ copyright = "Copyright &copy; 2025 JAFF Team"
 docs_dir = "docs"
 site_dir = "site"
 dev_addr = "localhost:8000"
-extra_css = ["stylesheets/extra.css?v=41"]
+extra_css = ["stylesheets/extra.css?v=42"]
 repo_url = "https://github.com/jaff-chemistry/jaff"
 repo_name = "jaff-chemistry/jaff"
 edit_uri = "edit/main/docs/"
@@ -15,6 +15,7 @@ extra_javascript = [
   "javascripts/mathjax.js",
   "https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js",
   "javascripts/nav-indicator.js",
+  "javascripts/tab-menu.js",
   "javascripts/page-transition.js"
 ]
 nav = [

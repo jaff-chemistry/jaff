@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import importlib
 import inspect
+import json
 import posixpath
 import re
 import shutil
@@ -323,8 +324,13 @@ def _package_nav(package: _Package, indent: str, prefix: str) -> List[str]:
     return lines
 
 
-def _front_matter(*tags: str) -> str:
-    return "---\ntags:\n" + "".join(f"    - {tag}\n" for tag in tags) + "---\n"
+def _front_matter(*tags: str, description: str = "") -> str:
+    # The description is a JSON string, which is valid YAML; the tab menus show it
+    head = f"description: {json.dumps(description)}\n" if description else ""
+
+    return (
+        "---\n" + head + "tags:\n" + "".join(f"    - {tag}\n" for tag in tags) + "---\n"
+    )
 
 
 def _root_page(packages: List[_Package]) -> str:
@@ -343,7 +349,8 @@ def _root_page(packages: List[_Package]) -> str:
 def _package_page(package: _Package) -> str:
     doc = _griffe(package.name).docstring
     parts = [
-        f"{_front_matter('Api')}\n# {package.name}\n",
+        f"{_front_matter('Api', description=_summary(package.module.__doc__))}\n"
+        f"# {package.name}\n",
         _GENERATED + "\n",
         _sections(doc, skip=()) if doc else "",
     ]

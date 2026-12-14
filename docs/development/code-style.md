@@ -1,4 +1,5 @@
 ---
+description: "Python version, formatting, typing and naming conventions."
 tags:
     - Development
 icon: phosphor/chart-bar

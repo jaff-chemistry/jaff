@@ -1,4 +1,5 @@
 ---
+description: "How docstrings become the API reference."
 tags:
     - Development
     - Documentation

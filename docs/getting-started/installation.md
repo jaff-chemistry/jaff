@@ -1,4 +1,5 @@
 ---
+description: "Install JAFF with pip or uv, and check that it works."
 tags:
     - Introduction
     - Installation

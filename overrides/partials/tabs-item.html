@@ -1,0 +1,82 @@
+{#-
+  Theme's tabs-item.html plus a hover menu per tab: each tab with two or more
+  entries carries a <template class="jaff-tab-menu-data"> listing its sections or
+  pages (title, link, the page's front-matter description), which
+  javascripts/tab-menu.js turns into the glass dropdown. A section links to its
+  index page and shows that page's description.
+-#}
+{% macro render_content(nav_item, ref) %}
+  {% set ref = ref or nav_item %}
+  {{ ref.title or nav_item.title }}
+{% endmacro %}
+{% macro render_menu(ref) %}
+  {% set m = namespace(count = 0) %}
+  {% for child in ref.children or [] %}
+    {% if not child.is_index %}
+      {% set m.count = m.count + 1 %}
+    {% endif %}
+  {% endfor %}
+  {% if m.count > 1 %}
+    <template class="jaff-tab-menu-data">
+      {% for child in ref.children %}
+        {% if not child.is_index %}
+          {% set page = namespace(item = child) %}
+          {% if child.children %}
+            {% set page.item = none %}
+            {% for grand in child.children %}
+              {% if grand.is_index and page.item is none %}
+                {% set page.item = grand %}
+              {% endif %}
+            {% endfor %}
+            {% if page.item is none %}
+              {% set page.item = child.children | first %}
+            {% endif %}
+          {% endif %}
+          {% if page.item and page.item.url is not none %}
+            <a class="jaff-tab-menu__item{% if child.active %} jaff-tab-menu__item--active{% endif %}" href="{{ page.item.url | url }}">
+              <span class="jaff-tab-menu__title">{{ child.title }}</span>
+              {% if page.item.meta and page.item.meta.description %}
+                <span class="jaff-tab-menu__text">{{ page.item.meta.description }}</span>
+              {% endif %}
+            </a>
+          {% endif %}
+        {% endif %}
+      {% endfor %}
+    </template>
+  {% endif %}
+{% endmacro %}
+{% macro render(nav_item, ref) %}
+  {% set ref = ref or nav_item %}
+  {% set class = "md-tabs__item" %}
+  {% if ref.active %}
+    {% set class = class ~ " md-tabs__item--active" %}
+  {% endif %}
+  {% if nav_item.children %}
+    {% set _ = namespace(index = none) %}
+      {% if "navigation.indexes" in features %}
+      {% for item in nav_item.children %}
+        {% if item.is_index and _.index is none %}
+          {% set _.index = item %}
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+    {% set index = _.index %}
+    {% set first = index or nav_item.children | first %}
+    {% if first.children %}
+      {{ render(first, ref) }}
+    {% else %}
+      <li class="{{ class }}">
+        <a href="{{ first.url | url }}" class="md-tabs__link">
+          {{ render_content(first, ref) }}
+        </a>
+        {{ render_menu(ref) }}
+      </li>
+    {% endif %}
+  {% else %}
+    <li class="{{ class }}">
+      <a href="{{ nav_item.url | url }}" class="md-tabs__link">
+        {{ render_content(nav_item) }}
+      </a>
+    </li>
+  {% endif %}
+{% endmacro %}

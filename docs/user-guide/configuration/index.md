@@ -1,4 +1,5 @@
 ---
+description: "jaff.toml and jaffgen.toml: one schema, plugins and data tables."
 icon: phosphor/sliders
 tags:
     - User-guide

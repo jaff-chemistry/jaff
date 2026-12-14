@@ -1,4 +1,5 @@
 ---
+description: "What each package under src/jaff owns, and how data flows."
 tags:
     - Development
 icon: phosphor/stack

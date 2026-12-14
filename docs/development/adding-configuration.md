@@ -1,4 +1,5 @@
 ---
+description: "Add a setting to jaff.toml and jaffgen.toml."
 tags:
     - Development
     - Configuration

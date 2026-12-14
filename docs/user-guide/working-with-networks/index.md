@@ -1,4 +1,5 @@
 ---
+description: "Inspect species, reactions and elements, and export a network."
 tags:
     - User-guide
     - Network

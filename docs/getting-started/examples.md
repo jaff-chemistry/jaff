@@ -1,4 +1,5 @@
 ---
+description: "marimo notebooks that walk through JAFF feature by feature."
 tags:
     - Introduction
     - Examples
