@@ -59,6 +59,13 @@ The two sets of starting values differ by 1e-7 in C/C⁺ (and therefore e⁻). T
 the equilibrium depends only on the element totals and the parameters, which are the same in both. The codes
 agree with the reference to ~1e-14.
 
+## Known difference below 100 K
+
+Athena++ evaluates the H₂–electron cooling fit of Glover (2015, Appendix A1) at all T < 500 K, but
+it is valid for 100 < T < 500 K and diverges below (10^49 at 20 K). The network sets the term to 0
+below 100 K. Equilibria colder than 100 K therefore differ from this reference by up to 7.4e-8 in T
+and 4.5e-7 in the abundances (HCO⁺).
+
 ## Temperature
 
 | | Reference | Codes |
