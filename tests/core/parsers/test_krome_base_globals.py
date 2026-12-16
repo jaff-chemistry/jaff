@@ -77,9 +77,7 @@ def test_var_overrides_a_shortcut(tmp_path):
 
 
 def test_bundled_popsicle_rates_use_no_undefined_shortcut():
-    net = Network(
-        str(REPO_ROOT / "networks" / "popsicle_semenov" / "react_popsicle_semenov.jet")
-    )
+    net = Network(str(REPO_ROOT / "networks" / "popsicle" / "react_popsicle.jet"))
     names = {
         str(s)
         for r in net.reactions
