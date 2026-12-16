@@ -1,4 +1,5 @@
 ---
+description: "Inspect species, reactions and elements, and export a network."
 tags:
     - User-guide
     - Network
@@ -7,7 +8,7 @@ icon: phosphor/graph
 
 # Working with Networks
 
-Once a network is loaded, JAFF exposes a rich set of attributes and methods for inspecting species, reactions, and elements — and for exporting the network in various formats.
+Once a network is loaded, JAFF exposes a rich set of attributes and methods for **inspecting species, reactions, and elements** — and for **exporting the network** in various formats.
 
 ```python
 from jaff import Network
@@ -22,52 +23,60 @@ print(f"Elements:  {net.elements.count}")
 
 <div class="grid cards" markdown>
 
-- :phosphor-flask:{ .sm .middle } **Network**
+- [:phosphor-flask: Network :octicons-arrow-right-24:{ .jaff-card-arrow }](network.md)
 
-    ***
+    The top-level class: constructor options, attributes and export methods.
 
-    Top-level `Network` class: constructor options, key attributes, export methods, and stoichiometry matrices.
+    `Network` *Export* *Stoichiometry*
+    { .jaff-pills }
 
-    [:octicons-arrow-right-24: Network](network.md)
+- [:phosphor-sliders: Configuration :octicons-arrow-right-24:{ .jaff-card-arrow }](../configuration/index.md)
 
-- :phosphor-sliders:{ .sm .middle } **Network Configuration**
+    The `[network]` settings, and how the configuration layers stack.
 
-    ***
+    `jaff.toml` `jaffgen.toml` *Plugins*
+    { .jaff-pills }
 
-    The network's `jaff.toml`: per-reaction and global temperature-cutoff (`clip` / `extrapolate`) behaviour, and how it composes with `jaffgen.toml`.
+- [:phosphor-dna: Species :octicons-arrow-right-24:{ .jaff-card-arrow }](species.md)
 
-    [:octicons-arrow-right-24: jaff.toml](jaff-toml.md)
+    Look up and filter species; mass, charge and composition.
 
-- :phosphor-dna:{ .sm .middle } **Species**
+    `Specie` `Species`
+    { .jaff-pills }
 
-    ***
+- [:phosphor-atom: Elements :octicons-arrow-right-24:{ .jaff-card-arrow }](elements.md)
 
-    Work with individual `Specie` objects and the `Species` catalogue: lookup, filtering, mass, charge, and elemental composition.
+    The element catalogue derived from the species.
 
-    [:octicons-arrow-right-24: Species](species.md)
+    `Elements` *Density matrix* *Truth matrix*
+    { .jaff-pills }
 
-- :phosphor-atom:{ .sm .middle } **Elements**
+- [:phosphor-lightning: Reactions :octicons-arrow-right-24:{ .jaff-card-arrow }](reactions.md)
 
-    ***
+    Filter reactions, check conservation and read rate expressions.
 
-    Query the `Elements` catalogue derived from all species: density matrices, truth matrices, atomic properties.
+    `Reaction` `Reactions`
+    { .jaff-pills }
 
-    [:octicons-arrow-right-24: Elements](elements.md)
+- [:phosphor-function: Analysis mode :octicons-arrow-right-24:{ .jaff-card-arrow }](analysis.md)
 
-- :phosphor-lightning:{ .sm .middle } **Reactions**
+    Numeric values for parameters, densities and functions, to evaluate rates.
 
-    ***
+    `net.analysis` *Evaluate*
+    { .jaff-pills }
 
-    Inspect individual `Reaction` objects and the `Reactions` catalogue: filtering, conservation checks, rate expressions, and code generation.
+- [:phosphor-graph: Visualization :octicons-arrow-right-24:{ .jaff-card-arrow }](visualization.md)
 
-    [:octicons-arrow-right-24: Reactions](reactions.md)
+    Graph and stoichiometry figures, coloured by rate or rate coefficient.
 
-- :phosphor-terminal-window:{ .sm .middle } **jaffx CLI**
+    `net.visualize` *Graph* *Matrix*
+    { .jaff-pills }
 
-    ***
+- [:phosphor-terminal-window: jaffx CLI :octicons-arrow-right-24:{ .jaff-card-arrow }](jaffx.md)
 
-    Quick network inspection and rate-coefficient export from the command line — without running the full code-generation pipeline.
+    Inspect a network and export rate coefficients from the command line.
 
-    [:octicons-arrow-right-24: jaffx](jaffx.md)
+    `jaffx` *CLI*
+    { .jaff-pills }
 
 </div>

@@ -1,4 +1,4 @@
-# ABOUTME: GET command: substitute properties of a species, reaction, element or aux func
+# ABOUTME: GET command: substitute properties of one entity (species, reaction, band...)
 # ABOUTME: Each body line keeps its indentation; REPLACE runs on every rendered line
 
 from __future__ import annotations
@@ -21,13 +21,18 @@ _KIND_NAMES = {
     "specie": "a species",
     "reaction": "a reaction",
     "aux": "an auxiliary function",
+    "band": "a radiation band number",
 }
 
 
 def _has_entity(ctx: RenderContext, kind: str, entity: str) -> bool:
     """Whether *entity* exists as *kind* and resolves to a single item for GET."""
     if kind == "aux":
-        return entity in ctx.net.spec.aux_funcs
+        return entity in ctx.net.prescriptions
+
+    if kind == "band":
+        nbands = ctx.net.radiation.nbands if ctx.net.radiation else 0
+        return entity.isdecimal() and int(entity) < nbands
 
     if entity not in KINDS[kind](ctx):
         return False

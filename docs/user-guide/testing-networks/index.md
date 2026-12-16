@@ -1,4 +1,5 @@
 ---
+description: "Physics tests to check a generated network inside your host code."
 tags:
     - User-guide
     - Testing
@@ -7,35 +8,32 @@ icon: phosphor/flask
 
 # Testing Networks
 
-JAFF generates the chemistry — the rate coefficients, the right-hand side, the Jacobian — but not the integrator. A generated network is therefore only testable once it runs inside a host code, and the host code is yours: FLASH, an AMReX application, a Kokkos kernel, a Python driver, or something written for your own project.
+JAFF generates the chemistry — the rate coefficients, the right-hand side, the Jacobian — but **not the integrator**. A generated network is therefore only testable once it runs inside a host code, and **the host code is yours**: FLASH, an AMReX application, a Kokkos kernel, a Python driver, or something written for your own project.
 
-This section describes three tests you can run against any such host. They are stated as physics rather than as build instructions: initial conditions, what to integrate, what to record, and what result to expect. Nothing here assumes a particular simulation code, build system, or platform.
+This section describes three tests you can run against any such host. They are **stated as physics** rather than as build instructions: initial conditions, what to integrate, what to record, and what result to expect. Nothing here assumes a particular simulation code, build system, or platform.
 
 <div class="grid cards" markdown>
 
-- :phosphor-lightning:{ .sm .middle } **cie_h**
+- [:phosphor-lightning: cie_h :octicons-arrow-right-24:{ .jaff-card-arrow }](cie-h.md)
 
-    ***
+    Two reactions whose equilibrium ionization is closed-form in temperature.
 
-    Two reactions, fixed temperature. The equilibrium ionization fraction is a closed-form function of temperature alone, which makes it a quick check that the rates are right.
+    *2 reactions* *Analytic*
+    { .jaff-pills }
 
-    [:octicons-arrow-right-24: Collisional ionization equilibrium](cie-h.md)
+- [:phosphor-function: h2form :octicons-arrow-right-24:{ .jaff-card-arrow }](h2form.md)
 
-- :phosphor-function:{ .sm .middle } **h2form**
+    One constant-rate reaction with an exact solution: tests the integrator alone.
 
-    ***
+    *1 reaction* *Exact solution*
+    { .jaff-pills }
 
-    One reaction, constant rate, exact solution. No temperature dependence, so it isolates the integrator and the Jacobian from the chemistry.
+- [:phosphor-chart-line: GOW :octicons-arrow-right-24:{ .jaff-card-arrow }](gow.md)
 
-    [:octicons-arrow-right-24: H₂ formation](h2form.md)
+    Chemistry and thermal balance together; reproduces a published equilibrium curve.
 
-- :phosphor-chart-line:{ .sm .middle } **GOW**
-
-    ***
-
-    Fifty reactions, custom rate functions, tabulated cooling, and a thermal balance solved together with the chemistry. Reproduces a published equilibrium curve.
-
-    [:octicons-arrow-right-24: GOW equilibrium](gow.md)
+    *50 reactions* *Cooling tables* *Thermal balance*
+    { .jaff-pills }
 
 </div>
 
@@ -47,7 +45,7 @@ This section describes three tests you can run against any such host. They are s
 | [`h2form`](h2form.md) | 1         | irrelevant  | closed-form time solution | integrator accuracy, Jacobian, duplicate-reactant sign |
 | [`GOW`](gow.md)       | ~50       | **solved**  | published reference curve | auxiliary functions, tables, heating/cooling coupling  |
 
-Running them in this order helps: a wrong rate coefficient breaks the GOW curve too, but `cie_h` points at the rate coefficient directly, which GOW does not.
+Running them in this order helps: a wrong rate coefficient breaks the GOW curve too, but `cie_h` **points at the rate coefficient directly**, which GOW does not.
 
 ## The common shape
 
@@ -58,7 +56,7 @@ All three are **one-zone** (0D) tests: no grid, no transport, no gravity, just a
     de/dt   = Γ(n, T) - Λ(n, T)              (GOW only)
 ```
 
-If your host code is a full hydrodynamics application, disable hydrodynamics for these runs. You usually still need the mesh machinery compiled in to declare the variables, but an active hydro solver imposes a sound-crossing timestep that slows a chemistry-only run down without adding anything.
+If your host code is a full hydrodynamics application, **disable hydrodynamics** for these runs. You usually still need the mesh machinery compiled in to declare the variables, but an active hydro solver imposes a sound-crossing timestep that slows a chemistry-only run down without adding anything.
 
 The recipe in every case:
 
@@ -81,9 +79,9 @@ The recipe in every case:
 !!! warning "Number densities, not mass fractions"
     Every quantity in these tests — initial conditions, reference tables, tolerances — is a **number density in cm⁻³**, or a ratio of two of them. If your host code carries mass fractions internally, convert on the way in and on the way out (`n_i = ρ X_i / (A_i m_u)`).
 
-    This matters most for electrons: the electron mass fraction is ~5×10⁻⁴ of the proton's at the same number density, so a fully ionized gas still shows `X_e ≈ 0`. Judging ionization by mass fraction can make a correct run look like nothing happened.
+    This matters most for **electrons**: the electron mass fraction is ~5×10⁻⁴ of the proton's at the same number density, so a fully ionized gas still shows `X_e ≈ 0`. Judging ionization by mass fraction can make a correct run look like nothing happened.
 
-Species names in generated code are normalized: lowercase, `+` becomes `j`, `-` becomes `k`, and the electron is `e`. So `H+` is `hj`, and the electron index is `idx_e`. The reference tables use readable names instead (`Hp`, `e`), with the mapping given on each test page.
+Species names in generated code are **normalized**: lowercase, `+` becomes `j`, `-` becomes `k`, and the electron is `e`. So `H+` is `hj`, and the electron index is `idx_e`. The reference tables use readable names instead (`Hp`, `e`), with the mapping given on each test page.
 
 ## Solver settings that affect the outcome
 
@@ -105,14 +103,14 @@ Two more worth checking:
 
 ## Reference data
 
-The tables live in [`benchmarks/`](https://github.com/jaff-chemistry/jaff/tree/main/benchmarks), one directory per network. Each file carries its provenance, conditions, and column names in a comment header.
+The tables live in [`benchmarks/`](https://github.com/jaff-chemistry/jaff/tree/main/benchmarks), **one directory per network**. Each file carries its provenance, conditions, and column names in a comment header.
 
-The `cie_h` and `h2form` references were produced with JAFF itself (`python_solve_ivp` template + SciPy LSODA at `rtol = 1e-12`) and verified against their analytic solutions before being committed; the deviation is quoted in each header and sets the accuracy floor of the reference. The GOW tables come from Munan Gong's PDR code with the parameters of Gong+2017, so that test compares against an independent implementation rather than against JAFF itself.
+The `cie_h` and `h2form` references were produced with JAFF itself (`python_solve_ivp` template + SciPy LSODA at `rtol = 1e-12`) and verified against their **analytic solutions** before being committed; the deviation is quoted in each header and sets the accuracy floor of the reference. The `cie_h` reference was made with an earlier version of that network's rates and is being regenerated; until then, use the values on the [cie_h page](cie-h.md). The GOW tables come from Munan Gong's PDR code with the parameters of Gong+2017, so that test compares against an **independent implementation** rather than against JAFF itself.
 
 ## What a passing result looks like
 
-Agreement is judged per test, and the thresholds on each page are starting points rather than fixed limits — a first-order integrator at loose tolerance will sit further from the reference than a high-order one, which is fine. What should not depend on the integrator:
+Agreement is judged per test, and the thresholds on each page are **starting points rather than fixed limits** — a first-order integrator at loose tolerance will sit further from the reference than a high-order one, which is fine. What should not depend on the integrator:
 
-- conserved quantities stay conserved (H nuclei, charge) to near round-off;
-- equilibrium values are reached and are independent of the path taken to them;
-- disagreement shrinks when you tighten tolerances. If it does not, the cause is something other than tolerance.
+- **conserved quantities stay conserved** (H nuclei, charge) to near round-off;
+- **equilibrium values are reached** and are independent of the path taken to them;
+- **disagreement shrinks** when you tighten tolerances. If it does not, the cause is something other than tolerance.

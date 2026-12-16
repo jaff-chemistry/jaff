@@ -17,6 +17,11 @@ jobs:
             matrix:
                 os: [ubuntu-latest, macos-latest, windows-latest]
                 python-version: ['3.11', '3.12', '3.13']
+                include:
+                    # the one job that measures and uploads coverage
+                    - os: ubuntu-latest
+                      python-version: '3.12'
+                      coverage: true
 
         steps:
             - uses: actions/checkout@v4
@@ -50,12 +55,20 @@ jobs:
                   restore-keys: |
                       jaff-data-v3-${{ matrix.os }}-
 
+            # Coverage is informational (uploaded to Codecov, never enforced), so only the
+            # job that uploads it measures it: its tracer slows every test. Python 3.11
+            # has no sys.monitoring, so coverage falls back to the line tracer there,
+            # which made 3.11 run 2-3x slower than 3.12; on 3.12+ sysmon keeps the cost
+            # low (the default tracer made the generated Python solvers' tests ~30x
+            # slower). Tests run in parallel (pytest-xdist, one worker per core);
+            # worksteal rebalances the long GOW benchmark and template tests.
             - name: Run tests with pytest
-              run: |
-                  uv run pytest tests/ -v --cov=jaff --cov-report=xml --cov-report=term
+              env:
+                  COVERAGE_CORE: sysmon
+              run: uv run pytest tests/ -v -n auto --dist worksteal ${{ matrix.coverage && '--cov=jaff --cov-report=xml --cov-report=term' || '' }}
 
             - name: Upload coverage to Codecov
-              if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+              if: matrix.coverage
               uses: codecov/codecov-action@v4
               with:
                   token: ${{ secrets.CODECOV_TOKEN }}

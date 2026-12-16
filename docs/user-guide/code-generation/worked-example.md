@@ -14,7 +14,7 @@ compiled to produce a program that integrates the chemistry in time.
 
 The layout mirrors the way things work in production. A real target code already
 owns its ODE-integration infrastructure — solvers, time-stepping, drivers — in
-its own files; JAFF only supplies a generated file holding the right-hand side
+its own files; **JAFF only supplies a generated file** holding the right-hand side
 (RHS) and Jacobian of the network along with other required properties.
 So the example is split across three files:
 
@@ -46,18 +46,18 @@ H2 -> H + H     []   2.00e-9*exp(-1.0e2/tgas)
 ```
 
 Both rates are plain functions of the gas temperature `tgas`, so the generated
-code is self-contained — no photochemistry, cosmic-ray, or extinction symbols to
-supply at runtime. Species are indexed in load order: `H` is `0`, `H2` is `1`.
+code is **self-contained** — no photochemistry, cosmic-ray, or extinction symbols to
+supply at runtime. Species are **indexed in load order**: `H` is `0`, `H2` is `1`.
 
 ---
 
 ## 2. The template
 
-The template produces **only** the network-specific code: the species/reaction
+The template produces only the **network-specific code**: the species/reaction
 counts, the ODE right-hand side, and the analytic Jacobian. There is no solver
 and no `main` here — those belong to the host code (sections 4 and 5). The
 output is a header the rest of the program `#include`s. Save it as `chem_rhs.hpp`.
-The `$$JAFF` blocks are the only generated regions — everything else is C++ copied
+The `$$JAFF` blocks are **the only generated regions** — everything else is C++ copied
 through untouched.
 
 ```cpp
@@ -84,30 +84,30 @@ inline void derivatives(const double* nden, double tgas, double* f) {
 inline void jacobian(const double* nden, double tgas, double** J) {
     for (int i = 0; i < NSPEC; ++i)
         for (int j = 0; j < NSPEC; ++j) J[i][j] = 0.0;
-    $$JAFF REPEAT idx, expr IN jacobian
-    J[$idx$][$idx$] = $expr$;
+    $$JAFF REPEAT idx, jac IN jacobian
+    J[$idx$][$idx$] = $jac$;
     $$JAFF END
 }
 ```
 
 Three directives carry the whole template:
 
-- **`SUB nspec, nreact`** swaps the `$nspec$` / `$nreact$` tokens for the counts.
-- **`REPEAT idx, ode IN odes`** emits one `f[$idx$] = $ode$;` line per species,
+- `SUB nspec, nreact` swaps the `$nspec$` / `$nreact$` tokens for the counts.
+- `REPEAT idx, ode IN odes` emits one `f[$idx$] = $ode$;` line per species,
   filling `$idx$` with the species index and `$ode$` with the full
   dn/dt expression. The
   [`odes`](template-syntax.md#expression-generating-properties)
   collection inlines the rate coefficients, so the rates never need a separate
   array here.
-- **`REPEAT idx, expr IN jacobian`** emits the analytic Jacobian. It is a 2D
+- `REPEAT idx, jac IN jacobian` emits the analytic Jacobian. It is a 2D
   collection, so the body carries two `$idx$` tokens (row, then column) and one
-  `$expr$`. JAFF differentiates the ODEs symbolically and writes only the
+  `$jac$`. JAFF differentiates the ODEs symbolically and writes only the
   **non-zero** `J[i][j]` entries — which is why the function clears `J` to zero
   first. The implicit solver in section 4 needs this matrix; an explicit method
   would not.
 
 The Jacobian is written into a 2D array passed as `double** J`, indexed
-`J[i][j]`. The double-pointer form carries no compile-time size, so the
+`J[i][j]`. The double-pointer form **carries no compile-time size**, so the
 integrator in section 4 can allocate `J` at runtime from the `nspec` it is given
 and stay completely network-independent — it never has to know `NSPEC`. The
 generated code uses `NSPEC` only as the loop bound when it clears `J`, since here
@@ -115,7 +115,7 @@ it is the file that owns that constant.
 
 The target language (C++) is read from the `.hpp` extension; a template with an
 unknown extension would declare it with a `$$JAFF LANG` line. A directive is
-any line whose first non-blank text is `$$JAFF`, so it needs no comment prefix
+any line whose first non-blank text is `$$JAFF`, so it **needs no comment prefix**
 and can be indented to match the surrounding code. The generated code uses the names `nden` and `tgas`, so the host code below speaks
 the same names — no remapping needed.
 
@@ -136,14 +136,16 @@ Run `jaffgen` over the template, pointing it at the network:
 jaffgen --network toy.jet --files chem_rhs.hpp --outdir generated/
 ```
 
-```text
+```{ .text .output }
 INFO     Network loaded successfully!
-INFO     chem_rhs.hpp created at .../generated
+INFO     chem_rhs.hpp created at .../generated/toy_custom_20261031-101500
 INFO     Successfully generated files
 ```
 
-The expanded file keeps its name and lands in `generated/chem_rhs.hpp`. The
-directive lines survive in the output (echoed as comments), with the generated content
+The expanded file keeps its name and **lands in a new run folder**,
+`generated/toy_custom_<date>-<time>/chem_rhs.hpp` (see
+[run folders](jaffgen.md#run-folders)); copy it next to your sources. The
+directive lines **survive in the output** (echoed as comments), with the generated content
 spliced in beneath them:
 
 ```cpp
@@ -165,7 +167,7 @@ inline void derivatives(const double* nden, double tgas, double* f) {
 inline void jacobian(const double* nden, double tgas, double** J) {
     for (int i = 0; i < NSPEC; ++i)
         for (int j = 0; j < NSPEC; ++j) J[i][j] = 0.0;
-    // $$JAFF REPEAT idx, expr IN jacobian
+    // $$JAFF REPEAT idx, jac IN jacobian
     J[0][0] = -6.9282032302755097e-9*std::pow(tgas, -0.5)*nden[0];
     J[0][1] = 4.0000000000000002e-9*std::exp(-100.0/tgas);
     J[1][0] = 3.4641016151377549e-9*std::pow(tgas, -0.5)*nden[0];
@@ -176,7 +178,7 @@ inline void jacobian(const double* nden, double tgas, double** J) {
 
 Each `J[i][j]` is the partial derivative of `f[i]` with respect to
 `nden[j]` — here all four entries are non-zero, but on a real network the
-Jacobian is sparse and JAFF emits only the entries that survive differentiation.
+Jacobian is sparse and JAFF **emits only the entries that survive differentiation**.
 
 ---
 
@@ -188,7 +190,7 @@ small backward-Euler step. Save it as `integrator.hpp`.
 
 The integrator is **network-independent**: it names no species, takes the species
 count `nspec` as a plain `int` argument, and works on `double**` matrices it
-allocates at runtime. It never includes the generated header — it only needs the
+allocates at runtime. It **never includes the generated header** — it only needs the
 RHS and Jacobian, which the driver hands it as function pointers. The same solver
 drives a two-species toy and a thousand-species network without recompilation.
 
@@ -270,7 +272,7 @@ network's chemistry directly.
 
 ## 5. The driver
 
-Finally, the host driver wires the two halves together: it `#include`s the
+Finally, the host driver **wires the two halves together**: it `#include`s the
 JAFF-generated header and the integrator, sets the initial conditions, and runs
 the time loop. Save it as `main.cpp`.
 
@@ -279,8 +281,8 @@ the time loop. Save it as `main.cpp`.
 // Hand-written host code. It includes the JAFF-generated RHS/Jacobian header and
 // the integrator infrastructure, then wires the two together.
 #include <cstdio>
-#include "generated/chem_rhs.hpp"   // generated by JAFF: NSPEC, derivatives, jacobian
-#include "integrator.hpp"           // host infrastructure: backward_euler_step
+#include "chem_rhs.hpp"     // generated by JAFF: NSPEC, derivatives, jacobian
+#include "integrator.hpp"   // host infrastructure: backward_euler_step
 
 int main() {
     double nden[NSPEC] = {1.0e6, 0.0};   // start fully atomic: H, H2
@@ -301,8 +303,8 @@ int main() {
 
 `NSPEC`, `derivatives`, and `jacobian` come from the generated header; the loop
 and `backward_euler_step` come from the host. Re-running `jaffgen` after a
-network change regenerates `generated/chem_rhs.hpp` in place and leaves
-`integrator.hpp` and `main.cpp` untouched.
+network change writes a fresh `chem_rhs.hpp` in a new run folder; copy it over
+the old one, and `integrator.hpp` and `main.cpp` **stay untouched**.
 
 ---
 
@@ -315,7 +317,7 @@ g++ -O2 -std=c++17 main.cpp -o toy_solver
 ./toy_solver
 ```
 
-```text
+```{ .text .output }
       t[s]         n(H)        n(H2)       H_nuclei
          0   1.0000e+06   0.0000e+00   1.000000e+06
      40000   1.1649e+05   4.4175e+05   1.000000e+06
@@ -327,13 +329,13 @@ g++ -O2 -std=c++17 main.cpp -o toy_solver
 
 The atomic hydrogen converts to H₂ and settles toward chemical equilibrium, and
 the last column — total H nuclei, `n(H) + 2·n(H2)` — stays pinned at `1.0e6`,
-the conservation check that says the integrator and the generated right-hand
+**the conservation check** that says the integrator and the generated right-hand
 side agree. Plotting every step makes the approach to equilibrium plain:
 
 ![Abundances of H and H₂ versus time, relaxing to chemical equilibrium](../../assets/figures/code-generation/toy_abundances_light.png#only-light){ width="640" }
 ![Abundances of H and H₂ versus time, relaxing to chemical equilibrium](../../assets/figures/code-generation/toy_abundances_dark.png#only-dark){ width="640" }
 
-This split is the whole point of the workflow. The chemistry stays in the
+**This split is the whole point of the workflow.** The chemistry stays in the
 network file, the solver infrastructure stays in your repo, and a single
 `jaffgen` command keeps the generated RHS and Jacobian in sync with the network
 — without ever editing the host code by hand.
@@ -350,5 +352,5 @@ network file, the solver infrastructure stays in your repo, and a single
 
 - [Template Syntax](template-syntax.md) — every directive, property, and option.
 - [jaffgen CLI](jaffgen.md) — inputs, built-in templates, and options.
-- [`Codegen`](../../api/codegen/codegen/index.md) — the low-level generator behind the `odes`/`rates`/`jacobian` collections.
-- [`Builder`](../../api/codegen/builder/index.md) — ready-made solver templates when you don't want to write your own.
+- [`Codegen`](../../reference/codegen/codegen/index.md) — the low-level generator behind the `odes`/`rates`/`jacobian` collections.
+- [Built-in templates](jaffgen.md) — ready-made solver projects (`jaffgen --template <name>`) when you don't want to write your own.

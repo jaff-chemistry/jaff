@@ -1,4 +1,6 @@
 #! /usr/bin/env bash
+# ABOUTME: Sets up the repository's .venv from uv.lock (installing uv first if missing)
+# ABOUTME: Usage: scripts/setup_venv.sh [--user | --dev]; --dev adds the dev extra
 
 run_command() {
     if ! "$@"; then
@@ -34,30 +36,33 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-if ! command -v curl; then
-    echo "Curl not found. Please install curl to continue"
-    exit 1
-fi
+if ! command -v uv >/dev/null; then
+    if ! command -v curl >/dev/null; then
+        echo "uv is not installed and curl was not found to install it."
+        echo "Install curl, or install uv yourself: https://docs.astral.sh/uv/"
+        exit 1
+    fi
 
-if ! command -v uv; then
     echo "uv not installed. Installing uv ..."
     if ! curl -LsSf https://astral.sh/uv/install.sh | sh; then
         echo "Unable to install uv. Please install uv to continue"
+        exit 1
     fi
     export PATH="$HOME/.local/bin:$PATH"
 fi
 
-if ! command -v uv; then
+if ! command -v uv >/dev/null; then
     echo "Unable to detect uv command"
     exit 1
 fi
 
-
-run_command uv venv "$VENV_DIR"
+# The exact versions of uv.lock (as CI installs them), JAFF itself editable.
+# --locked stops if uv.lock is out of date with pyproject.toml instead of
+# rewriting it.
 if [[ $mode == "user" ]]; then
-    run_command uv pip install -e "$SOURCE_DIR"
+    run_command uv sync --locked --project "$SOURCE_DIR"
 elif [[ $mode == "dev" ]]; then
-    run_command uv pip install -e "$SOURCE_DIR[dev]"
+    run_command uv sync --locked --extra dev --project "$SOURCE_DIR"
 fi
 
 echo

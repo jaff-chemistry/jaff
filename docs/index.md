@@ -8,7 +8,10 @@ icon: phosphor/house
 
 <div align="left" markdown>
 <div style="display: flex; align-items: center;">
-    <img class="jaff-logo" src="assets/brand/logo.png" alt="JAFF Logo" width="60" style="margin-right: 20px;">
+    <picture>
+        <source srcset="assets/brand/jaff-mark.svg" media="(prefers-reduced-motion: reduce)">
+        <img class="jaff-logo" src="assets/brand/jaff-mark-animated.svg" alt="JAFF Logo" width="60" style="margin-right: 20px;">
+    </picture>
     <div>
     <strong>Just Another Fancy Format</strong>
     <br>
@@ -20,33 +23,37 @@ icon: phosphor/house
 
 <!--## Welcome to JAFF-->
 
-JAFF is a comprehensive library for working with astrochemical reaction networks. It provides an unified interface for parsing multiple network formats, analyzing chemical species and reactions, and generating optimized code for numerical simulations in multiple programming languages: `C`, `C++`, `Fortran`, `Python`, `Rust`, `Julia`, and `R` and is the first automated code generator capable of treating photo-chemistry explicitly.
+JAFF is a comprehensive library for working with astrochemical reaction networks. It provides a **unified interface** for parsing multiple network formats, analyzing chemical species and reactions, and generating optimized code for numerical simulations in multiple programming languages: `C`, `C++`, `Fortran`, `Python`, `Rust`, `Julia`, and `R` and is the first automated code generator capable of **treating photo-chemistry explicitly**.
 
-<div class="grid cards" markdown>
+<div class="grid cards jaff-features" markdown>
 
-- :phosphor-atom:{ .sm .middle } **Multi-format support**
+- :phosphor-atom: **Multi-format support**
 
-    ***
+    Parses five network formats and detects which one a file uses.
 
-    Parses `KIDA`, `UDFA`, `PRIZMO`, `KROME` and `UCLCHEM` networks with automatic format detection.
+    *KIDA* *UDFA* *PRIZMO* *KROME* *UCLCHEM*
+    { .jaff-pills }
 
-- :phosphor-chart-line:{ .sm .middle } **Validation and Analysis**
+- :phosphor-check-circle: **Validation and analysis**
 
-    ***
+    Checks that every reaction balances, and finds each species' elemental composition.
 
-    Automatically validates mass and charge conservation, and extracts elemental composition.
+    *Mass* *Charge* *Composition*
+    { .jaff-pills }
 
-- :phosphor-code:{ .sm .middle } **Code Generation**
+- :phosphor-code: **Code generation**
 
-    ***
+    Optimized rates, ODEs, Jacobians and fluxes, with optional CSE.
 
-    Generates optimized code for rates, ODEs, Jacobians, and fluxes `C`, `C++`, `Fortran`, `Python`, `Rust`, `Julia`, and `R` with optional CSE.
+    *C* *C++* *Fortran* *Python* *Rust* *Julia* *R*
+    { .jaff-pills }
 
-- :phosphor-chart-bar:{ .sm .middle } **Template System**
+- :phosphor-brackets-curly: **Template system**
 
-    ***
+    `$$JAFF` directives that fit the generated code to any simulation framework.
 
-    Powerful template language (JAFF directives) for customizing code generation to match any simulation framework.
+    `SUB` `REPEAT` `REPLACE` `DEFINE`
+    { .jaff-pills }
 
 </div>
 
@@ -65,17 +72,15 @@ print(f"Network contains {net.species.count} species")
 print(f"First species: {net.species[0].name}, mass: {net.species[0].mass} gm")
 
 # Access reactions
-rea = net.reactions["H -> H+ + e-"]
+rea = net.reactions["H + _PHOTON -> H+ + e-"]
 print(f"Reactants: {', '.join(rea.reactants.names())}")
 print(f"Products: {', '.join(rea.products.names())}")
 ```
 
-**Output**
-
-```text
+```{ .text .output }
 Network contains 3 species
-First species: H, mass: 1.008 gm
-Reactants: H
+First species: H, mass: 1.673773e-24 gm
+Reactants: H, _PHOTON
 Products: H+, e-
 ```
 
@@ -97,37 +102,33 @@ Products: H+, e-
 
 <div class="grid cards" markdown>
 
-- :phosphor-rocket-launch:{ .sm .middle } **Getting Started**
+- [:phosphor-rocket-launch: Getting started :octicons-arrow-right-24:{ .jaff-card-arrow }](getting-started/installation.md)
 
-    ***
+    Install JAFF and load your first network.
 
-    New to JAFF? The installation documentation provides a comprehensive guide to help you get started with JAFF quickly
+    *Installation* *Quickstart* *Examples*
+    { .jaff-pills }
 
-    [:octicons-arrow-right-24: Installation Guide](getting-started/installation.md)
+- [:phosphor-book-open: User guide :octicons-arrow-right-24:{ .jaff-card-arrow }](user-guide/designing-networks/index.md)
 
-- :phosphor-book-open:{ .sm .middle } **User Guide**
+    Networks, reactions and species, and how to work with them.
 
-    ***
+    *Formats* *Species* *Reactions* *Configuration*
+    { .jaff-pills }
 
-    The user guide provides in-depth information on the key concepts of Networks, Reactions and Species and how to utilize them
+- [:phosphor-brackets-curly: Code generation :octicons-arrow-right-24:{ .jaff-card-arrow }](user-guide/code-generation/index.md)
 
-    [:octicons-arrow-right-24: User Guide](user-guide/designing-networks/index.md)
+    Turn a network into solver code with templates.
 
-- :phosphor-brackets-curly:{ .sm .middle } **Code Generation**
+    *Templates* `jaffgen` *7 languages*
+    { .jaff-pills }
 
-    ***
+- [:phosphor-kanban: API reference :octicons-arrow-right-24:{ .jaff-card-arrow }](reference/index.md)
 
-    Use JAFF's templated code generation capabilites to generate code any any of the major programming languages to simulate chemical reactions
+    Every class, function and module.
 
-    [:octicons-arrow-right-24: Code Generation Guide](user-guide/code-generation/index.md)
-
-- :phosphor-kanban:{ .sm .middle } **API Reference**
-
-    ***
-
-    The reference guide contains a detailed description of the functions, modules, and objects used by JAFF, assuming that you have an understanding of basic concepts
-
-    [:octicons-arrow-right-24: API Docs](api/index.md)
+    `Network` `Reaction` `Codegen`
+    { .jaff-pills }
 
 </div>
 
@@ -136,22 +137,26 @@ Products: H+, e-
 ## Community & Support
 
 - **GitHub Issues**: Report bugs and request features at [github.com/jaff-chemistry/jaff/issues](https://github.com/jaff-chemistry/jaff/issues)
-- **Discussions**: Ask questions and share ideas
 - **Contributing**: See our [Contributing Guide](development/contributing.md)
 
 ---
 
 ## Citation
 
-If you use JAFF in your research, please cite:
+If you use JAFF in your research, please cite [arXiv:2611.39206](https://arxiv.org/abs/2611.39206):
 
 ```bibtex
-@software{jaff2024,
-  title = {JAFF: Just Another Fancy Format},
-  author = {JAFF Team},
-  year = {2024},
-  url = {https://github.com/jaff-chemistry/jaff},
-  version = {0.1.0}
+@article{sarkar+2026,
+  title = {JAFF: Bridging astrochemical network formats, live photochemistry and multi-language code generation},
+  author = {Anish Sarkar and James Watt and Mark R. Krumholz and Benjamin Wibking and ChongChong He and Tommaso Grassi and Piyush Sharda and Gijs Vermariën and Andrea Afruni and Alessandro Lupi and Brandt Gaches and Munan Gong and Stefano Bovino},
+  journal = {The Open Journal of Astrophysics},
+  note = {submitted},
+  year = {2026},
+  eprint = {2611.39206},
+  archivePrefix = {arXiv},
+  primaryClass = {astro-ph.GA},
+  doi = {10.48550/arXiv.2611.39206},
+  url = {https://arxiv.org/abs/2611.39206}
 }
 ```
 
