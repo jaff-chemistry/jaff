@@ -1,4 +1,5 @@
 ---
+description: "Network file formats, .jfunc functions, photochemistry and dust."
 tags:
     - User-guide
     - Network
@@ -11,28 +12,39 @@ This section covers everything you need to know to write and structure chemical 
 
 <div class="grid cards" markdown>
 
-- :phosphor-file-text:{ .sm .middle } **Network Formats**
+- [:phosphor-file-text: Network formats :octicons-arrow-right-24:{ .jaff-card-arrow }](network-formats.md)
 
-    ***
+    Syntax, field layout and auto-detection for each supported format.
 
-    JAFF supports five established astrochemical network formats. Learn the syntax, field layout, and auto-detection rules for each.
+    *KIDA* *UDFA* *PRIZMO* *KROME* *UCLCHEM*
+    { .jaff-pills }
 
-    [:octicons-arrow-right-24: Network Formats](network-formats.md)
+- [:phosphor-stack: Predefined networks :octicons-arrow-right-24:{ .jaff-card-arrow }](predefined-networks.md)
 
-- :phosphor-function:{ .sm .middle } **Auxiliary Function Files**
+    Networks bundled with JAFF, loaded by name.
 
-    ***
+    `GOW` `cie_h` `h2form` `kida_uva_2024`
+    { .jaff-pills }
 
-    Extend a network with custom rate coefficients and heating/cooling functions using `.jfunc` files and the `@var` / `@function` directives.
+- [:phosphor-function: Auxiliary function files :octicons-arrow-right-24:{ .jaff-card-arrow }](auxiliary-functions.md)
 
-    [:octicons-arrow-right-24: Auxiliary Functions](auxiliary-functions.md)
+    Custom rate coefficients and heating/cooling functions for a network.
 
-- :phosphor-sun:{ .sm .middle } **Photochemistry**
+    `.jfunc` `@var` `@function`
+    { .jaff-pills }
 
-    ***
+- [:phosphor-sun: Photochemistry :octicons-arrow-right-24:{ .jaff-card-arrow }](photochemistry.md)
 
-    Understand how JAFF handles photodissociation and photoionisation reactions, from cross-section databases to radiation field integration.
+    Photodissociation and photoionisation, from cross-sections to the radiation field.
 
-    [:octicons-arrow-right-24: Photochemistry](photochemistry.md)
+    *Cross-sections* *Bands* *Shielding*
+    { .jaff-pills }
+
+- [:phosphor-circle-dashed: Dust :octicons-arrow-right-24:{ .jaff-card-arrow }](dust.md)
+
+    Optional grain photoelectric heating and dust attenuation of the radiation field.
+
+    `chi_pe` *PE heating* *Attenuation*
+    { .jaff-pills }
 
 </div>

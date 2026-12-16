@@ -1,4 +1,5 @@
 ---
+description: "Generate code from Python with the Codegen class, without templates."
 tags:
     - User-guide
     - Code-generation
@@ -7,50 +8,38 @@ icon: phosphor/cpu
 
 # Advanced Code Generation
 
-JAFF exposes two programmatic interfaces for code generation that bypass the template-file workflow entirely. Both accept a parsed `Network` and produce target-language code directly in Python.
+JAFF exposes a programmatic interface for code generation that **bypasses the
+template-file workflow**: [`Codegen`](codegen.md) takes a parsed `Network` and
+returns target-language code directly in Python, as strings for rates, fluxes,
+ODEs, Jacobians and more. Use it when you need **fine-grained control** over
+individual output blocks.
 
-| Interface               | Use when                                                                                     |
-| ----------------------- | -------------------------------------------------------------------------------------------- |
-| [`Builder`](builder.md) | You want a complete, runnable solver project in one call using a built-in template plugin    |
-| [`Codegen`](codegen.md) | You need fine-grained control over individual output strings: rates, fluxes, ODEs, Jacobians |
+For a **complete, runnable solver project**, use the built-in templates through
+[`jaffgen --template <name>`](../code-generation/jaffgen.md) instead
+(`python_solve_ivp`, `fortran_dlsodes`, `kokkos_ode`, `microphysics`, ...).
 
 ---
 
 <div class="grid cards" markdown>
 
-- :phosphor-cube:{ .sm .middle } **Builder**
+- [:phosphor-gear: Codegen :octicons-arrow-right-24:{ .jaff-card-arrow }](codegen.md)
 
-    ***
+    The low-level engine that prints rates, ODEs and Jacobians as code.
 
-    One-call code generation using named plugin templates. Generates complete solver projects (Python `solve_ivp`, Fortran DLSODES, Kokkos ODE) from a loaded network.
-
-    [:octicons-arrow-right-24: Builder](builder.md)
-
-- :phosphor-gear:{ .sm .middle } **Codegen**
-
-    ***
-
-    Low-level engine for generating rates, fluxes, ODEs, RHS vectors, Jacobians, and radiation ODEs as formatted strings for any of the seven supported languages.
-
-    [:octicons-arrow-right-24: Codegen](codegen.md)
+    `Codegen` *Rates* *ODEs* *Jacobian*
+    { .jaff-pills }
 
 </div>
 
 ---
 
-## Quick Comparison
+## Example
 
 ```python
 from jaff import Network
-net = Network("networks/GOW/GOW.jet")
-
-# Builder — complete project in one call
-from jaff.codegen import Builder
-b = Builder(net)
-b.build(template="python_solve_ivp", output_dir="output/")
-
-# Codegen — individual expression strings
 from jaff.codegen import Codegen
+
+net = Network("networks/GOW/GOW.jet")
 cg = Codegen(net, lang="python")
 print(cg.get_rates_str())
 print(cg.get_ode_str())

@@ -1,20 +1,95 @@
-@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@600&display=swap");
 
-:root {
-    /* Soft cool off-white (not pure #fff) so the indigo gradient reads */
-    --md-default-bg-color: #f4f6fa;
+/* Deep-sea blue from the logo. Light: #276ea3 (5:1 on the off-white);
+   dark: #7aafd6, slightly desaturated (7.4:1 on the charcoal). */
+[data-md-color-primary="custom"],
+[data-md-color-accent="custom"] {
+    --md-primary-fg-color: #276ea3;
+    --md-primary-fg-color--light: #2f7db5;
+    --md-primary-fg-color--dark: #1f6497;
+    --md-primary-bg-color: #ffffff;
+    --md-primary-bg-color--light: rgba(255, 255, 255, 0.7);
+    --md-accent-fg-color: #276ea3;
+    --md-accent-fg-color--transparent: rgba(39, 110, 163, 0.1);
+    --md-accent-bg-color: #ffffff;
+    --md-accent-bg-color--light: rgba(255, 255, 255, 0.7);
+}
 
-    --jaff-grid-primary: rgba(75, 85, 99, 0.04);
-    --jaff-grid-secondary: rgba(55, 65, 81, 0.05);
-    --jaff-grid: rgba(75, 85, 99, 0.1);
+[data-md-color-scheme="slate"][data-md-color-primary="custom"],
+[data-md-color-scheme="slate"][data-md-color-accent="custom"] {
+    --md-primary-fg-color: #7aafd6;
+    --md-primary-fg-color--light: #9cc3e0;
+    --md-primary-fg-color--dark: #2f7db5;
+    --md-primary-bg-color: #161615;
+    --md-primary-bg-color--light: rgba(22, 22, 21, 0.7);
+    --md-accent-fg-color: #7aafd6;
+    --md-accent-fg-color--transparent: rgba(122, 175, 214, 0.1);
+    --md-accent-bg-color: #161615;
+    --md-accent-bg-color--light: rgba(22, 22, 21, 0.7);
+}
 
-    /* Slightly lighter text for the main body */
-    --md-text-color: #374151;
-    --md-heading-color: #111827;
+/* The theme sets its light palette on `:root, [data-md-color-scheme=default]`,
+   and that attribute sits on <body>: a `:root`-only block here is overridden
+   there, so these tokens must name the attribute too */
+:root,
+[data-md-color-scheme="default"] {
+    /* Near-neutral off-white with a trace of warmth (not pure #fff) */
+    --md-default-bg-color: #f6f6f4;
+    /* Code: the card surface, a step lighter than the page; output sits on the
+       page itself */
+    --md-code-bg-color: #fdfdfc;
+    --jaff-code-tag-bg: rgba(70, 70, 65, 0.07);
+    --jaff-code-tag-text: #6b6a66;
+    --jaff-output-text: #5b5a56;
+
+    /* Syntax: GitHub-like, warm. Brick keywords, blue strings, violet names,
+       amber numbers, italic grey comments */
+    --md-code-fg-color: #24292f;
+    --md-code-hl-keyword-color: #b8433a;
+    --md-code-hl-special-color: #b8433a;
+    --md-code-hl-function-color: #6f42c1;
+    --md-code-hl-string-color: #2a5d8f;
+    --md-code-hl-number-color: #9a6200;
+    --md-code-hl-constant-color: #005cc5;
+    --md-code-hl-name-color: var(--md-code-fg-color);
+    --md-code-hl-variable-color: var(--md-code-fg-color);
+    --md-code-hl-comment-color: #8a8984;
+    --md-code-hl-operator-color: #6a6965;
+    --md-code-hl-punctuation-color: #6a6965;
+    --md-code-hl-generic-color: #6a6965;
+
+    --jaff-grid-primary: rgba(70, 70, 65, 0.04);
+    --jaff-grid-secondary: rgba(60, 60, 55, 0.05);
+    --jaff-grid: rgba(70, 70, 65, 0.11);
+
+    /* Body text a step greyer than headings (6.2:1), so bold, inline code
+       and links in the heading colour stand out inside a paragraph */
+    --md-text-color: #5f5e5a;
+    --md-heading-color: #1c1c1b;
+    --jaff-list-marker: #a3a29e;
 
     /* Solid black for card headings in light mode */
-    --jaff-card-heading: #000000;
+    --jaff-card-heading: #141413;
     --jaff-code-titlebar: rgba(0, 0, 0, 0.03);
+    --jaff-code-inline-bg: rgba(50, 50, 40, 0.065);
+
+    /* Grid cards: a step lighter than the page, held by a hairline shadow */
+    --jaff-card-bg: #fdfdfc;
+    --jaff-card-border: rgba(70, 70, 65, 0.12);
+    --jaff-card-shadow: 0 1px 2px rgba(20, 20, 15, 0.04);
+    --jaff-card-text: #4d4c49;
+    --jaff-card-arrow: #8a8984;
+    --jaff-card-hover-border: rgba(39, 110, 163, 0.42);
+    --jaff-icon-tile: rgba(39, 110, 163, 0.09);
+    --jaff-pill-bg: rgba(39, 110, 163, 0.08);
+    --jaff-pill-text: #22608f;
+    --jaff-card-hairline: rgba(70, 70, 65, 0.1);
+    --jaff-table-head: #f3f3f0;
+    --jaff-nav-line: rgba(70, 70, 65, 0.14);
+    --jaff-nav-page: #6b6a66;
+    --jaff-menu-bg: rgba(253, 253, 252, 0.68);
+    --jaff-menu-hover: rgba(70, 70, 65, 0.06);
+    --jaff-menu-shadow: 0 18px 50px rgba(40, 40, 30, 0.14), 0 2px 8px rgba(40, 40, 30, 0.06);
 
     /* Distinct shade of accent for API type pills (deeper than link accent) */
     --jaff-pill-accent: color-mix(
@@ -26,30 +101,66 @@
     /* Param name chip color (full accent in light mode) */
     --jaff-name-accent: var(--md-accent-fg-color);
 
-    /* Background glow/vignette strengths (stronger in light: indigo on white
-       reads faint) */
-    --jaff-glow-strength: 34%;
-    --jaff-vignette-strength: 11%;
-
     /* Floating header tint — light grey so it isn't near-white */
-    --jaff-header-bg: rgba(231, 232, 236, 0.72);
+    --jaff-header-bg: rgba(234, 234, 230, 0.72);
 }
 
 [data-md-color-scheme="slate"] {
-    /* Lift dark background off near-black to a neutral charcoal */
-    --md-default-bg-color: #141518;
+    /* Near-neutral, near-black charcoal (the theme's slate greys are
+       blue-tinted); cards and code blocks sit a few steps lighter */
+    --md-default-bg-color: #131312;
+    --md-code-bg-color: #272726;
+    --jaff-code-tag-bg: rgba(255, 252, 245, 0.06);
+    --jaff-code-tag-text: #9a9995;
+    --jaff-output-text: #9a9995;
 
-    --jaff-grid-primary: rgba(255, 255, 255, 0.05);
-    --jaff-grid-secondary: rgba(255, 255, 255, 0.05);
-    --jaff-grid: rgba(255, 255, 255, 0.1);
+    --md-code-fg-color: #e3e2de;
+    --md-code-hl-keyword-color: #ff8a80;
+    --md-code-hl-special-color: #ff8a80;
+    --md-code-hl-function-color: #d2a8ff;
+    --md-code-hl-string-color: #a5d6ff;
+    --md-code-hl-number-color: #e3b341;
+    --md-code-hl-constant-color: #79c0ff;
+    --md-code-hl-name-color: var(--md-code-fg-color);
+    --md-code-hl-variable-color: var(--md-code-fg-color);
+    --md-code-hl-comment-color: #7d7c79;
+    --md-code-hl-operator-color: #9a9995;
+    --md-code-hl-punctuation-color: #9a9995;
+    --md-code-hl-generic-color: #9a9995;
 
-    /* Dimmer body text and brighter headings for dark mode */
-    --md-text-color: #d1d5db;
-    --md-heading-color: #f9fafb;
+    --jaff-grid-primary: rgba(255, 252, 245, 0.045);
+    --jaff-grid-secondary: rgba(255, 252, 245, 0.045);
+    --jaff-grid: rgba(255, 252, 245, 0.09);
 
-    /* Solid white for card headings in dark mode */
-    --jaff-card-heading: #ffffff;
+    /* Softened text: headings 14.8:1 on the background; body a step greyer
+       (7.3:1) so bold, inline code and links stand out inside a paragraph */
+    --md-text-color: #a3a29e;
+    --md-heading-color: #e6e5e2;
+    --jaff-list-marker: #6b6a66;
+
+    /* Brightest off-white for card headings in dark mode */
+    --jaff-card-heading: #efeeeb;
     --jaff-code-titlebar: rgba(0, 0, 0, 0.18);
+    --jaff-code-inline-bg: rgba(255, 252, 245, 0.07);
+
+    /* Grid cards: an opaque step lighter than the page (the code-block shade),
+       a dark hairline shadow under it and a faint top highlight */
+    --jaff-card-bg: #242423;
+    --jaff-card-border: rgba(255, 252, 245, 0.09);
+    --jaff-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 252, 245, 0.03);
+    --jaff-card-text: #b9b8b4;
+    --jaff-card-arrow: #7d7c79;
+    --jaff-card-hover-border: rgba(122, 175, 214, 0.38);
+    --jaff-icon-tile: rgba(122, 175, 214, 0.11);
+    --jaff-pill-bg: rgba(122, 175, 214, 0.12);
+    --jaff-pill-text: #8dbbdd;
+    --jaff-card-hairline: rgba(255, 252, 245, 0.08);
+    --jaff-table-head: #2c2c2b;
+    --jaff-nav-line: rgba(255, 252, 245, 0.12);
+    --jaff-nav-page: #9a9995;
+    --jaff-menu-bg: rgba(32, 32, 30, 0.64);
+    --jaff-menu-hover: rgba(255, 252, 245, 0.06);
+    --jaff-menu-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
 
     /* Distinct shade of accent for API type pills (lighter than link accent) */
     --jaff-pill-accent: color-mix(
@@ -58,12 +169,8 @@
         var(--md-heading-color) 35%
     );
 
-    /* Dimmer param name chip in dark mode (orange accent runs too bright) */
+    /* Dimmer param name chip in dark mode (the accent runs too bright) */
     --jaff-name-accent: color-mix(in srgb, var(--md-accent-fg-color) 72%, #000 28%);
-
-    /* Subtler glow in dark mode (orange on charcoal already reads well) */
-    --jaff-glow-strength: 7%;
-    --jaff-vignette-strength: 3%;
 
     /* Floating header tint — translucent charcoal */
     --jaff-header-bg: color-mix(in srgb, var(--md-default-bg-color) 70%, transparent);
@@ -89,150 +196,420 @@ kbd {
     color: var(--md-heading-color);
 }
 
-/* Heading size hierarchy + tight tracking for editorial feel */
+/* Heading hierarchy by size alone, at regular weight and close to the body
+   size (h1 1.9x, h2 1.4x, h3 1.15x the 15 px text): the titles name a
+   section without weighing on it. Space above a heading is much larger than
+   below, so it binds to its section; no rule line between sections. */
 .md-typeset h1 {
-    font-size: 2rem;
-    letter-spacing: -0.02em;
+    font-size: 1.425rem;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    margin: 0 0 0.9em;
 }
 
 .md-typeset h2 {
-    font-size: 1.4rem;
-    letter-spacing: -0.02em;
+    font-size: 1.05rem;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    margin: 2.6em 0 0.7em;
+}
+
+/* A "---" rule before a section already separates it */
+.md-typeset hr + h2 {
+    margin-top: 1em;
 }
 
 .md-typeset h3 {
-    font-size: 1.1rem;
-    letter-spacing: -0.01em;
+    font-size: 0.85rem;
+    font-weight: 400;
+    margin: 2.2em 0 0.6em;
 }
 
-.md-content .md-typeset h1 {
-    opacity: 1;
-}
-.md-content .md-typeset h2 {
-    opacity: 0.92;
-}
-.md-content .md-typeset h3 {
-    opacity: 0.82;
-}
-.md-content .md-typeset h4 {
-    opacity: 0.72;
-}
-.md-content .md-typeset h5 {
-    opacity: 0.62;
-}
-.md-content .md-typeset h6 {
-    opacity: 0.52;
+.md-typeset h4 {
+    font-size: 0.775rem;
+    font-weight: 500;
+    margin: 1.8em 0 0.5em;
 }
 
-/* Apply distinct color and Space Grotesk to the main body text */
+/* Smallest levels as quiet uppercase labels */
+.md-typeset h5,
+.md-typeset h6 {
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 1.5em 0 0.4em;
+}
+
+.md-typeset h6 {
+    color: var(--md-default-fg-color--light);
+}
+
+/* Inter for body text (zensical's font.text); Space Grotesk stays on headings */
 body,
 .md-typeset {
-    font-family: "Space Grotesk", sans-serif;
+    font-family: var(--md-text-font, "Inter"), -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
     color: var(--md-text-color);
-    font-size: 0.825rem;
+    font-size: 0.75rem;
     line-height: 1.6;
     font-weight: 400;
+    font-feature-settings: "cv11" 1, "ss01" 1;
 }
 
-/* Viewport-wide subtle depth: top-right accent corner glow + center vignette
-   lift. Layers ride on the solid bg-color (transparent stops let it show). */
+/* One type scale at every window width: the theme grows the root size to
+   22 px from 1600 px and 24 px from 2000 px, enlarging everything (text,
+   sidebar, header) on wide screens. Everything is sized in rem, so this
+   pins the whole interface at the 20 px base. */
+html {
+    font-size: 125%;
+}
+
+/* Flat page background: no glow or vignette */
 body {
     background-color: var(--md-default-bg-color);
-    background-image:
-        radial-gradient(
-            55rem 55rem at 100% 0%,
-            color-mix(
-                in srgb,
-                var(--md-accent-fg-color) var(--jaff-glow-strength),
-                transparent
-            ),
-            transparent 60%
-        ),
-        radial-gradient(
-            130% 95% at 50% 22%,
-            color-mix(
-                in srgb,
-                var(--md-heading-color) var(--jaff-vignette-strength),
-                transparent
-            ),
-            transparent 55%
-        );
-    background-repeat: no-repeat;
-    background-attachment: fixed;
 }
 
-/* Paragraph breathing room */
+/* Vertical rhythm: one paragraph gap; lists sit close to the sentence that
+   introduces them, items closer still */
 .md-typeset p {
-    margin-bottom: 1.1em;
+    margin: 0 0 1em;
 }
 
-.md-content .md-typeset p {
-    opacity: 0.78;
+.md-typeset ul,
+.md-typeset ol {
+    margin: 0.5em 0 1.1em;
 }
 
-/* macOS-style window chrome */
+.md-typeset li {
+    margin-bottom: 0.4em;
+}
+
+.md-typeset li > p {
+    margin-bottom: 0.4em;
+}
+
+.md-typeset li > ul,
+.md-typeset li > ol {
+    margin: 0.4em 0 0.4em;
+}
+
+/* Prose line length capped for reading; code, tables, cards keep full width */
+.md-content .md-typeset > p,
+.md-content .md-typeset > ul,
+.md-content .md-typeset > ol,
+.md-content .md-typeset > blockquote,
+.md-content .md-typeset > dl {
+    max-width: 80ch;
+}
+
+/* List bullets and numbers dimmed: the text leads, not the marker */
+.md-typeset li::marker {
+    color: var(--jaff-list-marker);
+}
+
+/* Bold in prose: brighter (the heading colour) against the greyer body,
+   not heavier */
+.md-typeset strong {
+    color: var(--md-heading-color);
+    font-weight: inherit;
+}
+
+/* Code blocks: framed by a hairline, 16 px corners. A block marked as output
+   (```{ .text .output }) directly under a code block joins it: one frame,
+   a hairline between, the output on the page colour. */
+.md-typeset div.highlight {
+    position: relative;
+}
+
 .md-typeset pre {
-    border-radius: 0.65rem;
+    border-radius: 0.8rem;
     overflow: hidden;
-    box-shadow:
-        0 4px 16px rgba(0, 0, 0, 0.07),
-        0 1px 4px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--jaff-grid);
 }
 
-/* Push code content below the title bar */
+/* A block with a title: one frame around title and code, not just the code */
+.md-typeset div.highlight:has(> .filename) {
+    border: 1px solid var(--jaff-grid);
+    border-radius: 0.8rem;
+    overflow: hidden;
+}
+
+.md-typeset div.highlight:has(> .filename) pre {
+    border: none;
+    border-radius: 0;
+}
+
 .md-typeset pre > code {
     padding: 1.25em 1.5em !important;
     border-radius: 0 !important;
 }
 
-/* Inline code: tinted background + slightly smaller to not loom over prose */
-.md-typeset code:not(.md-code) {
-    font-size: 0.85em;
-    background-color: var(--jaff-grid-primary);
-    border: 1px solid var(--jaff-grid);
-    border-radius: 0.25em;
-    padding: 0.2em 0.55em;
+.md-typeset div.highlight:has(+ div.highlight.output) > pre {
+    margin-bottom: 0;
+    border-bottom: none;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
 }
 
-/* Accent color for headings inside grid cards */
-.md-typeset .grid.cards > ul > li h1,
-.md-typeset .grid.cards > ul > li h1 *,
-.md-typeset .grid.cards > ul > li h2,
-.md-typeset .grid.cards > ul > li h2 *,
-.md-typeset .grid.cards > ul > li h3,
-.md-typeset .grid.cards > ul > li h3 *,
-.md-typeset .grid.cards > ul > li h4,
-.md-typeset .grid.cards > ul > li h4 *,
-.md-typeset .grid.cards > ul > li h5,
-.md-typeset .grid.cards > ul > li h5 *,
-.md-typeset .grid.cards > ul > li h6,
-.md-typeset .grid.cards > ul > li h6 *,
-.md-typeset .grid.cards > ul > li > p:first-child > strong,
-.md-typeset .grid.cards > ul > li > strong:first-child {
-    color: var(--jaff-card-heading) !important;
+.md-typeset div.highlight + div.highlight.output > pre {
+    margin-top: 0;
+    border-top: 1px solid var(--jaff-card-hairline);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
 }
 
-/* Ensure icons/SVGs in card headings also get the same color and have a gap */
-.md-typeset .grid.cards > ul > li h1 svg,
-.md-typeset .grid.cards > ul > li h2 svg,
-.md-typeset .grid.cards > ul > li h3 svg,
-.md-typeset .grid.cards > ul > li h4 svg,
-.md-typeset .grid.cards > ul > li h5 svg,
-.md-typeset .grid.cards > ul > li h6 svg,
-.md-typeset .grid.cards > ul > li > p:first-child svg,
-.md-typeset .grid.cards > ul > li > strong:first-child svg,
-.md-typeset .grid.cards > ul > li > p:first-child .twemoji,
-.md-typeset .grid.cards > ul > li > strong:first-child .twemoji,
-.md-typeset .grid.cards > ul > li > p:first-child .twemoji svg,
-.md-typeset .grid.cards > ul > li > strong:first-child .twemoji svg {
-    color: var(--jaff-card-heading) !important;
-    margin-right: 0.25em;
+.md-typeset div.highlight.output > pre,
+.md-typeset div.highlight.output > pre > code {
+    background-color: var(--md-default-bg-color);
+    color: var(--jaff-output-text);
 }
 
-.md-typeset .grid.cards > ul > li > p:not(:first-child),
-.md-typeset .grid.cards > ul > li > p:nth-of-type(2) {
-    font-size: 0.9em; /* Adjust to your preferred readable size */
-    opacity: 0.85; /* Slightly fade the description text */
+/* Comments in italic; keywords at normal weight */
+.md-typeset div.highlight :is(.c, .c1, .ch, .cm, .cs, .sd) {
+    font-style: italic;
+}
+
+/* Language tag in the top-right corner, a quiet pill (blocks only: inline
+   highlighted code carries the same classes). Plain text has none;
+   output says so. Titled blocks show their title instead. */
+.md-typeset div.highlight::before {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.5rem;
+    z-index: 1;
+    padding: 0.1rem 0.35rem;
+    border-radius: 999px;
+    background-color: var(--jaff-code-tag-bg);
+    color: var(--jaff-code-tag-text);
+    font-family: var(--md-text-font-family);
+    font-size: 0.525rem;
+    font-weight: 600;
+    line-height: 1.4;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+}
+
+.md-typeset div.highlight.language-python::before { content: "Python"; }
+.md-typeset div.highlight.language-bash::before { content: "Bash"; }
+.md-typeset div.highlight.language-powershell::before { content: "PowerShell"; }
+.md-typeset div.highlight.language-c::before { content: "C"; }
+.md-typeset div.highlight.language-cpp::before { content: "C++"; }
+.md-typeset div.highlight.language-fortran::before { content: "Fortran"; }
+.md-typeset div.highlight.language-rust::before { content: "Rust"; }
+.md-typeset div.highlight.language-julia::before { content: "Julia"; }
+.md-typeset div.highlight.language-r::before { content: "R"; }
+.md-typeset div.highlight.language-toml::before { content: "TOML"; }
+.md-typeset div.highlight.language-json::before { content: "JSON"; }
+.md-typeset div.highlight.language-yaml::before { content: "YAML"; }
+.md-typeset div.highlight.language-bibtex::before { content: "BibTeX"; }
+.md-typeset div.highlight.output::before { content: "Output"; }
+
+.md-typeset div.highlight:has(> .filename)::before {
+    content: none;
+}
+
+/* Copy / expand buttons only under the pointer, in the tag's place. Touch
+   screens cannot hover: there the buttons stay and the tag goes. */
+@media (hover: none) {
+    .md-typeset div.highlight::before {
+        content: none !important;
+    }
+}
+
+@media (hover: hover) {
+    .md-typeset div.highlight .md-code__nav {
+        opacity: 0;
+        transition: opacity 0.15s ease;
+    }
+
+    .md-typeset div.highlight:hover .md-code__nav,
+    .md-typeset div.highlight:focus-within .md-code__nav {
+        opacity: 1;
+    }
+
+    .md-typeset div.highlight:is(:hover, :focus-within)::before {
+        opacity: 0;
+    }
+}
+
+/* Inline code: light tint, no border, tight padding so it sits in the line */
+.md-typeset :not(pre) > code:not(.md-code) {
+    font-size: 0.84em;
+    color: var(--md-heading-color);
+    background-color: var(--jaff-code-inline-bg);
+    border-radius: 0.3em;
+    padding: 0.15em 0.38em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+}
+
+/* Grid cards: one surface for every card, a step lighter than the page
+   (paper on the desk). No lift and no theme hover shadow: a card that is not
+   a link does not react to the pointer. Layout, top to bottom: icon tile,
+   title, one-sentence description, then a footer of pills behind a hairline,
+   pushed to the bottom so the footers of a row line up. */
+.md-typeset .grid.cards {
+    gap: 0.4rem;
+}
+
+.md-typeset .grid.cards > ul > li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 1.1rem 1.2rem 1rem;
+    border: 1px solid var(--jaff-card-border);
+    border-radius: 1rem;
+    background-color: var(--jaff-card-bg);
+    box-shadow: var(--jaff-card-shadow);
+    transition: border-color 0.2s ease;
+}
+
+.md-typeset .grid.cards > ul > li:hover,
+.md-typeset .grid.cards > ul > li:focus-within {
+    border-color: var(--jaff-card-border);
+    box-shadow: var(--jaff-card-shadow);
+}
+
+/* Title: the first paragraph, in the heading face */
+.md-typeset .grid.cards > ul > li > p:first-child {
+    margin: 0 0 0.2rem;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.005em;
+    color: var(--jaff-card-heading);
+}
+
+.md-typeset .grid.cards > ul > li > p:first-child strong {
+    color: inherit;
+    font-weight: inherit;
+}
+
+/* Description: solid colour, no opacity */
+.md-typeset .grid.cards > ul > li > p:not(:first-child) {
+    margin: 0 0 0.8rem;
+    font-size: 0.7rem;
+    line-height: 1.55;
+    color: var(--jaff-card-text);
+}
+
+/* Icon: in a tile tinted with the accent, above the title. In a link card the
+   icon is inside the link, so the link stacks icon and title. */
+.md-typeset .grid.cards > ul > li > p:first-child .twemoji:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    margin-bottom: 0.8rem;
+    border-radius: 0.7rem;
+    background-color: var(--jaff-icon-tile);
+    color: var(--md-accent-fg-color);
+}
+
+/* Phosphor glyphs carry their own padding: 1.1rem draws about 19 px of icon */
+.md-typeset .grid.cards > ul > li > p:first-child .twemoji:first-child svg {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+/* Footer: the pills, written as a paragraph tagged { .jaff-pills } of *names*
+   and `code`, each one a pill tinted with the accent */
+.md-typeset .grid.cards > ul > li > p.jaff-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: auto 0 0;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--jaff-card-hairline);
+}
+
+.md-typeset .grid.cards p.jaff-pills > em,
+.md-typeset .grid.cards p.jaff-pills > code {
+    display: inline-flex;
+    align-items: center;
+    height: 1.05rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background-color: var(--jaff-pill-bg);
+    color: var(--jaff-pill-text);
+    font-size: 0.575rem;
+    font-style: normal;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.md-typeset .grid.cards p.jaff-pills > code {
+    font-size: 0.55rem;
+    font-weight: 400;
+}
+
+/* Link cards: the title is the link and covers the whole card; the arrow sits
+   at the right end of the footer as "Open ->", so the pills stop short of it */
+.md-typeset .grid.cards > ul > li > p:first-child > a {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    color: inherit;
+    text-decoration: none;
+}
+
+.md-typeset .grid.cards > ul > li > p:first-child > a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+
+.md-typeset .grid.cards > ul > li:has(> p:first-child > a) > p.jaff-pills {
+    padding-right: 3.2rem;
+}
+
+.md-typeset .grid.cards .jaff-card-arrow {
+    position: absolute;
+    right: 1.2rem;
+    bottom: 1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 1.05rem;
+    font-family: var(--md-text-font-family);
+    font-size: 0.625rem;
+    font-weight: 600;
+    color: var(--jaff-card-arrow);
+    transition:
+        color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.md-typeset .grid.cards .jaff-card-arrow::before {
+    content: "Open";
+}
+
+.md-typeset .grid.cards .jaff-card-arrow svg {
+    width: 0.8rem;
+    height: 0.8rem;
+}
+
+.md-typeset .grid.cards > ul > li:has(> p:first-child > a):hover {
+    border-color: var(--jaff-card-hover-border);
+}
+
+.md-typeset .grid.cards > ul > li:has(> p:first-child > a):hover .jaff-card-arrow {
+    color: var(--md-accent-fg-color);
+    transform: translateX(0.15rem);
+}
+
+.md-typeset .grid.cards > ul > li > p:first-child > a:focus-visible {
+    outline: none;
+}
+
+.md-typeset .grid.cards > ul > li:has(> p:first-child > a:focus-visible) {
+    outline: 2px solid var(--md-accent-fg-color);
+    outline-offset: 2px;
 }
 
 .md-main__inner {
@@ -250,47 +627,75 @@ body {
     transition: border-color 0.2s ease;
 }
 
+/* Wide screens: the sidebar sits against the left edge of the window; the
+   text column and "On this page" are centred together in the space left
+   (auto margins split it). The text column has a fixed width and only
+   shrinks when the window is too narrow for it. */
+@media screen and (min-width: 76.25em) {
+    .md-main__inner {
+        max-width: none;
+    }
+
+    .md-sidebar--primary {
+        margin-left: 1.2rem;
+    }
+
+    .md-content {
+        flex: 0 1 44rem;
+        margin-left: auto;
+    }
+
+    .md-sidebar--secondary {
+        margin-right: auto;
+    }
+
+    /* No "On this page" (hidden by the page): the auto margin moves to the
+       text column so it stays centred */
+    .md-main__inner:not(:has(> .md-sidebar--secondary:not([hidden]))) > .md-content {
+        margin-right: auto;
+    }
+}
+
 .md-tabs,
 .md-footer,
 .md-nav__link--active,
 .md-nav__link:hover,
-.grid.cards > ul > li,
 .admonition,
-.tip,
-table {
+.tip {
     backdrop-filter: blur(20px);
 }
 
-table,
-.grid.cards > ul > li {
-    border-radius: 0.5rem !important;
-}
-
-/* Translucent table background so the page gradient shows through (theme sets
-   a solid --md-default-bg-color, which painted an opaque patch over the glow) */
+/* Tables: on the card surface with 16 px corners, like code blocks. The
+   header row is tinted with labels in the heading colour; rows are about
+   42 px, split by hairlines; the row under the pointer takes the header tint
+   (the theme's hover, recoloured). */
 .md-typeset table:not([class]) {
-    background-color: color-mix(in srgb, var(--md-default-bg-color) 35%, transparent);
+    border: 1px solid var(--jaff-card-border);
+    border-radius: 0.8rem;
+    background-color: var(--jaff-card-bg);
 }
 
-/* Slightly tint the background of the grid cards */
-.md-typeset .grid.cards > ul > li {
-    background-color: var(--jaff-grid-primary);
-    border: 1px solid var(--jaff-grid);
-    box-shadow:
-        0 4px 16px rgba(0, 0, 0, 0.07),
-        0 1px 4px rgba(0, 0, 0, 0.05);
-    transition:
-        background-color 0.2s ease,
-        border-color 0.2s ease,
-        box-shadow 0.2s ease,
-        transform 0.2s ease;
+.md-typeset table:not([class]) th {
+    padding: 0.45rem 0.8rem;
+    border-bottom: 1px solid var(--jaff-card-border);
+    background-color: var(--jaff-table-head);
+    color: var(--md-heading-color);
+    font-size: 0.625rem;
+    font-weight: 600;
 }
 
-/* Optional: Make it slightly brighter on hover */
-.md-typeset .grid.cards > ul > li:hover {
-    background-color: var(--jaff-grid-secondary);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+.md-typeset table:not([class]) td {
+    padding: 0.55rem 0.8rem;
+    border-top: 1px solid var(--jaff-card-hairline);
+}
+
+.md-typeset table:not([class]) tbody tr:first-child td {
+    border-top: none;
+}
+
+.md-typeset table:not([class]) tbody tr:hover {
+    background-color: var(--jaff-table-head);
+    box-shadow: none;
 }
 
 /* Animated nav indicator (JS-driven, single element slides between active links) */
@@ -343,12 +748,6 @@ table,
     transition: color 0.3s ease;
 }
 
-/* Highlight all ancestor section/nested headers when any child page is active */
-.md-sidebar--primary .md-nav__item--active > .md-nav__link:not(.md-nav__link--active),
-.md-sidebar--primary .md-nav__item--active > label.md-nav__link {
-    color: var(--md-accent-fg-color) !important;
-    opacity: 1 !important;
-}
 
 /* TOC sidebar: active color is instant. A color transition here caused the
    previous active link's code to linger mid-fade (visible tint) and read as a
@@ -391,19 +790,24 @@ table,
 }
 
 /* TOC sidebar: nested links progressively smaller + lighter */
+/* TOC labels: tight line height (the body's 1.65 spreads wrapped entries) */
 .md-nav--secondary .md-nav__link .md-typeset {
-    font-size: 0.73rem !important;
+    font-size: 0.7rem !important;
     font-weight: 450 !important;
+    line-height: 1.35;
 }
 
+/* Sub-items: smaller and packed closer under their parent */
 .md-nav--secondary .md-nav .md-nav__link .md-typeset {
-    font-size: 0.73rem !important;
+    font-size: 0.64rem !important;
     font-weight: 400 !important;
+    line-height: 1.3;
 }
 
 .md-nav--secondary .md-nav .md-nav__link {
-    padding-top: 0.075rem !important;
-    padding-bottom: 0.075rem !important;
+    margin-top: 0.3em;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
 }
 
 .md-nav--secondary .md-nav .md-nav__link:not(.jaff-toc-active) .md-typeset {
@@ -415,59 +819,156 @@ table,
     opacity: 0.9;
 }
 
-/* Vertically center the icon box with its label text */
+/* Left sidebar, 14.5rem wide so section titles fit on one line. Sections:
+   icon tile, title in the heading face at 15 px,
+   regular weight, 12 px apart. A section's pages hang off a thin guide line
+   at 13 px in the muted colour; the current page is in the accent and lights
+   its stretch of the line. No background highlight, no weight change. */
+.md-sidebar--primary {
+    width: 14.5rem;
+}
+
+/* The theme pins the sidebar content at 11.5rem whatever the sidebar width */
+[dir="ltr"] .md-sidebar--primary .md-sidebar__inner {
+    padding-right: calc(100% - 14.1rem);
+}
+
 .md-sidebar--primary .md-nav__link {
     display: flex;
     align-items: center;
 }
 
-/* Bordered box around left-nav topic icons (direct-child svg only, so the
-   collapse chevron in .md-nav__icon is untouched) */
+.md-sidebar--primary .md-nav[data-md-level="1"] > .md-nav__list {
+    gap: 0.25rem;
+}
+
+/* A section with an index page wraps its link and chevron in a container that
+   the theme pads as well: pad only the link inside */
+.md-sidebar--primary .md-nav[data-md-level="1"] .md-nav__container {
+    padding: 0;
+}
+
+/* The container carries .md-nav__link too: keep it out of the link rule
+   below, or its padding stacks on the link's (rows 12 px taller) */
+.md-sidebar--primary
+    .md-nav[data-md-level="1"]
+    > .md-nav__list
+    > .md-nav__item
+    > .md-nav__link:not(.md-nav__container),
+.md-sidebar--primary
+    .md-nav[data-md-level="1"]
+    > .md-nav__list
+    > .md-nav__item
+    > .md-nav__container
+    > a.md-nav__link {
+    gap: 0.5rem;
+    padding: 0.3rem 0.2rem 0.3rem 0.4rem;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: -0.005em;
+    color: var(--md-heading-color);
+}
+
+/* The chevron beside a section's own link */
+.md-sidebar--primary
+    .md-nav[data-md-level="1"]
+    > .md-nav__list
+    > .md-nav__item
+    > .md-nav__container
+    > label.md-nav__link {
+    padding: 0.2rem;
+}
+
+/* Pages: on a guide line under their section's icon */
+.md-sidebar--primary .md-nav[data-md-level="2"] > .md-nav__list,
+.md-sidebar--primary .md-nav[data-md-level="3"] > .md-nav__list {
+    margin: 0 0 0 1.5rem;
+    border-left: 1px solid var(--jaff-nav-line);
+}
+
+/* Space above and below an open page list goes on its first and last items:
+   a vertical margin on the list itself still takes room when the section is
+   collapsed (the theme collapses it to a zero-height grid row, and the
+   margins of a grid item count towards the row) */
+.md-sidebar--primary .md-nav[data-md-level="2"] > .md-nav__list > .md-nav__item:first-child {
+    padding-top: 0.2rem;
+}
+
+.md-sidebar--primary .md-nav[data-md-level="2"] > .md-nav__list > .md-nav__item:last-child {
+    padding-bottom: 0.2rem;
+}
+
+.md-sidebar--primary .md-nav[data-md-level="3"] > .md-nav__list {
+    margin-left: 0.8rem;
+}
+
+.md-sidebar--primary .md-nav[data-md-level="2"] .md-nav__link {
+    position: relative;
+    margin-left: 0;
+    padding: 0.2rem 0.6rem 0.2rem 0.75rem;
+    font-size: 0.65rem;
+    font-weight: 400;
+    color: var(--jaff-nav-page);
+}
+
+.md-sidebar--primary .md-nav[data-md-level="2"] .md-nav__link--active {
+    color: var(--md-accent-fg-color);
+    font-weight: 400;
+}
+
+.md-sidebar--primary .md-nav[data-md-level="2"] a.md-nav__link--active::before {
+    content: "";
+    position: absolute;
+    top: 0.25rem;
+    bottom: 0.25rem;
+    left: -1.5px;
+    width: 2px;
+    border-radius: 2px;
+    background-color: var(--md-accent-fg-color);
+}
+
+.md-sidebar--primary .md-nav__link:hover {
+    color: var(--md-accent-fg-color);
+}
+
+.md-sidebar--primary .md-nav__icon {
+    color: var(--jaff-nav-page);
+}
+
+/* Section icons: a borderless 22 px tile (direct-child svg only, so the
+   collapse chevron in .md-nav__icon is untouched); accent for the section
+   holding the current page */
 .md-sidebar--primary .md-nav__link > svg {
     box-sizing: content-box;
-    width: 0.9rem;
-    height: 0.9rem;
-    padding: 0.2rem;
-    margin-right: 0.1rem;
-    border: 1px solid var(--jaff-grid);
-    border-radius: 0.35rem;
+    width: 0.75rem;
+    height: 0.75rem;
+    padding: 0.175rem;
+    border-radius: 0.3rem;
     background-color: var(--jaff-grid-primary);
+    color: var(--jaff-nav-page);
     flex-shrink: 0;
 }
 
-/* Accent the icon box for the active page / active section ancestor */
 .md-sidebar--primary .md-nav__link--active > svg,
-.md-sidebar--primary .md-nav__item--active > .md-nav__link > svg {
-    border-color: color-mix(in srgb, var(--md-accent-fg-color) 20%, transparent);
-    color: color-mix(in srgb, var(--md-accent-fg-color) 80%, transparent);
-    background-color: color-mix(in srgb, var(--md-accent-fg-color) 10%, transparent);
+.md-sidebar--primary .md-nav__item--active > .md-nav__link > svg,
+.md-sidebar--primary .md-nav__item--active > .md-nav__container > .md-nav__link > svg {
+    background-color: var(--jaff-icon-tile);
+    color: var(--md-accent-fg-color);
 }
 
-/* Left sidebar nav icon flip on hover */
-.md-sidebar--primary .md-nav__link svg {
-    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.md-sidebar--primary .md-nav__link:hover svg {
-    transform: rotateY(180deg);
-}
-
-/* Prevent chevron (.md-nav__icon span) from rotating on hover */
-.md-sidebar--primary .md-nav__link:hover .md-nav__icon,
-.md-sidebar--primary .md-nav__link:hover .md-nav__icon svg {
-    transform: none !important;
-}
-
-/* Links: semibold + clean underline so they pop from body text */
+/* Links: accent colour, thin underline set low; hover strengthens the
+   underline instead of fading the text */
 .md-typeset a {
-    text-underline-offset: 3px;
-    text-decoration-thickness: 1.5px;
-    transition: opacity 0.15s ease;
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    transition: text-decoration-color 0.15s ease;
 }
 
 .md-typeset a:hover {
-    opacity: 0.75;
-    text-decoration-thickness: 2px;
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 1.5px;
 }
 
 /* Page transitions */
@@ -613,6 +1114,15 @@ table,
     color: var(--md-accent-fg-color);
 }
 
+/* Search button: a pill like the header around it, its Ctrl+K hint too */
+.md-search__button {
+    border-radius: 9999px;
+}
+
+.md-search__button::after {
+    border-radius: 9999px;
+}
+
 /* Floating, rounded top header (page title + search + repo info) */
 .md-header {
     /* Centered floating pill: caps at content width, gap on the sides of wide
@@ -698,3 +1208,127 @@ table,
     height: auto !important;
     display: block;
 }
+
+/* Tab menus (javascripts/tab-menu.js): one frosted-glass box under the tabs.
+   Moving to another tab glides and resizes the box while the old panel slides
+   out and the new one slides in from the side the pointer came from. */
+.jaff-tab-menu {
+    position: fixed;
+    z-index: 300;
+    overflow: hidden;
+    border: 1px solid var(--jaff-card-border);
+    border-radius: 0.9rem;
+    background-color: var(--jaff-menu-bg);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+    backdrop-filter: blur(22px) saturate(1.5);
+    box-shadow: var(--jaff-menu-shadow);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-0.3rem) scale(0.98);
+    transform-origin: top center;
+    transition:
+        left 0.32s cubic-bezier(0.22, 0.8, 0.3, 1),
+        width 0.32s cubic-bezier(0.22, 0.8, 0.3, 1),
+        height 0.32s cubic-bezier(0.22, 0.8, 0.3, 1),
+        opacity 0.18s ease,
+        transform 0.18s ease;
+}
+
+.jaff-tab-menu--open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+}
+
+.jaff-tab-menu--snap {
+    transition:
+        opacity 0.18s ease,
+        transform 0.18s ease;
+}
+
+.jaff-tab-menu__panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 0.5rem;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        opacity 0.22s ease,
+        transform 0.32s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+.jaff-tab-menu__panel--active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.jaff-tab-menu__panel.jaff-in-right {
+    transform: translateX(3rem);
+}
+
+.jaff-tab-menu__panel.jaff-in-left {
+    transform: translateX(-3rem);
+}
+
+.jaff-tab-menu__panel.jaff-out-left {
+    transform: translateX(-3rem);
+}
+
+.jaff-tab-menu__panel.jaff-out-right {
+    transform: translateX(3rem);
+}
+
+.jaff-tab-menu__grid {
+    display: grid;
+    grid-template-columns: repeat(var(--jaff-menu-cols, 2), 12.5rem);
+    gap: 0.1rem;
+}
+
+.jaff-tab-menu__item {
+    display: block;
+    padding: 0.5rem 0.6rem;
+    border-radius: 0.55rem;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+}
+
+.jaff-tab-menu__item:hover,
+.jaff-tab-menu__item:focus-visible {
+    background-color: var(--jaff-menu-hover);
+    outline: none;
+}
+
+.jaff-tab-menu__title {
+    display: block;
+    font-size: 0.7rem;
+    line-height: 1.3;
+    color: var(--md-heading-color);
+}
+
+.jaff-tab-menu__item--active .jaff-tab-menu__title {
+    color: var(--md-accent-fg-color);
+}
+
+.jaff-tab-menu__text {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.625rem;
+    line-height: 1.45;
+    color: var(--md-text-color);
+}
+
+.jaff-tab-menu__text code {
+    font-family: var(--md-code-font-family, "JetBrains Mono"), monospace;
+    font-size: 0.92em;
+    color: var(--md-heading-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jaff-tab-menu,
+    .jaff-tab-menu__panel {
+        transition: opacity 0.12s ease;
+    }
+}
+
