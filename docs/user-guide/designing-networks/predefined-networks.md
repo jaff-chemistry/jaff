@@ -23,7 +23,7 @@ same directory are **picked up automatically**.
 | [`GOW`](#gow)                             | KIDA        | 50        | 50        | Gong, Ostriker & Wolfire (2017)           |
 | [`GOW++`](#gow_1)                         | KIDA        | 50        | 50        | GOW with self-consistent photochemistry   |
 | [`COthin`](#cothin)                       | KROME       | 238       | 285       | CO chemistry (Glover+2010)                |
-| [`popsicle_semenov`](#popsicle_semenov)   | KROME       | 99        | 116       | Primordial + metal chemistry for POPSICLE |
+| [`popsicle`](#popsicle)                   | KROME       | 205       | 219       | Primordial + metal chemistry for POPSICLE |
 | [`uclchem_small_gas`](#uclchem_small_gas) | UCLCHEM     | 562       | 563       | Small gas-phase network from UCLCHEM      |
 | [`kida_uva_2024`](#kida_uva_2024)         | KIDA        | 7 646     | 8 275     | Full KIDA UVA 2024 gas-phase database     |
 | [`rate22_final`](#rate22_final)           | UDFA        | —         | 8 767     | Full UMIST Rate22 database (does not load) |
@@ -202,13 +202,13 @@ A CO-chemistry network in KROME format based on Glover+2010 and additional liter
 
 ---
 
-## popsicle_semenov
+## popsicle
 
-**File:** `networks/popsicle_semenov/react_popsicle_semenov.jet`
+**File:** `networks/popsicle/react_popsicle.jet`
 
-A KROME-format network built for the POPSICLE simulation code (Sharda & Menon 2024). It combines a **primordial chemistry network** (including deuterium species) with **metal-line cooling reactions** from Omukai (2000), Omukai+2005, Glover & Jappsen (2007), and Glover+2010. Dust opacity follows Semenov+2003. Cosmic-ray and photochemistry reactions are not included.
+A KROME-format network built for the POPSICLE simulation code (Sharda & Menon 2024). It combines a **primordial chemistry network** (including deuterium species) with **metal reactions** from Omukai (2000), Omukai+2005, Glover & Jappsen (2007), and Glover+2010. Dust opacity follows Semenov+2003. Cosmic-ray reactions, photochemistry and recombination on dust grains are included.
 
-**Reference:** [Sharda & Menon (2024)](https://academic.oup.com/mnras/article/540/2/1745/8133918)
+**Reference:** [Sharda & Menon (2024)](https://academic.oup.com/mnras/article/540/2/1745/8133918), [Menon et al. (2026)](https://arxiv.org/abs/2610.17577)
 
 ---
 

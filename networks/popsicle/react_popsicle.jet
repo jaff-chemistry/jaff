@@ -66,16 +66,16 @@
 @var:asav = 2.1237150d4
 @var:bsav1=-3.3232183d-7
 @var:bsav2= 3.3735382d-7
-@var:bsav3=-1.4491368d-7 
-@var:bsav4= 3.4172805d-8 
-@var:bsav5=-4.7813728d-9 
+@var:bsav3=-1.4491368d-7
+@var:bsav4= 3.4172805d-8
+@var:bsav5=-4.7813728d-9
 @var:bsav6= 3.9731542d-10
 @var:bsav7=-1.8171411d-11
 @var:bsav8= 3.5311932d-13
 @var:sumsav=bsav1+bsav2*log(Tgas)+bsav3*(log(Tgas))**2+bsav4*(log(Tgas))**3+bsav5*(log(Tgas))**4+bsav6*(log(Tgas))**5+bsav7*(log(Tgas))**6+bsav8*(log(Tgas))**7
 14,H2,H+,,H2+,H,,,.GE.1.d2,.LE.3.d4,sumsav*exp(-asav*invT)
 
-# Capitelli et al. 2007 ! NEW REACTION! 
+# Capitelli et al. 2007 ! NEW REACTION!
 15,H2,E,,H,H-,,,NONE,NONE,3.55d1*Tgas**(-2.28)*exp(-46707./Tgas)
 
 # fit by Mitchell & Deveau 1983 of data by Corrigan 1965 !NEW!
@@ -83,7 +83,7 @@
 
 @noTabNext
 #reaction rate updated in 2025 to ensure stability at high Tgas; see the actual function for details
-#Under LTE, the self-consistent way would be to include the corresponding 3 body formation reaction 
+#Under LTE, the self-consistent way would be to include the corresponding 3 body formation reaction
 #rate as K*dissH2H_Hunter23, where K is the equilibrium constant, given as K = 1.05e-22*(Tgas**-0.515)*exp(52d3/Tgas),
 #adopted from Floer and Harris 2007. However, Glover & Savin 2009 find that this does not make a significant difference
 17,H2,H,,H,H,H,,NONE,NONE,dissH2H_Hunter23(n,Tgas)
@@ -137,7 +137,7 @@
 ########################################## START DEUTERIUM CHEMISTRY ###################################################################
 
 @format:idx,R,R,R,P,P,P,P,Tmin,Tmax,rate
-#Galli&Palla 2002 from Gerlich 1982 
+#Galli&Palla 2002 from Gerlich 1982
 #Upper limit introduced by Piyush Sharda in 2024 to ensure this reaction does not yield a negative rate at very high Tgas
 33,H2,D+,,HD,H+,,,NONE,.LE.4305266.3906,1.d-9*(0.417+0.846*log10(Tgas)-0.137*(log10(Tgas))**2)
 
@@ -508,7 +508,7 @@
 166,HD,H,D,user_dissHD
 
 #Glover et al. 2010
-#TODO: GOW 2017 scale the reaction coefficients by \chi_FUV: FUV radiation field strength between 6-13.6 eV (see their Table 2). 
+#TODO: GOW 2017 scale the reaction coefficients by \chi_FUV: FUV radiation field strength between 6-13.6 eV (see their Table 2).
 #^This is similar to what we have TODO for photodustnetWD
 167,H-,H,E,7.1d-7*exp(-.5*user_Av)*user_chi0
 #TODO: reaction below to be removed when krome coupled with vettam
@@ -552,16 +552,16 @@
 @noTab_end
 
 
-#Recombination on dust, Weingartner&Draine 2001, see also Glover&Jappsen 2007, and Richings et al. 2015 
+#Recombination on dust, Weingartner&Draine 2001, see also Glover&Jappsen 2007, and Richings et al. 2015
 #Total recombination rates use the H nuclei density, and not electron density (see tablenotes of Table A1 of GOW)
 #For example, the differential for C+ (in cm^-3 s^-1) = recombination_on_dust*n(idx_Cj)*nH
 @var:Hnuclei=get_Hnuclei(n(:))
 @noTab_start
 @format:idx,R,R,P,rate
-194,H+,E,H,H_recombination_on_dust(n,Tgas)*user_is_metal*user_pdr_factor*Hnuclei/n(idx_E)
-195,He+,E,He,He_recombination_on_dust(n,Tgas)*user_is_metal*user_pdr_factor*Hnuclei/n(idx_E)
-196,O+,E,O,O_recombination_on_dust(n,Tgas)*user_is_metal*user_pdr_factor*Hnuclei/n(idx_E)
-197,C+,E,C,C_recombination_on_dust(n,Tgas)*user_is_metal*user_pdr_factor*Hnuclei/n(idx_E)
+194,H+,E,H,H_recombination_on_dust(n,Tgas)*user_is_metal*user_pdr_factor*Hnuclei/n(idx_E) # grain
+195,He+,E,He,He_recombination_on_dust(n,Tgas)*user_is_metal*user_pdr_factor*Hnuclei/n(idx_E) # grain
+196,O+,E,O,O_recombination_on_dust(n,Tgas)*user_is_metal*user_pdr_factor*Hnuclei/n(idx_E) # grain
+197,C+,E,C,C_recombination_on_dust(n,Tgas)*user_is_metal*user_pdr_factor*Hnuclei/n(idx_E) # grain
 @noTab_stop
 
 ########################################## END PHOTO CHEMISTRY ###################################################################
