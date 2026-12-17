@@ -1,5 +1,6 @@
 # ABOUTME: Benchmark: the generated Python, Fortran, C++, Microphysics and FLASH solvers: GOW
-# ABOUTME: to equilibrium at n_H = 10-900, chi = 0.1, 1, 10: Athena++ gow17 to 1e-12 (T), 2e-11
+# ABOUTME: to equilibrium at n_H = 10-900, chi = 0.1, 1, 10: Athena++ gow17 to 1e-12 (T),
+# ABOUTME: 2e-11 (abundances) above 100 K, 1e-6 below (H2-electron cooling differs there)
 """GOW one-zone equilibrium against Athena++'s own GOW network.
 
 The network is ``tests/fixtures/GOW_benchmark``: ``networks/GOW`` without the
@@ -36,7 +37,9 @@ Solvers run at rtol 1e-12 match the reference temperature to 1e-12 and the
 abundances to 2e-11: the reference stops once the relative change of every species
 over an interval is below 1e-11, and the smallest abundances (OHx, HCO+, ~1e-17 per
 H nucleus) are only that close. Those run at rtol 1e-8 match to
-:data:`AGREEMENT_RTOL_1E_8`.
+:data:`AGREEMENT_RTOL_1E_8`. Below 100 K every solver is held to
+:data:`AGREEMENT_COLD` only: Athena++ extrapolates the H2-electron cooling fit of
+Glover (2015) below its range, where it diverges; the network sets it to 0.
 """
 
 import functools
@@ -92,6 +95,11 @@ AGREEMENT = 1e-12
 AGREEMENT_SPECIES = 2e-11
 #: Required agreement of the solvers run at rtol 1e-8 (VODE, Microphysics, FLASH)
 AGREEMENT_RTOL_1E_8 = 1e-6
+#: Temperature [K] below which the network drops the H2-electron cooling Athena++ keeps
+COLD = 100.0
+#: Required agreement with the reference equilibria colder than :data:`COLD` (the
+#: dropped term moves them by up to 7.4e-8 in T and 4.5e-7 in the abundances)
+AGREEMENT_COLD = 1e-6
 
 
 def _parameters(chi: float) -> dict[str, float]:
@@ -131,8 +139,11 @@ def _check(
     loose: float | None = None,
 ) -> None:
     """Assert that *temperature* and *densities* are the reference equilibrium, to
-    :data:`AGREEMENT` and :data:`AGREEMENT_SPECIES`, or both to *loose*."""
+    :data:`AGREEMENT` and :data:`AGREEMENT_SPECIES`, or both to *loose* (at least
+    :data:`AGREEMENT_COLD` for a reference colder than :data:`COLD`)."""
     ref = _reference(tag)[n_h]
+    if ref["T"] < COLD:
+        loose = max(loose or 0.0, AGREEMENT_COLD)
     assert temperature == pytest.approx(ref["T"], rel=loose or AGREEMENT, abs=0)
     for column, (name, factor) in COLUMNS.items():
         value = factor * densities[name] / n_h
@@ -177,6 +188,22 @@ def test_equilibrium_matches_the_reference(solver, tag, n_h):
 
     final = {name: values[-1] for name, values in result.n.items()}
     _check(result.temperature[-1], final, tag, n_h)
+
+
+@pytest.mark.parametrize("temperature", [10.0, 11.0, 12.0, 13.0, 20.0, 50.0, 99.0])
+def test_rhs_and_jacobian_are_finite_when_cold(solver, temperature):
+    # The H2-electron cooling fit overflowed below ~13 K: the Jacobian held NaN.
+    chemistry = solver.chemistry
+    nden = np.zeros(chemistry.NSPEC)
+    for name, value in _start(100.0).items():
+        nden[chemistry.SPECIES[name]] = value
+
+    with np.errstate(all="ignore"):
+        dydt = chemistry.rhs(nden, np.float64(temperature), _parameters(1.0))
+        jac = chemistry.jacobian(nden, np.float64(temperature), _parameters(1.0))
+
+    assert np.isfinite(dydt).all()
+    assert np.isfinite(jac).all()
 
 
 # --------------------------------------------------------------------------- #

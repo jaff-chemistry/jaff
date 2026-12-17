@@ -810,8 +810,11 @@
         + 0.015391166e0*logT3**2 - 0.23619985e0*logT3**3 \
         - 0.51002221e0*logT3**4 + 0.32168730e0*logT3**5)
 
-    # Cooling rate due to free electron collisions
+    # Cooling rate due to free electron collisions: fits of Glover (2015, MNRAS 451,
+    # 2082, Appendix A1), valid for 100 < T < 500 K and 500 < T < 10^4 K. The first
+    # diverges below 100 K (10^49 at 20 K, overflowing below ~13 K), so it is 0 there.
     L_e = Piecewise( \
+        (0., tgas < 100.), \
         (\
             10.**(-2.1928796e1 + 1.6815730e1*logT3 \
                 + 9.6743155e1*logT3**2 + 3.4319180e2*logT3**3 \
