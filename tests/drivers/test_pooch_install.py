@@ -1,6 +1,7 @@
 # ABOUTME: End-to-end tests for jaff.drivers.pooch.Pooch against a local HTTP server:
 # ABOUTME: compressed downloads cached in .downloads/, uncompressed installs, migration.
 import http.server
+import multiprocessing
 import shutil
 import threading
 from pathlib import Path
@@ -8,6 +9,7 @@ from pathlib import Path
 import h5py
 import numpy as np
 import pytest
+from filelock import FileLock
 
 from jaff.drivers._install import SOURCE_ATTR, file_sha256
 from jaff.drivers.pooch import Pooch
@@ -140,3 +142,55 @@ def test_offline_does_nothing(server, tmp_path, monkeypatch):
     Pooch(url, root).fetch_file("xsecs/leiden.hdf5")
     assert requests == []
     assert not (root / "xsecs").exists()
+
+
+def _fetch_in_process(url: str, root: str, start, files: list[str]) -> None:
+    """Child-process body: wait for the start gate, then fetch *files*."""
+    start.wait()
+    pooch = Pooch(url, Path(root))
+    for file in files:
+        pooch.fetch_file(file)
+
+
+def test_concurrent_processes_download_once(server, tmp_path, online):
+    """Processes fetching the same files at once download each only once."""
+    remote, url, requests = server
+    sha = _publish(remote, np.arange(200_000))
+    root = tmp_path / "data"
+    files = ["xsecs/leiden.hdf5", "xsecs/v.csv"]
+    ctx = multiprocessing.get_context("spawn")
+    start = ctx.Event()
+    procs = [
+        ctx.Process(target=_fetch_in_process, args=(url, str(root), start, files))
+        for _ in range(4)
+    ]
+    for proc in procs:
+        proc.start()
+    start.set()
+    for proc in procs:
+        proc.join(timeout=120)
+
+    assert [proc.exitcode for proc in procs] == [0, 0, 0, 0]
+    assert requests.count("/xsecs/leiden.hdf5") == 1
+    assert requests.count("/xsecs/v.csv") == 1
+    with h5py.File(root / "xsecs" / "leiden.hdf5") as f:
+        assert f.attrs[SOURCE_ATTR] == sha
+        np.testing.assert_array_equal(f["g/photon_energy"][()], np.arange(200_000))
+
+
+def test_fetch_waits_for_the_download_lock(server, tmp_path, online):
+    """fetch_file blocks while another holder has ``.downloads/.lock``."""
+    remote, url, _ = server
+    _publish(remote, [1, 2, 3])
+    root = tmp_path / "data"
+    pooch = Pooch(url, root)
+    other = FileLock(root / ".downloads" / ".lock")
+    fetch = threading.Thread(target=pooch.fetch_file, args=("xsecs/leiden.hdf5",))
+    with other:
+        fetch.start()
+        fetch.join(timeout=1.0)
+        assert fetch.is_alive()
+        assert not (root / "xsecs" / "leiden.hdf5").exists()
+    fetch.join(timeout=30)
+    assert not fetch.is_alive()
+    assert (root / "xsecs" / "leiden.hdf5").exists()

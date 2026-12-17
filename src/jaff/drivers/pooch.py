@@ -8,13 +8,21 @@ downloaded from the mirror.  Downloads are hash-verified and cached under
 ``DATA_DIR/.downloads/``; each is then installed at ``DATA_DIR/<filename>`` by
 :func:`~jaff.drivers._install.install_file`.  Each ``download_*`` function
 fetches the files of one data family.
+
+Several processes may share one data directory (parallel test workers, batch
+jobs), so the registry refresh and each download + install run under an
+inter-process lock, ``DATA_DIR/.downloads/.lock``: the first process downloads
+and installs, the others wait and then find the verified files in place.
 """
+
+from __future__ import annotations
 
 import logging
 import os
 from pathlib import Path
 
 import pooch
+from filelock import FileLock
 from rich.filesize import decimal
 from rich.progress import TaskID
 
@@ -102,9 +110,9 @@ class Pooch:
     uncompressed and contiguous for fast reads, other files as byte copies.
     """
 
-    _registry: dict[str, "Pooch"] = {}
+    _registry: dict[str, Pooch] = {}
 
-    def __new__(cls, base_url: str, cache_path: Path) -> "Pooch":
+    def __new__(cls, base_url: str, cache_path: Path) -> Pooch:
         """Return the cached instance for ``base_url``/``cache_path`` if any.
 
         Builds a registry key from the two arguments. If the key is already
@@ -142,6 +150,9 @@ class Pooch:
         ``cache_path/.downloads``; if that fails (network error or empty file),
         the previously cached ``.downloads/registry.txt`` is used instead, and
         the error is re-raised only when no cached registry exists.
+
+        The refresh runs under the data directory's inter-process lock,
+        ``cache_path/.downloads/.lock``, as every :meth:`fetch_file` does.
         """
         if getattr(self, "_initialized", False):
             return
@@ -154,11 +165,19 @@ class Pooch:
             base_url=base_url,
             registry=None,
         )
+        # Created here, taken (and its file made) only around downloads.
+        self._lock = FileLock(download_dir / ".lock")
         if os.environ.get("JAFF_OFFLINE"):
             self._initialized = True
             return
 
         download_dir.mkdir(parents=True, exist_ok=True)
+        with self._lock:
+            self._refresh_registry(base_url, download_dir)
+        self._initialized = True
+
+    def _refresh_registry(self, base_url: str, download_dir: Path) -> None:
+        """Download a fresh ``registry.txt``, falling back to the cached one."""
         cached_registry = download_dir / "registry.txt"
         # Registries cached by older versions live next to the installed files.
         legacy_registry = self.install_root / "registry.txt"
@@ -183,7 +202,6 @@ class Pooch:
                 raise
 
         self.pooch.load_registry(cached_registry)
-        self._initialized = True
 
     def _registry_hash(self, filename: str) -> str:
         """Registry sha256 for *filename*, without any ``algorithm:`` prefix."""
@@ -214,9 +232,18 @@ class Pooch:
         :class:`_JaffProgressBar`; it is then installed at the usual path by
         :func:`~jaff.drivers._install.install_file` (HDF5 uncompressed).
         Does nothing when ``JAFF_OFFLINE`` is set.
+
+        Runs under the data directory's inter-process lock: a process that
+        finds another one downloading waits for it, then finds the verified
+        download and installed file in place and downloads nothing.
         """
         if os.environ.get("JAFF_OFFLINE"):
             return
+        with self._lock:
+            self._fetch(filename)
+
+    def _fetch(self, filename: str) -> None:
+        """Download and install ``filename``; the caller holds the lock."""
         self._migrate(filename)
         target = self.install_root / filename
         source_hash = self._registry_hash(filename)
