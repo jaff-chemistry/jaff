@@ -91,6 +91,52 @@ class Parser(ABC):
 
         return state
 
+    def continuation(self, line: str) -> str | None:
+        """The text of *line* before its continuation marker, if its statement goes on.
+
+        The engine detects a statement's parser from its first line, then asks
+        that parser whether each line continues: while it does, the next line
+        is appended (blank lines skipped, comment lines handed to
+        :meth:`comment`) and the whole statement becomes one record, numbered
+        by its first line.  The engine also asks every parser about a line
+        that no handler recognises, and raises when one says it continues.
+
+        Parameters
+        ----------
+        line : str
+            A raw file line.
+
+        Returns
+        -------
+        str | None
+            *line* without the marker (and anything after it the format
+            ignores), or ``None`` when the statement ends on this line.  The
+            default is ``None``: the format has no line continuation.
+        """
+        return None
+
+    def comment(self, line: str) -> str | None:
+        """A comment line met inside a continued statement, as an end-of-line comment.
+
+        The engine appends each comment line found between a statement's
+        lines to the end of the joined statement, in the form returned here,
+        so the parser's handlers still see it (e.g. a comment marking the
+        reaction's type).
+
+        Parameters
+        ----------
+        line : str
+            A raw file line.
+
+        Returns
+        -------
+        str | None
+            The comment as this format writes one at the end of a line, or
+            ``None`` when *line* is not a comment line.  The default is
+            ``None``: no comment lines are recognised.
+        """
+        return None
+
     @abstractmethod
     def process(self, records: list["Record"]) -> "ParseResult":
         """Walk *records* in file order and return the parsed reactions + globals."""

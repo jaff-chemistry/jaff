@@ -3,6 +3,8 @@
 
 """PRIZMO parser: arrow-notation reactions + ``VARIABLES { }`` directives."""
 
+import re
+
 from sympy import Basic, parse_expr
 from sympy.core.function import AppliedUndef
 
@@ -10,7 +12,7 @@ from ......errors import ParserError
 
 from .._parser import Parser, register
 from .._record import ParsedRecord, ParseResult
-from .reaction import PrizmoReaction, PrizmoReactionFallback
+from .reaction import PrizmoReaction, PrizmoReactionFallback, strip_comment
 from .vars import PrizmoVars
 
 
@@ -34,8 +36,51 @@ class PrizmoParser(Parser):
         "sqrtgas": "sqrt(tgas)",
     }
 
+    _COMMENT_LINE_RE = re.compile(r"^\s*[#!]\s*(?P<text>.*?)\s*$")
+    """A whole-line comment: ``#`` (PRIZMO's own) or ``!`` (Fortran's)."""
+
     def __init__(self):
         self.handlers = [PrizmoVars(), PrizmoReaction(), PrizmoReactionFallback()]
+
+    def continuation(self, line: str) -> str | None:
+        """The text of *line* before a trailing ``&``, if the statement goes on.
+
+        As in Fortran, where PRIZMO pastes its rates, ``&`` may be followed by a
+        ``!`` comment; a comment line never continues.
+
+        Parameters
+        ----------
+        line : str
+            A raw file line.
+
+        Returns
+        -------
+        str | None
+            *line* up to the ``&``, or ``None`` when it does not end in one.
+        """
+        if self.comment(line) is not None:
+            return None
+
+        text = strip_comment(line)
+
+        return text[:-1] if text.endswith("&") else None
+
+    def comment(self, line: str) -> str | None:
+        """A ``#`` or ``!`` comment line, as a ``!`` end-of-line comment.
+
+        Parameters
+        ----------
+        line : str
+            A raw file line.
+
+        Returns
+        -------
+        str | None
+            ``"! <text>"``, or ``None`` when *line* is not a comment line.
+        """
+        match = self._COMMENT_LINE_RE.match(line)
+
+        return f"! {match['text']}" if match else None
 
     def process(self, records) -> ParseResult:
         """Walk the PRIZMO bucket in file order.

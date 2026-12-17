@@ -25,7 +25,10 @@ flowchart TD
     G --> H{handler.global_re.match line?}
     H -- no match,\ntry next descriptor --> G
     G -- no descriptor matched --> E
-    H -- first match wins --> J[Bucket a Record\nunder the owning parser,\ntagged with the handler name]
+    H -- first match wins --> C1{parser.continuation line?}
+    C1 -- no --> J[Bucket a Record\nunder the owning parser,\ntagged with the handler name]
+    C1 -- yes --> C2[Join the following lines,\nre-detect the handler\namong the parser's handlers]
+    C2 --> J
     J --> E
     E -- all lines done --> K[For each parser with a non-empty bucket:\nparser.process bucket]
     K --> L{handler.is_reaction?}
@@ -50,8 +53,21 @@ Every format subclasses `Parser` (`_formats/_parser.py`, the **only** ABC in thi
 | `handlers: list`             | The parser's handler objects, set in `__init__`.                                                           |
 | `process(records) -> ParseResult` | Walk the parser's bucket of `Record`s (already in file order) and return the parsed reactions + globals. |
 | `post_process(network) -> None` | Finish format-specific work on the built `Network` (see [Post-processing hook](#post-processing-hook)). Required; a no-op body is fine. |
+| `continuation(line) -> str \| None` | Optional. The line without its continuation marker when the statement goes on, else `None` (the default: no continuation). See [Line continuation](#line-continuation). |
+| `comment(line) -> str \| None` | Optional. A comment line met inside a continued statement, rewritten as this format's end-of-line comment, else `None` (the default). |
 
 `Parser` also provides `_initial_state()`, which merges every handler's `default_state()` (if it defines one) into a single local `state` dict — call it at the top of `process` for formats that need mutable, file-order state.
+
+### Line continuation
+
+A format whose statements may span several lines (PRIZMO's trailing `&`) overrides `continuation()` and `comment()`. The engine detects a statement's **parser** from its first line, then, while that parser's `continuation()` returns text, appends the next line:
+
+- **Blank lines** inside the statement are skipped.
+- **Comment lines** inside it (those `comment()` recognises) are appended at the end of the joined line, in the form `comment()` returns, so the handlers still see them (e.g. a comment marking a reaction's type).
+- **The handler is detected again** on the joined line, among the same parser's handlers, so a statement split before the part a `global_re` looks for still reaches the right handler.
+- **One `Record`** holds the joined line, numbered by its first line.
+
+Two cases raise `ParserError`: the file ending inside a continued statement, and a line that no handler recognises but that some parser says continues (its statement would otherwise be skipped and the next line parsed as a statement of its own).
 
 There is no shared `ParseContext` threaded through handlers anymore: each parser keeps **its own local** `state` dict and its own `globals` dict inside `process`, and returns both (as `ParseResult.reactions` / `ParseResult.globals`) for the engine to merge.
 
@@ -365,6 +381,7 @@ KIDA is checked this way against Nautilus: `src/jaff/_utils/nautilus_kida_rates.
 - [x] `global_re` is a plain compiled pattern attribute; `local_re` is too, unless it depends on state, in which case it is a method that rebuilds the pattern from `state`
 - [x] A reaction handler's `parse` returns a valid reaction-fields dict (all seven keys, including `"type"`); a directive handler's `apply` mutates `state`/`globals` in place and returns `None`
 - [x] Reaction `"type"` concluded structurally; agent pseudo-species (`_PHOTON`/`_CR`) injected when the format implies one
+- [x] `continuation()` / `comment()` overridden if the format continues statements over lines
 - [x] Errors raised as `ParserError` with a descriptive message (line, `nline`, `file`)
 - [x] Subpackage's `__init__.py` imports its `parser` module so `@register` runs
 - [x] `post_process(network)` defined (a no-op if the format needs no network-wide work); it only modifies existing reactions and resolves every placeholder its handlers emitted

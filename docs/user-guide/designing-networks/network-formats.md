@@ -142,11 +142,27 @@ either bound empty (`[, 300]`) for no limit. A `tmin` of zero or below and a `tm
 `1e8` or above also mean no limit. Species are separated by ` + ` (spaces around
 the `+`).
 
-<!-- prettier-ignore -->
-!!! warning "No Fortran literals in reaction rates"
-    The `d` exponent conversion **only applies inside** `VARIABLES{}`. In a reaction's
-    rate expression write `1.2e-10`, not `1.2d-10` — the latter fails to parse. The
-    bracketed temperature bounds accept either form.
+Rates are Fortran, as PRIZMO pastes them into its generated code: **Fortran
+double-precision literals** (`5.5d-29`) and `dexp(` are converted, as in `VARIABLES{}`
+and the temperature bounds.
+
+### Comments and line continuation
+
+A `!` starts an **end-of-line comment** on a reaction or `VARIABLES{}` line, as in
+Fortran; a `#` does so only at the start of a line.
+
+A line ending in `&` (optionally followed by a `!` comment) **continues on the next
+line**, for reaction and `VARIABLES{}` lines alike. Blank lines inside the statement
+are skipped, and comment lines inside it are kept as comments at its end:
+
+```text
+H + H -> H2    []    1d-17 * &
+    # proportional to the gas temperature
+    Tgas
+```
+
+Keep at least `reactants ->` on the first line: a statement split before the arrow is
+an error, as is a `&` on the last line of the file.
 
 ### Photoreaction syntax
 
