@@ -208,7 +208,10 @@ Downloaded data files are **cached, compressed and hash-checked**, under
 shown above (via `drivers/_install.py`): HDF5 files are rewritten uncompressed and contiguous so they load
 quickly (the Leiden cross sections take ≈365 MB), other files are copied. A file
 you place at an install path yourself is **never overwritten**; JAFF logs a warning
-instead. Set `JAFF_OFFLINE=1` to skip all downloads.
+instead. Processes sharing the data folder (parallel test workers, batch jobs)
+**download one at a time**: the registry refresh and each download and install hold
+the inter-process lock `src/jaff/data/.downloads/.lock`, so the others wait and
+then find the files in place. Set `JAFF_OFFLINE=1` to skip all downloads.
 
 To publish regenerated data, edit or rebuild the (uncompressed) files under
 `src/jaff/data/` locally, then write **compressed copies plus their registry
