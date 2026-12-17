@@ -5,6 +5,7 @@
 
 import re
 
+from ......common import f90_convert
 from ......errors import ParserError
 
 
@@ -55,7 +56,8 @@ class PrizmoReaction:
         and exotic pseudo-species normalisation (``GRAIN0``/``GRAIN`` →
         ``_GRAIN``, ``CR`` → ``_CR``, ``PHOTON`` → ``_PHOTON``, ``dummy`` →
         ``_DUMMY``, ...), and converts ``user_crflux``/``user_av`` aliases to
-        canonical JAFF symbols.
+        canonical JAFF symbols.  Fortran exponent notation (``5.5d-29``) and
+        ``dexp(`` are converted to Python via :func:`~jaff.common.f90_convert`.
 
         Raises
         ------
@@ -95,6 +97,10 @@ class PrizmoReaction:
         t_max = t_max if (t_max is not None and t_max < 1e8) else None
 
         rate = rate.replace("user_crflux", "crate").replace("user_av", "av")
+
+        # PRIZMO pastes the rate into Fortran verbatim, so it may use the ``d``
+        # exponent marker (``5.5d-29``) and ``dexp(``.
+        rate = f90_convert(rate)
 
         if self.photo_re.match(rate):
             rate = self._photo_placeholder(rate, line, nline, file)
