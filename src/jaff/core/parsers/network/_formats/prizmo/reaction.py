@@ -9,6 +9,25 @@ from ......common import f90_convert
 from ......errors import ParserError
 
 
+def strip_comment(text: str) -> str:
+    """*text* without its end-of-line ``!`` comment, stripped of surrounding blanks.
+
+    PRIZMO pastes rates and ``VARIABLES`` expressions into Fortran verbatim, where
+    ``!`` starts a comment; neither can contain a ``!`` otherwise.
+
+    Parameters
+    ----------
+    text : str
+        A rate or variable expression, possibly followed by a comment.
+
+    Returns
+    -------
+    str
+        The part before the first ``!``.
+    """
+    return text.split("!", 1)[0].strip()
+
+
 class PrizmoReaction:
     """PRIZMO arrow-notation reaction line handler."""
 
@@ -56,7 +75,8 @@ class PrizmoReaction:
         and exotic pseudo-species normalisation (``GRAIN0``/``GRAIN`` →
         ``_GRAIN``, ``CR`` → ``_CR``, ``PHOTON`` → ``_PHOTON``, ``dummy`` →
         ``_DUMMY``, ...), and converts ``user_crflux``/``user_av`` aliases to
-        canonical JAFF symbols.  Fortran exponent notation (``5.5d-29``) and
+        canonical JAFF symbols.  An end-of-line ``!`` comment is dropped from the
+        rate (the source line keeps it).  Fortran exponent notation (``5.5d-29``) and
         ``dexp(`` are converted to Python via :func:`~jaff.common.f90_convert`.
 
         Raises
@@ -72,7 +92,7 @@ class PrizmoReaction:
         products: str = local.group("products")
         tmin: str | None = local.group("tmin")
         tmax: str | None = local.group("tmax")
-        rate: str = local.group("rate").strip()
+        rate: str = strip_comment(local.group("rate"))
 
         reactants = (
             reactants.replace("HE", "He").replace(" E", " e-").replace("E ", "e- ")
