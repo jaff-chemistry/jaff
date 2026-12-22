@@ -170,6 +170,19 @@ class NetworkParser:
         """
         return list(self.__used_parsers)
 
+    def get_species(self) -> list[str]:
+        """Return the species the file declares outside its reactions.
+
+        Collected from each parser that produced records (:meth:`Parser.species`),
+        in priority order.
+
+        Returns
+        -------
+        list[str]
+            Species names in declaration order, possibly repeated.
+        """
+        return [name for parser in self.__used_parsers for name in parser.species()]
+
     def get_parsed(self) -> tuple[list[ParsedRecord], dict[str, Basic]]:
         """Return the parsed reactions and the resolved global variable map.
 

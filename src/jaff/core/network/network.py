@@ -439,8 +439,9 @@ class Network:
         with NetworkParser(self.filepath, self.logger) as netp:
             rows, global_vars = netp.get_parsed()
             parsers = netp.get_parsers()
+            declared = netp.get_species()
 
-        special_species = self.__build_species(rows)
+        special_species = self.__build_species(rows, declared)
         self.elements: Elements = Elements(self.species)
         self.__build_reactions(rows, global_vars, special_species)
 
@@ -451,16 +452,22 @@ class Network:
 
         return parsers
 
-    def __build_species(self, rows: list[ParsedRecord]) -> dict[str, Specie]:
-        """Add every species named in *rows* to :attr:`species`, in file order.
+    def __build_species(
+        self, rows: list[ParsedRecord], declared: list[str]
+    ) -> dict[str, Specie]:
+        """Add every species named in *rows*, then *declared*, to :attr:`species`.
 
-        Pseudo-species (names starting with ``_``, e.g. ``_PHOTON``) are not
-        added to the catalogue.
+        Reaction species come first, in file order; the species the file
+        declares outside its reactions (e.g. PRIZMO ``DUMMY{}``) follow, those
+        already present skipped.  Pseudo-species (names starting with ``_``,
+        e.g. ``_PHOTON``) are not added to the catalogue.
 
         Parameters
         ----------
         rows : list[ParsedRecord]
             The parsed reaction rows.
+        declared : list[str]
+            Species declared outside the reactions (:meth:`Parser.species`).
 
         Returns
         -------
@@ -480,6 +487,11 @@ class Network:
                     special_species[name] = Specie(name, -1)
                 else:
                     self.species.add(Specie(name, self.species.count))
+
+        for name in declared:
+            if name not in seen:
+                seen.add(name)
+                self.species.add(Specie(name, self.species.count))
 
         return special_species
 

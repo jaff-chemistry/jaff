@@ -56,6 +56,7 @@ Every format subclasses `Parser` (`_formats/_parser.py`, the **only** ABC in thi
 | `raw_block(line) -> str \| None` | Optional. The closing line of the raw block *line* opens (e.g. a block of source code), else `None` (the default). The engine hands the whole block to the handler that detected *line* as one `Record`. |
 | `continuation(line) -> str \| None` | Optional. The line without its continuation marker when the statement goes on, else `None` (the default: no continuation). See [Line continuation](#line-continuation). |
 | `comment(line) -> str \| None` | Optional. A comment line met inside a continued statement, rewritten as this format's end-of-line comment, else `None` (the default). |
+| `species() -> list[str]` | Optional. Species the file declares outside its reactions (e.g. PRIZMO's `DUMMY{}`), read after `process`; `[]` by default. `Network` adds them after the reaction species, skipping any already there; their rate of change is zero. |
 
 `Parser` also provides `_initial_state()`, which merges every handler's `default_state()` (if it defines one) into a single local `state` dict — call it at the top of `process` for formats that need mutable, file-order state.
 
@@ -384,7 +385,7 @@ KIDA is checked this way against Nautilus: `src/jaff/_utils/nautilus_kida_rates.
 - [x] `global_re` is a plain compiled pattern attribute; `local_re` is too, unless it depends on state, in which case it is a method that rebuilds the pattern from `state`
 - [x] A reaction handler's `parse` returns a valid reaction-fields dict (all seven keys, including `"type"`); a directive handler's `apply` mutates `state`/`globals` in place and returns `None`
 - [x] Reaction `"type"` concluded structurally; agent pseudo-species (`_PHOTON`/`_CR`) injected when the format implies one
-- [x] `continuation()` / `comment()` overridden if the format continues statements over lines; `raw_block()` if it has blocks of non-network text
+- [x] `continuation()` / `comment()` overridden if the format continues statements over lines; `raw_block()` if it has blocks of non-network text; `species()` if it declares species outside its reactions
 - [x] Errors raised as `ParserError` with a descriptive message (line, `nline`, `file`)
 - [x] Subpackage's `__init__.py` imports its `parser` module so `@register` runs
 - [x] `post_process(network)` defined (a no-op if the format needs no network-wide work); it only modifies existing reactions and resolves every placeholder its handlers emitted

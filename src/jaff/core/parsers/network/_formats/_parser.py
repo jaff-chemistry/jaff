@@ -91,6 +91,22 @@ class Parser(ABC):
 
         return state
 
+    def species(self) -> list[str]:
+        """Species the file declares outside its reactions, after :meth:`process`.
+
+        ``Network`` adds them to the species catalogue after the species of the
+        reactions, skipping any already there.  No reaction uses them, so their
+        rate of change is zero; their densities are still available to
+        functions and plugins.
+
+        Returns
+        -------
+        list[str]
+            Species names in declaration order.  The default is an empty list:
+            the format declares no species.
+        """
+        return []
+
     def raw_block(self, line: str) -> str | None:
         """The line closing the raw block that *line* opens, if it opens one.
 

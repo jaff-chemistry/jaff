@@ -12,7 +12,7 @@ from ......errors import ParserError
 
 from .._parser import Parser, register
 from .._record import ParsedRecord, ParseResult
-from .block import PrizmoPrototype, PrizmoUnsupportedBlock
+from .block import PrizmoDummy, PrizmoPrototype, PrizmoUnsupportedBlock
 from .reaction import PrizmoReaction, PrizmoReactionFallback, strip_comment
 from .vars import PrizmoVars
 
@@ -44,6 +44,7 @@ class PrizmoParser(Parser):
         self.handlers = [
             PrizmoUnsupportedBlock(),
             PrizmoPrototype(),
+            PrizmoDummy(),
             PrizmoVars(),
             PrizmoReaction(),
             PrizmoReactionFallback(),
@@ -52,6 +53,8 @@ class PrizmoParser(Parser):
         self._unsupported_blocks: list[tuple[str, int, list[str]]] = []
         #: Lines of the ``PROTOTYPE[...]{`` headers found by :meth:`process`.
         self._prototypes: list[int] = []
+        #: Species of the ``DUMMY{}`` lines found by :meth:`process`.
+        self._dummy_species: list[str] = []
 
     def raw_block(self, line: str) -> str | None:
         """``}`` when *line* opens a ``FUNCTION{`` or ``COOLING{`` block (Fortran).
@@ -108,6 +111,10 @@ class PrizmoParser(Parser):
 
         return f"! {match['text']}" if match else None
 
+    def species(self) -> list[str]:
+        """The species of the file's ``DUMMY{}`` lines, in order."""
+        return list(self._dummy_species)
+
     def process(self, records) -> ParseResult:
         """Walk the PRIZMO bucket in file order.
 
@@ -139,6 +146,7 @@ class PrizmoParser(Parser):
 
         self._unsupported_blocks = state["unsupported_blocks"]
         self._prototypes = state["prototypes"]
+        self._dummy_species = state["dummy_species"]
 
         return ParseResult(reactions, globals_)
 
