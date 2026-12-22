@@ -54,6 +54,19 @@ Rates may use **PRIZMO's temperature shortcuts**, defined as in PRIZMO's
 A `VARIABLES{}` entry of the same name overrides a shortcut. Other names, such as
 KROME's `t32`, are not built in: define them in `VARIABLES{}`.
 
+## Runtime settings
+
+PRIZMO's runtime settings that have a JAFF symbol are **rewritten to it** (whole words,
+any case):
+
+| PRIZMO | JAFF | Meaning |
+| ------ | ---- | ------- |
+| `user_cr` | `crate` | Cosmic-ray ionisation rate (s⁻¹); its reactions get the type `cosmic_ray` |
+| `user_Av` | `av` | Visual extinction (mag) |
+
+`d2g`, PRIZMO's dust-to-gas mass ratio (default `1e-2`), has no JAFF symbol: it stays
+a **free parameter** that you supply at run time.
+
 ## Temperature ranges
 
 Outside its `[tmin, tmax]` range, a reaction's rate follows

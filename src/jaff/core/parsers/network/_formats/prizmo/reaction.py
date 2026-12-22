@@ -63,6 +63,12 @@ class PrizmoReaction:
     #: (a comma first is a KROME line, e.g. with ``->`` in a trailing comment).
     global_re = re.compile(r"^(?!\s*[!#])[^,!#]*->[^,!#]*\[")
 
+    #: PRIZMO's runtime settings that are JAFF symbols, matched as whole words
+    #: in any case.  ``d2g`` (dust-to-gas mass ratio) has no JAFF symbol and
+    #: stays a free parameter.
+    RATE_REPS = {"user_cr": "crate", "user_av": "av"}
+    _RATE_REPS_RE = re.compile(r"\b(" + "|".join(RATE_REPS) + r")\b", re.IGNORECASE)
+
     #: A photo rate: ``photo(lo, hi)``, ``PHOTO, lo[, hi]`` or a bare ``PHOTO``.
     photo_re = re.compile(r"^photo\s*(\(|,|$)", re.IGNORECASE)
 
@@ -104,7 +110,7 @@ class PrizmoReaction:
         Applies species-name normalisation (:func:`normalise_species`) and
         exotic pseudo-species normalisation (``GRAIN0``/``GRAIN`` → ``_GRAIN``,
         ``CR`` → ``_CR``, ``PHOTON`` → ``_PHOTON``, ``dummy`` → ``_DUMMY``, ...),
-        and converts ``user_crflux``/``user_av`` aliases to canonical JAFF symbols.
+        and converts PRIZMO's ``user_cr``/``user_Av`` settings to ``crate``/``av``.
         An end-of-line ``!`` comment is dropped from the rate (the source line
         keeps it).  Fortran exponent notation (``5.5d-29``) and ``dexp(`` are
         converted to Python via :func:`~jaff.common.f90_convert`.
@@ -137,7 +143,7 @@ class PrizmoReaction:
         )
         t_max = t_max if (t_max is not None and t_max < 1e8) else None
 
-        rate = rate.replace("user_crflux", "crate").replace("user_av", "av")
+        rate = self._RATE_REPS_RE.sub(lambda m: self.RATE_REPS[m[0].lower()], rate)
 
         # PRIZMO pastes the rate into Fortran verbatim, so it may use the ``d``
         # exponent marker (``5.5d-29``) and ``dexp(``.
