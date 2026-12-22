@@ -339,6 +339,7 @@ Where JAFF reads a PRIZMO file differently from PRIZMO, on purpose:
 | Atomic photoionisation cross sections | Verner, outer and inner shells | `pi_database` (`"norad"` by default); outer shell only |
 | Self-shielding of H2 and CO photodissociation | automatic: Richings et al. (2014) for H2, Visser et al. (2009) for CO | none unless configured; closest: `db1996` / `hg2015`, `leiden` |
 | Heating and cooling of recombination, H2 formation and destruction, photo reactions | derived from the reactions | none unless written (`.jfunc` `deltaE<N>` or `energy_change` plugin) |
+| Reaction that does not conserve charge | stops | warning (error if `strict`), as for every format |
 | Rate outside `[tmin, tmax]` | 0 | value at the nearest limit (`t_cutoff = "clip"`); `"zero"` matches PRIZMO |
 | Reactions inside a `PROTOTYPE` block | temperature limits dropped | limits kept |
 | `FUNCTION{}` block | Fortran pasted into the rate module | skipped with a warning (error if `strict`) |
