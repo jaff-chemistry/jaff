@@ -56,6 +56,27 @@ Neither choice is right in general: a fit is unknown outside its range, so `"zer
 can switch off a reaction that does happen and `"clip"` can keep one running where it
 should not.
 
+## Duplicate reactions
+
+PRIZMO computes every line on its own, so two lines for the same reaction **add up**.
+JAFF resolves two rates of the same reaction and mechanism over the same temperature
+range by [`duplicate_policy`](../../configuration/reference.md#networkreactions),
+whose default, `"preserve-first"`, **keeps the first** and warns. To match PRIZMO, set
+`"sum"`:
+
+```toml
+[network.reactions]
+duplicate_policy = "sum"
+```
+
+The bundled PRIZMO networks need it for He⁺ recombination, written as two fits
+(`network.dat` lines 262–263): with the default, the second fit is dropped.
+
+Lines of different mechanisms are separate reactions either way: `H -> H+ + E` by
+`PHOTO` and by cosmic rays are two reactions. A reaction split over **separate
+ranges** stays one reaction with a rate per range; between two ranges JAFF
+interpolates, where PRIZMO's rate is 0.
+
 ## Comments and line continuation
 
 A line starting with `#` is a comment. A `!` starts an **end-of-line comment** on a
@@ -183,6 +204,8 @@ Where JAFF reads a PRIZMO file differently from PRIZMO, on purpose:
 
 | Case | PRIZMO | JAFF |
 | ---- | ------ | ---- |
+| Two lines for one reaction over the same range | rates added | first kept (`duplicate_policy = "preserve-first"`); `"sum"` matches PRIZMO |
+| Gap between two ranges of one reaction | 0 | interpolated |
 | Rate outside `[tmin, tmax]` | 0 | value at the nearest limit (`t_cutoff = "clip"`); `"zero"` matches PRIZMO |
 | Reactions inside a `PROTOTYPE` block | temperature limits dropped | limits kept |
 | `FUNCTION{}` block | Fortran pasted into the rate module | skipped with a warning (error if `strict`) |

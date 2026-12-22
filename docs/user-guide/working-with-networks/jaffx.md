@@ -52,7 +52,7 @@ options**. These mirror the [`Network` constructor](network.md#constructor):
 | `--label`      | Override the network label (defaults to the file stem)                           |
 | `--funcfile`   | Path to a `.jfunc` auxiliary file; `true` scans the network dir (default); `false` skips loading |
 | `--expand-nuclei` | `--expand-nuclei` / `--no-expand-nuclei` — expand `n_<element>_nuc` element-nucleus density sums |
-| `--duplicate-policy` | Resolve duplicate rate coefficients over the same temperature range: `preserve-first` (default), `preserve-last`, or `error`. Overrides the network `jaff.toml` `[network.reactions] duplicate_policy` |
+| `--duplicate-policy` | Resolve duplicate rate coefficients over the same temperature range: `preserve-first` (default), `preserve-last`, `sum`, or `error`. Overrides the network `jaff.toml` `[network.reactions] duplicate_policy` |
 | `--set`        | Set any network config key, `--set key.path=value` (repeatable; the value is TOML, a bare word is a string), e.g. `--set network.reactions.t_cutoff=clip` |
 
 There is no `--strict` option: **strict validation is set through** `--set`. With

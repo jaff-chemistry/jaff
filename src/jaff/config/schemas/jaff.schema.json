@@ -520,10 +520,11 @@
           "enum": [
             "preserve-first",
             "preserve-last",
+            "sum",
             "error"
           ],
           "type": "string",
-          "description": "How two rate coefficients over the same temperature range are resolved: `\"preserve-first\"`, `\"preserve-last\"` or `\"error\"`.",
+          "description": "How two rate coefficients over the same temperature range are resolved: `\"preserve-first\"` keeps the first, `\"preserve-last\"` the last, `\"sum\"` adds them (PRIZMO's behaviour) and `\"error\"` raises.",
           "title": "Duplicate Policy"
         },
         "t_cutoff": {
@@ -570,10 +571,11 @@
       "properties": {
         "duplicate_policy": {
           "default": "preserve-first",
-          "description": "How two rate coefficients over the same temperature range are resolved: `\"preserve-first\"`, `\"preserve-last\"` or `\"error\"`.",
+          "description": "How two rate coefficients over the same temperature range are resolved: `\"preserve-first\"` keeps the first, `\"preserve-last\"` the last, `\"sum\"` adds them (PRIZMO's behaviour) and `\"error\"` raises.",
           "enum": [
             "preserve-first",
             "preserve-last",
+            "sum",
             "error"
           ],
           "title": "Duplicate Policy",
