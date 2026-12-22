@@ -166,10 +166,15 @@ an error, as is a `&` on the last line of the file.
 
 ### Unsupported blocks
 
-A `FUNCTION{ ... }` block of custom Fortran functions is **skipped with a warning**
-(an error with `strict = true`); define such functions in a
-[`.jfunc` file](auxiliary-functions.md) or a plugin instead. The block must be closed
-by a line holding only `}`.
+PRIZMO's blocks of Fortran code are **skipped with a warning** (an error with
+`strict = true`):
+
+- **`FUNCTION{ ... }`** (custom functions): define them in a
+  [`.jfunc` file](auxiliary-functions.md) or a plugin instead.
+- **`COOLING{ ... }`** (custom cooling): add it as a `heatingCoolingRate` function in a
+  `.jfunc` file or a `heating_cooling_rate` plugin instead.
+
+Each block must be closed by a line holding only `}`.
 
 ### Dust reactions
 

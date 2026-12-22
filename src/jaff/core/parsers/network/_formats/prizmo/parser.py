@@ -51,7 +51,7 @@ class PrizmoParser(Parser):
         self._unsupported_blocks: list[tuple[str, int, list[str]]] = []
 
     def raw_block(self, line: str) -> str | None:
-        """``}`` when *line* opens a ``FUNCTION{`` block, whose lines are Fortran.
+        """``}`` when *line* opens a ``FUNCTION{`` or ``COOLING{`` block (Fortran).
 
         Parameters
         ----------
@@ -147,7 +147,7 @@ class PrizmoParser(Parser):
         one whose rate comes from a ``.jfunc`` ``chemRateCoeff``) leaves its number
         unused.
 
-        Then reports the unsupported ``FUNCTION{}`` blocks and the dust
+        Then reports the unsupported ``FUNCTION{}`` / ``COOLING{}`` blocks and dust
         reactions (rate 0 until JAFF has grain physics): a warning each, or an
         error when the network is ``strict``.
 
@@ -181,15 +181,23 @@ class PrizmoParser(Parser):
 
         network.logger.warning(message)
 
+    #: What to use instead of each unsupported block kind.
+    _BLOCK_HINTS = {
+        "FUNCTION": "define its functions in a .jfunc file or a plugin",
+        "COOLING": (
+            "add the cooling as a heatingCoolingRate function in a .jfunc file or "
+            "a heating_cooling_rate plugin"
+        ),
+    }
+
     def _report_blocks(self, network) -> None:
-        """Report each unsupported ``FUNCTION{}`` block (see :meth:`_report`)."""
+        """Report each unsupported block (see :meth:`_report`)."""
         for kind, nline, names in self._unsupported_blocks:
             functions = f" defining {', '.join(names)}" if names else ""
             self._report(
                 network,
                 f"PRIZMO {kind}{{}} block at line {nline}{functions} is not "
-                "supported and is skipped: define its functions in a .jfunc file "
-                "or a plugin",
+                f"supported and is skipped: {self._BLOCK_HINTS[kind]}",
             )
 
     def _report_dust(self, network) -> None:
