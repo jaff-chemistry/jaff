@@ -9,6 +9,14 @@ from ......common import f90_convert
 from ......errors import ParserError
 
 
+#: Whole words of a rate that set the reaction type, checked in this order.
+_TYPE_WORDS = (
+    ("photo", "photo"),
+    ("crate", "cosmic_ray"),
+    ("av", "photo"),
+    ("ntot", "3_body"),
+)
+
 #: The electron's spellings in PRIZMO networks.
 _ELECTRON_NAMES = frozenset({"E", "e", "e-"})
 
@@ -257,8 +265,9 @@ class PrizmoReaction:
         auxiliary-function rates: a ``_PHOTON`` reactant -> ``"photo"``, a
         cosmic-ray pseudo-species (``_CR``/``_CRP``/``_CRPHOT``) ->
         ``"cosmic_ray"``, three or more real reactants -> ``"3_body"``. Only
-        then is the rate inspected (``photo``/``av`` -> ``"photo"``, ``crate``
-        -> ``"cosmic_ray"``, ``ntot`` -> ``"3_body"``); otherwise ``"unknown"``.
+        then is the rate inspected, for whole words only (``photo``/``av`` ->
+        ``"photo"``, ``crate`` -> ``"cosmic_ray"``, ``ntot`` -> ``"3_body"``; so
+        ``avgval`` sets nothing); otherwise ``"unknown"``.
         """
         if "_PHOTON" in rr:
             return "photo"
@@ -267,15 +276,10 @@ class PrizmoReaction:
         if sum(1 for r in rr if not r.startswith("_")) >= 3:
             return "3_body"
 
-        r = rate.lower()
-        if "photo" in r:
-            return "photo"
-        if "crate" in r:
-            return "cosmic_ray"
-        if "av" in r:
-            return "photo"
-        if "ntot" in r:
-            return "3_body"
+        words = set(re.findall(r"\w+", rate.lower()))
+        for word, rtype in _TYPE_WORDS:
+            if word in words:
+                return rtype
 
         return "unknown"
 
