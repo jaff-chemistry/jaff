@@ -24,17 +24,28 @@ class PrizmoParser(Parser):
     name = "prizmo"
     priority = 30
 
-    #: Temperature shorthands common to the KROME/PRIZMO conventions. The
-    #: density accessors and ``user_*`` aliases are KROME-specific and live
-    #: only on the KROME parser. A file's own ``VARIABLES`` block overrides
-    #: these (applied after seeding).
+    #: PRIZMO's temperature shortcuts, as ``compute_rates`` in its
+    #: ``prizmo_rates.f90`` defines them (names lower-cased, as rates are); a
+    #: ``VARIABLES{}`` entry of the same name overrides one.
     BASE_GLOBALS = {
-        "invt32": "1e0 / t32",
-        "invte": "1e0 / te",
-        "t32": "tgas/3e2",
-        "te": "tgas*8.617343e-5",
-        "invtgas": "1e0 / tgas",
+        "te": "tgas * 8.617343e-5",
+        "lnte": "log(te)",
+        "invte": "1 / te",
+        "invsqrte": "1 / sqrt(te)",
+        "tgas32": "tgas / 300",
+        "tgas14": "tgas / 1e4",
+        "invtgas32": "1 / tgas32",
+        "log_tgas": "log(tgas, 10)",
+        "invtgas": "1 / tgas",
+        "sqrtgas32": "sqrt(tgas32)",
         "sqrtgas": "sqrt(tgas)",
+        "invsqrtgas32": "1 / sqrtgas32",
+        "invsqrtgas": "1 / sqrtgas",
+        "tgas32_m06": "tgas32**(-0.6)",
+        "tgas32_m05": "tgas32**(-0.5)",
+        "tgas32_m04": "tgas32**(-0.4)",
+        "tgas32_m03": "tgas32**(-0.3)",
+        "invtgas14_065": "1 / tgas14**0.65",
     }
 
     _COMMENT_LINE_RE = re.compile(r"^\s*[#!]\s*(?P<text>.*?)\s*$")

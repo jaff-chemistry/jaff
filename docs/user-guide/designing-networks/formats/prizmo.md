@@ -35,6 +35,25 @@ Reactant1 [+ Reactant2 ...] -> Product1 [+ Product2 ...]    [tmin, tmax]    rate
 - **Rates are Fortran**: Fortran double-precision literals (`5.5d-29`) and `dexp(` are
   converted, as in `VARIABLES{}` and the temperature bounds. An empty rate is an error.
 
+## Temperature shortcuts
+
+Rates may use **PRIZMO's temperature shortcuts**, defined as in PRIZMO's
+`prizmo_rates.f90` (names are case-insensitive; `Te` is in eV):
+
+| Shortcut | Meaning | Shortcut | Meaning |
+| -------- | ------- | -------- | ------- |
+| `Te` | `Tgas * 8.617343e-5` | `invTgas` | `1 / Tgas` |
+| `lnTe` | `log(Te)` | `sqrTgas` | `sqrt(Tgas)` |
+| `invTe` | `1 / Te` | `invsqrTgas` | `1 / sqrt(Tgas)` |
+| `invsqrTe` | `1 / sqrt(Te)` | `sqrTgas32` | `sqrt(Tgas32)` |
+| `Tgas32` | `Tgas / 300` | `invsqrTgas32` | `1 / sqrt(Tgas32)` |
+| `invTgas32` | `1 / Tgas32` | `Tgas32_m06`, `_m05`, `_m04`, `_m03` | `Tgas32**(-0.6)`, ... |
+| `Tgas14` | `Tgas / 1e4` | `invTgas14_065` | `1 / Tgas14**0.65` |
+| `log_tgas` | `log10(Tgas)` | | |
+
+A `VARIABLES{}` entry of the same name overrides a shortcut. Other names, such as
+KROME's `t32`, are not built in: define them in `VARIABLES{}`.
+
 ## Temperature ranges
 
 Outside its `[tmin, tmax]` range, a reaction's rate follows
