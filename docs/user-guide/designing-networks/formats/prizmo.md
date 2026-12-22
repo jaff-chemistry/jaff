@@ -175,8 +175,8 @@ function can take `n_CO` even when CO is in no reaction.
 
 ## Photoreactions
 
-Photo reactions are specified with the `PHOTO` keyword (case-insensitive) as the rate.
-It accepts an **optional photon-energy band** in eV, in any of these forms:
+Photo reactions are specified with the `PHOTO` keyword (case-insensitive) as the rate,
+optionally followed by **one or two photon energies** in eV, in any of these forms:
 
 ```text
 H -> H+ + E    []    PHOTO, 13.60
@@ -185,9 +185,106 @@ H -> H+ + E    []    photo(13.60, 100.0)
 H -> H+ + E    []    PHOTO
 ```
 
-The first value is **the lower band edge** (the photon energy threshold) and the second
-the upper edge; a missing edge defaults to `1e99`. A `_PHOTON` pseudo-reactant is added
-to the reaction. See [Photochemistry](../photochemistry.md) for how the band is used.
+A `_PHOTON` pseudo-reactant is added to the reaction. How the rate is computed depends
+on whether the network has a radiation field:
+
+- **With radiation** (`[network.radiation]`): the rate is the reaction's
+  [cross section](../photochemistry.md#cross-section-data) integrated over the
+  configured radiation bands, and **the energies are not used**. The cross section is
+  already zero below its own threshold.
+- **Without radiation**: the rate is `photorates(n, lo, hi)`, a function your code
+  supplies, given the first energy as `lo` and the second as `hi`. `1e99` means
+  **no edge**: a missing energy is `1e99`, and `PHOTO, 1e99` is the same as a bare
+  `PHOTO`.
+
+In PRIZMO, the energy after `PHOTO` is the reaction's **threshold**, not a band edge.
+PRIZMO adds it to its photon-energy grid, so that the cross section's threshold is
+sampled sharply, and **heats the gas by the photon energy above it**, `E - threshold`
+per absorbed photon (`1e99`: no heating). It reads no second value; the
+`photo(lo, hi)` form and the second energy are JAFF's. In JAFF a photo reaction heats
+the gas only through its [energy change](../../configuration/plugins.md) (a `.jfunc`
+`deltaE` or an `energy_change` plugin), which may depend on `ph_E`: the threshold
+after `PHOTO` does not set it.
+
+### Cross sections
+
+PRIZMO takes molecular cross sections from the Leiden database files it ships, and
+computes every **atomic photoionisation** from the Verner fits, for the outer shell
+(Verner et al. 1996) and the **inner shells** (Verner & Yakovlev 1995), up to 10 keV.
+JAFF takes photodissociation from Leiden too, and photoionisation from
+[`pi_database`](../photochemistry.md#cross-section-data) (`"norad"` by default);
+`pi_database = "verner"` is the closest to PRIZMO:
+
+```toml
+[network.reactions.photo]
+pi_database = "verner"
+```
+
+<!-- prettier-ignore -->
+!!! warning "No inner-shell cross sections"
+    JAFF's Verner data is the outer-shell fit only, and none of its databases has
+    inner-shell absorption: above the K edge (about 540 eV for O) JAFF's cross
+    sections are 0 where PRIZMO's rise. With radiation bands reaching X-rays, the two
+    codes differ there.
+
+### Self-shielding
+
+PRIZMO **shields two photodissociations automatically**, picked by their text:
+`H2 -> H + H` by the temperature-dependent fit of Richings et al. (2014) in N(H2) and
+`Tgas`, and `CO -> C + O` by the table of Visser et al. (2009) in N(CO) and N(H2)
+together. JAFF **shields no reaction unless configured** (see
+[Shielding](../photochemistry.md#shielding)). The closest models are:
+
+```toml
+[network.reactions.reaction."H2._PHOTON__H.H".photo.shielding]
+type = "db1996"                # Draine & Bertoldi (1996); or "hg2015"
+
+[network.reactions.reaction."CO._PHOTON__C.O".photo.shielding]
+type        = "leiden"         # Heays et al. (2017) tables
+shielded_by = ["self", "H2"]
+```
+
+They differ from PRIZMO's: `db1996` and `hg2015` do not depend on temperature
+(Richings et al. reduce to Draine & Bertoldi's shape below about 3000 K), and
+`leiden` multiplies separate self- and H2-shielding factors instead of reading one
+table in both columns, so it approximates the overlap of CO and H2 lines.
+
+## Heating and cooling
+
+PRIZMO **derives heating and cooling from the reactions**, with nothing written in the
+network file:
+
+| Term | Reactions | Energy per event |
+| ---- | --------- | ---------------- |
+| Recombination cooling | every `X+ + E -> X` (two reactants with `E`, one product) | `-k Tgas` |
+| Chemical heating and cooling | those listed in PRIZMO's `cooling_heating.dat`, by their exact text | `H + H -> H2`: +4.20 eV; `H + H2 -> H + H + H` and `H2 + H2 -> H2 + H + H`: -4.48 eV |
+| Photoheating | every `PHOTO` reaction but H2's | photon energy above the threshold after `PHOTO` |
+| H2 photodissociation heating | `H2 -> H + H` | PRIZMO's own model |
+
+JAFF **adds none of them**: a reaction changes the gas energy only through its
+[energy change](../../configuration/plugins.md), a `.jfunc` `deltaE<N>` or an
+`energy_change` plugin (`<N>` is the reaction's
+[file-order number](../auxiliary-functions.md#reaction-numbers), counted from 0). To
+reproduce PRIZMO's terms, write them in the network's `.jfunc` file, in erg per event
+(positive heats):
+
+```text
+# photoheating: photon energy above the 13.6 eV threshold
+# (reaction 0: H -> H+ + E [] PHOTO, 13.6)
+@function deltaE0(ph_E)
+    @return (ph_E - 13.6) * 1.602176634e-12
+
+# recombination cooling, k Tgas per event (reaction 1: H+ + E -> H)
+@function deltaE1(tgas)
+    @return -1.380649e-16 * tgas
+
+# H2 formation heating, 4.20 eV (reaction 2: H + H -> H2)
+@function deltaE2()
+    @return 4.20 * 1.602176634e-12
+```
+
+With radiation, a `deltaE` in `ph_E` is averaged over the photons the reaction
+absorbs in each band, as PRIZMO's photoheating averages over its spectrum.
 
 ## Dust reactions
 
@@ -238,6 +335,10 @@ Where JAFF reads a PRIZMO file differently from PRIZMO, on purpose:
 | ---- | ------ | ---- |
 | Two lines for one reaction over the same range | rates added | first kept (`duplicate_policy = "preserve-first"`); `"sum"` matches PRIZMO |
 | Gap between two ranges of one reaction | 0 | interpolated |
+| Energy after `PHOTO` | threshold: a point of the energy grid, and photoheating `E - threshold` per photon | unused with radiation (heating comes from the reaction's energy change); `lo` of `photorates(n, lo, hi)` without |
+| Atomic photoionisation cross sections | Verner, outer and inner shells | `pi_database` (`"norad"` by default); outer shell only |
+| Self-shielding of H2 and CO photodissociation | automatic: Richings et al. (2014) for H2, Visser et al. (2009) for CO | none unless configured; closest: `db1996` / `hg2015`, `leiden` |
+| Heating and cooling of recombination, H2 formation and destruction, photo reactions | derived from the reactions | none unless written (`.jfunc` `deltaE<N>` or `energy_change` plugin) |
 | Rate outside `[tmin, tmax]` | 0 | value at the nearest limit (`t_cutoff = "clip"`); `"zero"` matches PRIZMO |
 | Reactions inside a `PROTOTYPE` block | temperature limits dropped | limits kept |
 | `FUNCTION{}` block | Fortran pasted into the rate module | skipped with a warning (error if `strict`) |
