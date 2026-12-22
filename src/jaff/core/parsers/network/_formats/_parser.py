@@ -91,6 +91,28 @@ class Parser(ABC):
 
         return state
 
+    def raw_block(self, line: str) -> str | None:
+        """The line closing the raw block that *line* opens, if it opens one.
+
+        A raw block holds text that is not network statements (e.g. a block of
+        source code): the engine hands every line from *line* up to the first
+        line equal to the returned text (blanks around it ignored) to the
+        handler that detected *line*, as one record, so no other format's
+        handler sees the lines inside.
+
+        Parameters
+        ----------
+        line : str
+            A raw file line, already detected by one of this parser's handlers.
+
+        Returns
+        -------
+        str | None
+            The closing line, or ``None`` when *line* opens no raw block.  The
+            default is ``None``: the format has no raw blocks.
+        """
+        return None
+
     def continuation(self, line: str) -> str | None:
         """The text of *line* before its continuation marker, if its statement goes on.
 

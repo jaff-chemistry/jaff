@@ -53,6 +53,7 @@ Every format subclasses `Parser` (`_formats/_parser.py`, the **only** ABC in thi
 | `handlers: list`             | The parser's handler objects, set in `__init__`.                                                           |
 | `process(records) -> ParseResult` | Walk the parser's bucket of `Record`s (already in file order) and return the parsed reactions + globals. |
 | `post_process(network) -> None` | Finish format-specific work on the built `Network` (see [Post-processing hook](#post-processing-hook)). Required; a no-op body is fine. |
+| `raw_block(line) -> str \| None` | Optional. The closing line of the raw block *line* opens (e.g. a block of source code), else `None` (the default). The engine hands the whole block to the handler that detected *line* as one `Record`. |
 | `continuation(line) -> str \| None` | Optional. The line without its continuation marker when the statement goes on, else `None` (the default: no continuation). See [Line continuation](#line-continuation). |
 | `comment(line) -> str \| None` | Optional. A comment line met inside a continued statement, rewritten as this format's end-of-line comment, else `None` (the default). |
 
@@ -66,6 +67,8 @@ A format whose statements may span several lines (PRIZMO's trailing `&`) overrid
 - **Comment lines** inside it (those `comment()` recognises) are appended at the end of the joined line, in the form `comment()` returns, so the handlers still see them (e.g. a comment marking a reaction's type).
 - **The handler is detected again** on the joined line, among the same parser's handlers, so a statement split before the part a `global_re` looks for still reaches the right handler.
 - **One `Record`** holds the joined line, numbered by its first line.
+
+A **raw block** is text that is not network statements, such as PRIZMO's `FUNCTION{}` block of Fortran. When `raw_block(line)` returns a closing line, the engine takes every line up to the first one equal to it (blanks around it ignored) into one `Record`, line breaks kept, for the handler that detected the opening line; no other format sees the lines inside. A file ending before the closing line raises `ParserError`.
 
 Two cases raise `ParserError`: the file ending inside a continued statement, and a line that no handler recognises but that some parser says continues (its statement would otherwise be skipped and the next line parsed as a statement of its own).
 
@@ -381,7 +384,7 @@ KIDA is checked this way against Nautilus: `src/jaff/_utils/nautilus_kida_rates.
 - [x] `global_re` is a plain compiled pattern attribute; `local_re` is too, unless it depends on state, in which case it is a method that rebuilds the pattern from `state`
 - [x] A reaction handler's `parse` returns a valid reaction-fields dict (all seven keys, including `"type"`); a directive handler's `apply` mutates `state`/`globals` in place and returns `None`
 - [x] Reaction `"type"` concluded structurally; agent pseudo-species (`_PHOTON`/`_CR`) injected when the format implies one
-- [x] `continuation()` / `comment()` overridden if the format continues statements over lines
+- [x] `continuation()` / `comment()` overridden if the format continues statements over lines; `raw_block()` if it has blocks of non-network text
 - [x] Errors raised as `ParserError` with a descriptive message (line, `nline`, `file`)
 - [x] Subpackage's `__init__.py` imports its `parser` module so `@register` runs
 - [x] `post_process(network)` defined (a no-op if the format needs no network-wide work); it only modifies existing reactions and resolves every placeholder its handlers emitted

@@ -226,7 +226,10 @@ class NetworkParser:
         get ``source_index = -1``.  If no handler matches the line is silently
         skipped, unless a parser says it continues (an error).
 
-        When the owning parser says the line continues, the following lines
+        When the owning parser says the line opens a raw block
+        (:meth:`Parser.raw_block`), the lines up to the block's closing line are
+        taken from *numbered* and kept, line breaks included, in the record.
+        Otherwise, when the owning parser says the line continues, the following lines
         are taken from *numbered* and joined into one statement (see
         :meth:`__join`); its handler is detected again on the joined text,
         among the same parser's handlers.
@@ -235,7 +238,7 @@ class NetworkParser:
         ------
         ParserError
             If a line no handler recognises ends with a continuation marker, or
-            the file ends inside a continued statement.
+            the file ends inside a continued statement or a raw block.
         """
         if not line.strip():
             return
@@ -246,7 +249,10 @@ class NetworkParser:
             return
 
         parser = descriptor[4]
-        if parser.continuation(line) is not None:
+        closing = parser.raw_block(line)
+        if closing is not None:
+            line = self.__collect_block(line, closing, nline, numbered)
+        elif parser.continuation(line) is not None:
             line = self.__join(parser, line, nline, numbered)
             descriptor = self.__detect(line, parser) or descriptor
 
@@ -259,6 +265,32 @@ class NetworkParser:
 
         self.__buckets.setdefault(parser.name, []).append(
             Record(source_index=source_index, line=line, nline=nline, format=name)
+        )
+
+    def __collect_block(
+        self, line: str, closing: str, nline: int, numbered: Iterator
+    ) -> str:
+        """The raw block opened by *line*, up to its *closing* line, as one text.
+
+        Lines are taken from *numbered* until one equals *closing* (blanks
+        around it ignored); the block keeps its line breaks.
+
+        Raises
+        ------
+        ParserError
+            If the file ends before the closing line.
+        """
+        lines = [line.rstrip("\n")]
+        for _n, nxt in numbered:
+            lines.append(nxt.rstrip())
+            if nxt.strip() == closing:
+                return "\n".join(lines)
+
+        raise ParserError(
+            f"Block is not closed by '{closing}' before the end of file",
+            line.strip(),
+            nline,
+            self.__file,
         )
 
     def __join(self, parser: Parser, line: str, nline: int, numbered: Iterator) -> str:

@@ -164,6 +164,13 @@ H + H -> H2    []    1d-17 * &
 Keep at least `reactants ->` on the first line: a statement split before the arrow is
 an error, as is a `&` on the last line of the file.
 
+### Unsupported blocks
+
+A `FUNCTION{ ... }` block of custom Fortran functions is **skipped with a warning**
+(an error with `strict = true`); define such functions in a
+[`.jfunc` file](auxiliary-functions.md) or a plugin instead. The block must be closed
+by a line holding only `}`.
+
 ### Dust reactions
 
 As in PRIZMO, a reaction with a `DUST` species (an ice, e.g. `CO_DUST`) is a dust

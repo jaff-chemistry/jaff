@@ -12,6 +12,7 @@ from ......errors import ParserError
 
 from .._parser import Parser, register
 from .._record import ParsedRecord, ParseResult
+from .block import PrizmoUnsupportedBlock
 from .reaction import PrizmoReaction, PrizmoReactionFallback, strip_comment
 from .vars import PrizmoVars
 
@@ -40,7 +41,29 @@ class PrizmoParser(Parser):
     """A whole-line comment: ``#`` (PRIZMO's own) or ``!`` (Fortran's)."""
 
     def __init__(self):
-        self.handlers = [PrizmoVars(), PrizmoReaction(), PrizmoReactionFallback()]
+        self.handlers = [
+            PrizmoUnsupportedBlock(),
+            PrizmoVars(),
+            PrizmoReaction(),
+            PrizmoReactionFallback(),
+        ]
+        #: Unsupported blocks found by :meth:`process`: ``(kind, nline, functions)``.
+        self._unsupported_blocks: list[tuple[str, int, list[str]]] = []
+
+    def raw_block(self, line: str) -> str | None:
+        """``}`` when *line* opens a ``FUNCTION{`` block, whose lines are Fortran.
+
+        Parameters
+        ----------
+        line : str
+            A raw file line.
+
+        Returns
+        -------
+        str | None
+            ``"}"``, or ``None`` when *line* opens no such block.
+        """
+        return "}" if PrizmoUnsupportedBlock.global_re.match(line) else None
 
     def continuation(self, line: str) -> str | None:
         """The text of *line* before a trailing ``&``, if the statement goes on.
@@ -111,6 +134,8 @@ class PrizmoParser(Parser):
                     rec.line, rec.nline, state, globals_, self.file, self.logger
                 )
 
+        self._unsupported_blocks = state["unsupported_blocks"]
+
         return ParseResult(reactions, globals_)
 
     def post_process(self, network) -> None:
@@ -122,15 +147,17 @@ class PrizmoParser(Parser):
         one whose rate comes from a ``.jfunc`` ``chemRateCoeff``) leaves its number
         unused.
 
-        Then reports the dust reactions (rate 0 until JAFF has grain physics):
-        one warning listing them, or an error when the network is ``strict``.
+        Then reports the unsupported ``FUNCTION{}`` blocks and the dust
+        reactions (rate 0 until JAFF has grain physics): a warning each, or an
+        error when the network is ``strict``.
 
         Raises
         ------
         ParserError
             If a placeholder is left in any of this parser's reactions, or the
-            network is ``strict`` and has dust reactions.
+            network is ``strict`` and has an unsupported block or dust reactions.
         """
+        self._report_blocks(network)
         self._report_dust(network)
 
         for n, rea in enumerate(network.reactions.with_type("photo"), start=1):
@@ -140,6 +167,30 @@ class PrizmoParser(Parser):
             exprs = [rea.rate.coefficient, *(seg.rate for seg in rea.rate_segments)]
             if any(self._placeholders(expr) for expr in exprs):
                 raise ParserError(f"Unresolved photo placeholder in {rea}")
+
+    def _report(self, network, message: str) -> None:
+        """Log *message* as a warning, or raise it if the network is strict.
+
+        Raises
+        ------
+        ParserError
+            If the network is ``strict``.
+        """
+        if network.config.strict:
+            raise ParserError(message, fname=self.file)
+
+        network.logger.warning(message)
+
+    def _report_blocks(self, network) -> None:
+        """Report each unsupported ``FUNCTION{}`` block (see :meth:`_report`)."""
+        for kind, nline, names in self._unsupported_blocks:
+            functions = f" defining {', '.join(names)}" if names else ""
+            self._report(
+                network,
+                f"PRIZMO {kind}{{}} block at line {nline}{functions} is not "
+                "supported and is skipped: define its functions in a .jfunc file "
+                "or a plugin",
+            )
 
     def _report_dust(self, network) -> None:
         """Warn about this parser's dust reactions, or raise if the network is strict.
@@ -161,10 +212,7 @@ class PrizmoParser(Parser):
             "JAFF has no grain physics yet: these PRIZMO dust reactions have rate 0:\n"
             + "\n".join(f"  {verbatim}" for verbatim in dust)
         )
-        if network.config.strict:
-            raise ParserError(message, fname=self.file)
-
-        network.logger.warning(message)
+        self._report(network, message)
 
     @staticmethod
     def _placeholders(expr) -> list:
