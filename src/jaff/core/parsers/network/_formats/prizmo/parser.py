@@ -122,11 +122,17 @@ class PrizmoParser(Parser):
         one whose rate comes from a ``.jfunc`` ``chemRateCoeff``) leaves its number
         unused.
 
+        Then reports the dust reactions (rate 0 until JAFF has grain physics):
+        one warning listing them, or an error when the network is ``strict``.
+
         Raises
         ------
         ParserError
-            If a placeholder is left in any of this parser's reactions.
+            If a placeholder is left in any of this parser's reactions, or the
+            network is ``strict`` and has dust reactions.
         """
+        self._report_dust(network)
+
         for n, rea in enumerate(network.reactions.with_type("photo"), start=1):
             rea.rate_segments.map_rates(lambda rate, n=n: self._number_photo(rate, n))
 
@@ -134,6 +140,31 @@ class PrizmoParser(Parser):
             exprs = [rea.rate.coefficient, *(seg.rate for seg in rea.rate_segments)]
             if any(self._placeholders(expr) for expr in exprs):
                 raise ParserError(f"Unresolved photo placeholder in {rea}")
+
+    def _report_dust(self, network) -> None:
+        """Warn about this parser's dust reactions, or raise if the network is strict.
+
+        Raises
+        ------
+        ParserError
+            If the network is ``strict`` and has dust reactions.
+        """
+        dust = [
+            rea.verbatim
+            for rea in network.reactions.with_format(self.name)
+            if rea._metadata.get("dust")
+        ]
+        if not dust:
+            return
+
+        message = (
+            "JAFF has no grain physics yet: these PRIZMO dust reactions have rate 0:\n"
+            + "\n".join(f"  {verbatim}" for verbatim in dust)
+        )
+        if network.config.strict:
+            raise ParserError(message, fname=self.file)
+
+        network.logger.warning(message)
 
     @staticmethod
     def _placeholders(expr) -> list:

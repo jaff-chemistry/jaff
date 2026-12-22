@@ -164,6 +164,19 @@ H + H -> H2    []    1d-17 * &
 Keep at least `reactants ->` on the first line: a statement split before the arrow is
 an error, as is a `&` on the last line of the file.
 
+### Dust reactions
+
+As in PRIZMO, a reaction with a `DUST` species (an ice, e.g. `CO_DUST`) is a dust
+reaction: **freeze-out** `CO -> CO_DUST []` (the rate column is ignored) or **thermal
+evaporation** `CO_DUST -> CO [] 1390.` (the rate column is the binding energy in K).
+They get the types `freeze` and `desorption_thermal`.
+
+<!-- prettier-ignore -->
+!!! warning "No grain physics yet"
+    JAFF does not compute dust rates yet: dust reactions load with **rate 0** and one
+    warning lists them. With `strict = true` the warning is an error. A reaction with
+    `DUST` species on both sides is an error.
+
 ### Photoreaction syntax
 
 Photo reactions are specified with the `PHOTO` keyword (case-insensitive) as the rate.

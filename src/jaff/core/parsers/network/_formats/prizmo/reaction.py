@@ -122,19 +122,74 @@ class PrizmoReaction:
         # exponent marker (``5.5d-29``) and ``dexp(``.
         rate = f90_convert(rate)
 
+        fields = {"reactants": rr, "products": pp, "tmin": t_min, "tmax": t_max}
+        dust = self._dust(rr, pp, rate, line, nline, file)
+        if dust is not None:
+            return {**fields, **dust, "rate": "0.0", "line": line.strip()}
+
+        if not rate:
+            raise ParserError("PRIZMO reaction has an empty rate", line, nline, file)
+
         if self.photo_re.match(rate):
             rate = self._photo_placeholder(rate, line, nline, file)
             if "_PHOTON" not in rr:
                 rr.append("_PHOTON")
 
         return {
-            "reactants": rr,
-            "products": pp,
-            "tmin": t_min,
-            "tmax": t_max,
+            **fields,
             "rate": rate,
             "type": self._reaction_type(rate, rr),
             "line": line.strip(),
+        }
+
+    @staticmethod
+    def _dust(
+        rr: list[str], pp: list[str], rate: str, line: str, nline: int, file
+    ) -> dict | None:
+        """The type and metadata of a dust reaction, or ``None`` for any other.
+
+        As in PRIZMO, a reaction with a ``DUST`` species is a dust reaction:
+        freeze-out (``X -> X_DUST``, rate column ignored) or thermal evaporation
+        (``X_DUST -> X``, rate column = binding energy in K, kept as the
+        ``binding_energy`` metadata).  JAFF has no grain physics yet, so the
+        caller sets their rate to 0; ``PrizmoParser.post_process`` reports them
+        (the ``dust`` metadata flag).
+
+        Raises
+        ------
+        ParserError
+            If both sides hold a ``DUST`` species, or an evaporation's rate
+            column is not a number.
+        """
+        in_reactants = any("DUST" in r for r in rr)
+        in_products = any("DUST" in p for p in pp)
+        if not (in_reactants or in_products):
+            return None
+
+        if in_reactants and in_products:
+            raise ParserError(
+                "Unknown PRIZMO dust reaction: DUST species on both sides",
+                line,
+                nline,
+                file,
+            )
+
+        if in_products:
+            return {"type": "freeze", "metadata": {"dust": True}}
+
+        try:
+            binding_energy = float(rate)
+        except ValueError:
+            raise ParserError(
+                "PRIZMO dust evaporation needs its binding energy (K) as the rate",
+                line,
+                nline,
+                file,
+            ) from None
+
+        return {
+            "type": "desorption_thermal",
+            "metadata": {"dust": True, "binding_energy": binding_energy},
         }
 
     @staticmethod
