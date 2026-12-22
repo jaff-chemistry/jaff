@@ -176,6 +176,22 @@ PRIZMO's blocks of Fortran code are **skipped with a warning** (an error with
 
 Each block must be closed by a line holding only `}`.
 
+### Prototype blocks
+
+A `PROTOTYPE[template]{ ... }` block groups reactions whose rates share one form
+(e.g. `VAR1_01 * Tgas32**(VAR2_01)`) so that PRIZMO's code generator computes them in
+one vectorised Fortran statement. It is **only a speed hint**: JAFF ignores the header
+with a warning (never an error, even with `strict = true`) and parses the reactions
+inside as written. JAFF's own code generation shares the work between such rates
+without a hint.
+
+<!-- prettier-ignore -->
+!!! note "Temperature limits are kept"
+    PRIZMO's vectorised statement has no room for each reaction's
+    `[tmin, tmax]` test, so PRIZMO **drops the temperature limits** of the reactions
+    inside a prototype block. JAFF keeps them, as it does for every other reaction:
+    a network that relies on PRIZMO's behaviour can differ outside those limits.
+
 ### Dust reactions
 
 As in PRIZMO, a reaction with a `DUST` species (an ice, e.g. `CO_DUST`) is a dust

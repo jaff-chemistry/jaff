@@ -12,7 +12,7 @@ from ......errors import ParserError
 
 from .._parser import Parser, register
 from .._record import ParsedRecord, ParseResult
-from .block import PrizmoUnsupportedBlock
+from .block import PrizmoPrototype, PrizmoUnsupportedBlock
 from .reaction import PrizmoReaction, PrizmoReactionFallback, strip_comment
 from .vars import PrizmoVars
 
@@ -43,12 +43,15 @@ class PrizmoParser(Parser):
     def __init__(self):
         self.handlers = [
             PrizmoUnsupportedBlock(),
+            PrizmoPrototype(),
             PrizmoVars(),
             PrizmoReaction(),
             PrizmoReactionFallback(),
         ]
         #: Unsupported blocks found by :meth:`process`: ``(kind, nline, functions)``.
         self._unsupported_blocks: list[tuple[str, int, list[str]]] = []
+        #: Lines of the ``PROTOTYPE[...]{`` headers found by :meth:`process`.
+        self._prototypes: list[int] = []
 
     def raw_block(self, line: str) -> str | None:
         """``}`` when *line* opens a ``FUNCTION{`` or ``COOLING{`` block (Fortran).
@@ -135,6 +138,7 @@ class PrizmoParser(Parser):
                 )
 
         self._unsupported_blocks = state["unsupported_blocks"]
+        self._prototypes = state["prototypes"]
 
         return ParseResult(reactions, globals_)
 
@@ -149,7 +153,8 @@ class PrizmoParser(Parser):
 
         Then reports the unsupported ``FUNCTION{}`` / ``COOLING{}`` blocks and dust
         reactions (rate 0 until JAFF has grain physics): a warning each, or an
-        error when the network is ``strict``.
+        error when the network is ``strict``.  The ignored ``PROTOTYPE`` blocks
+        get one warning, never an error.
 
         Raises
         ------
@@ -158,6 +163,7 @@ class PrizmoParser(Parser):
             network is ``strict`` and has an unsupported block or dust reactions.
         """
         self._report_blocks(network)
+        self._report_prototypes(network)
         self._report_dust(network)
 
         for n, rea in enumerate(network.reactions.with_type("photo"), start=1):
@@ -199,6 +205,18 @@ class PrizmoParser(Parser):
                 f"PRIZMO {kind}{{}} block at line {nline}{functions} is not "
                 f"supported and is skipped: {self._BLOCK_HINTS[kind]}",
             )
+
+    def _report_prototypes(self, network) -> None:
+        """Warn once about the ignored ``PROTOTYPE[...]{`` blocks (never an error)."""
+        if not self._prototypes:
+            return
+
+        lines = ", ".join(map(str, self._prototypes))
+        network.logger.warning(
+            f"PRIZMO PROTOTYPE[...] blocks ignored (lines {lines}): they only vectorise "
+            "PRIZMO's Fortran. Their reactions are parsed as written, keeping their "
+            "temperature limits, which PRIZMO drops inside prototype blocks"
+        )
 
     def _report_dust(self, network) -> None:
         """Warn about this parser's dust reactions, or raise if the network is strict.

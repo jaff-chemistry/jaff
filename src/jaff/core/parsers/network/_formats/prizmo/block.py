@@ -1,7 +1,7 @@
-# ABOUTME: PRIZMO blocks JAFF does not support (FUNCTION{} functions, COOLING{} cooling):
+# ABOUTME: PRIZMO blocks JAFF does not use (FUNCTION{}, COOLING{}, PROTOTYPE[...]{}):
 # ABOUTME: recorded during parsing, reported by PrizmoParser.post_process
 
-"""PRIZMO ``FUNCTION{ }`` / ``COOLING{ }`` blocks (directive): recorded, not used."""
+"""PRIZMO ``FUNCTION{}``, ``COOLING{}`` and ``PROTOTYPE[...]{}`` headers (directives)."""
 
 from __future__ import annotations
 
@@ -42,3 +42,29 @@ class PrizmoUnsupportedBlock:
 
         names = [m["name"] for m in _FUNCTION_RE.finditer(line)]
         state["unsupported_blocks"].append((match["kind"], nline, names))
+
+
+class PrizmoPrototype:
+    """Handler of a PRIZMO ``PROTOTYPE[template]{`` header, which JAFF ignores.
+
+    A prototype block only tells PRIZMO's code generator to compute its
+    reactions' rates, which share the template's form, as one vectorised Fortran
+    array statement; it carries no physics.  The reactions inside are parsed as
+    usual, with their temperature limits (which PRIZMO's array statement drops),
+    and the closing ``}`` ends the block as any PRIZMO block.  The header's line
+    is recorded (in ``state["prototypes"]``) for
+    :meth:`PrizmoParser.post_process` to mention in one warning.
+    """
+
+    name = "prizmo_prototype"
+    priority = 25
+    is_reaction = False
+
+    global_re = re.compile(r"^\s*PROTOTYPE\s*\[.*\]\s*\{\s*$")
+
+    def default_state(self) -> dict[str, Any]:
+        return {"prototypes": []}
+
+    def apply(self, line, nline, state, globals, file, logger) -> None:
+        """Record the header's line number."""
+        state["prototypes"].append(nline)
