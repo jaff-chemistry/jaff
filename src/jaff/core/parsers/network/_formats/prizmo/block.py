@@ -10,6 +10,8 @@ from typing import Any
 
 from jaff.errors import ParserError
 
+from .reaction import normalise_species
+
 #: A Fortran function header inside a ``FUNCTION{}`` block (not its ``end function``).
 _FUNCTION_RE = re.compile(
     r"^\s*(?!end\b)(?:[\w*,()]+\s+)*function\s+(?P<name>\w+)",
@@ -80,7 +82,7 @@ class PrizmoDummy:
     under their own names, after the reaction species
     (:meth:`PrizmoParser.species`): their rate of change is zero, and their
     densities (``n_CO``, ...) are available to functions and plugins.  Names
-    are normalised as in reactions (``E`` → ``e-``, ``HE`` → ``He``).  The
+    are normalised as in reactions (:func:`normalise_species`).  The
     names are collected in ``state["dummy_species"]``.
     """
 
@@ -113,9 +115,4 @@ class PrizmoDummy:
             )
 
         names = [n.strip() for n in match["names"].split(",") if n.strip()]
-        state["dummy_species"].extend(_normalise(name) for name in names)
-
-
-def _normalise(name: str) -> str:
-    """A PRIZMO species name as JAFF writes it (``E`` → ``e-``, ``HE`` → ``He``)."""
-    return "e-" if name == "E" else name.replace("HE", "He")
+        state["dummy_species"].extend(normalise_species(name) for name in names)

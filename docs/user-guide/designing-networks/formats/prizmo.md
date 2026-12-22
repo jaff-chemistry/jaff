@@ -30,7 +30,8 @@ Reactant1 [+ Reactant2 ...] -> Product1 [+ Product2 ...]    [tmin, tmax]    rate
 - **The temperature range is mandatory**: leave it empty (`[]`) or leave either bound
   empty (`[, 300]`) for no limit. A `tmin` of zero or below and a `tmax` of `1e8` or
   above also mean no limit. A range covers `tmin <= Tgas < tmax`.
-- **Species** are separated by ` + ` (spaces around the `+`). The electron is `E`.
+- **Species** are separated by ` + ` (spaces around the `+`). The electron is `E`,
+  `e` or `e-`, and `HE` is read as `He`; other names are kept as written.
 - **Rates are Fortran**: Fortran double-precision literals (`5.5d-29`) and `dexp(` are
   converted, as in `VARIABLES{}` and the temperature bounds. An empty rate is an error.
 

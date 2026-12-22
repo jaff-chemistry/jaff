@@ -25,6 +25,7 @@ import logging
 from dataclasses import dataclass
 from functools import cached_property, lru_cache
 from pathlib import Path
+from tokenize import TokenError
 from typing import TYPE_CHECKING, Any, Callable, Dict, Mapping
 
 import numpy as np
@@ -534,7 +535,6 @@ class Network:
             products: list[str] = reaction.products
             tmin: float | None = reaction.tmin
             tmax: float | None = reaction.tmax
-            rate: str = reaction.rate
             si = reaction.source_index
             aux_chem_rate = f"chemratecoeff{si}"
 
@@ -550,7 +550,7 @@ class Network:
             local_subs_dict = {**subs_dict}
             srxn = Reaction.serialize(rr, pp)
 
-            rate_expr = self.__parse_rate(aux_chem_rate, rate, resolved_vars)
+            rate_expr = self.__rate_of(reaction, aux_chem_rate, resolved_vars)
             rate_expr = resolve_dependencies(rate_expr, local_subs_dict, functions)
             rate_expr = self.symbols.standardize(rate_expr)
 
@@ -636,8 +636,37 @@ class Network:
         else:
             rate_expr = _parse_rate_expr(rate)
 
+        return rate_expr
+
+    def __rate_of(
+        self, reaction: ParsedRecord, aux_chem_rate: str, global_vars: dict[str, Expr]
+    ) -> Expr:
+        """:meth:`__parse_rate` of *reaction*, its errors located in the network file.
+
+        Raises
+        ------
+        ParserError
+            If the rate does not parse (a SymPy ``SyntaxError`` / ``TokenError``)
+            or is not an expression, with the file, line and line number.
+        """
+        try:
+            rate_expr = self.__parse_rate(aux_chem_rate, reaction.rate, global_vars)
+        except (SyntaxError, TokenError) as err:
+            detail = err.msg if isinstance(err, SyntaxError) else err.args[0]
+            raise ParserError(
+                f"Invalid rate expression '{reaction.rate}': {detail}",
+                reaction.line,
+                reaction.nline,
+                self.filepath,
+            ) from None
+
         if not isinstance(rate_expr, Expr):
-            raise ParserError(f"Rate expression is not an Expr: {rate_expr}")
+            raise ParserError(
+                f"Rate expression is not an Expr: {rate_expr}",
+                reaction.line,
+                reaction.nline,
+                self.filepath,
+            )
 
         return rate_expr
 

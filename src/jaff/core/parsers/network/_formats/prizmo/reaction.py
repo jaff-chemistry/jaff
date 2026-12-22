@@ -9,6 +9,30 @@ from ......common import f90_convert
 from ......errors import ParserError
 
 
+#: The electron's spellings in PRIZMO networks.
+_ELECTRON_NAMES = frozenset({"E", "e", "e-"})
+
+
+def normalise_species(name: str) -> str:
+    """A PRIZMO species name as JAFF writes it.
+
+    The electron (``E``, ``e`` or ``e-``) becomes ``e-`` and ``HE`` becomes
+    ``He`` (``HE+`` → ``He+``); any other name is kept, so ``NE`` is not read
+    as an anion.
+
+    Parameters
+    ----------
+    name : str
+        One species name, without surrounding spaces.
+
+    Returns
+    -------
+    str
+        The normalised name.
+    """
+    return "e-" if name in _ELECTRON_NAMES else name.replace("HE", "He")
+
+
 def strip_comment(text: str) -> str:
     """*text* without its end-of-line ``!`` comment, stripped of surrounding blanks.
 
@@ -66,18 +90,24 @@ class PrizmoReaction:
         "dummy": "_DUMMY",
     }
 
+    def _species(self, name: str) -> str:
+        """One species of a reaction as JAFF writes it (pseudo-species mapped)."""
+        name = name.strip()
+
+        return self.SPECIAL_MAP.get(name, normalise_species(name))
+
     def parse(self, line: str, nline: int, state: dict, file) -> dict:
         """Parse a PRIZMO-format reaction line into its reaction fields.
 
         Extracts reactants, products, optional temperature bounds, and rate
         expression from the ``R1 + R2 -> P1 + P2 [tmin, tmax] rate`` pattern.
-        Applies species-name normalisation (``HE`` → ``He``, ``E`` → ``e-``)
-        and exotic pseudo-species normalisation (``GRAIN0``/``GRAIN`` →
-        ``_GRAIN``, ``CR`` → ``_CR``, ``PHOTON`` → ``_PHOTON``, ``dummy`` →
-        ``_DUMMY``, ...), and converts ``user_crflux``/``user_av`` aliases to
-        canonical JAFF symbols.  An end-of-line ``!`` comment is dropped from the
-        rate (the source line keeps it).  Fortran exponent notation (``5.5d-29``) and
-        ``dexp(`` are converted to Python via :func:`~jaff.common.f90_convert`.
+        Applies species-name normalisation (:func:`normalise_species`) and
+        exotic pseudo-species normalisation (``GRAIN0``/``GRAIN`` → ``_GRAIN``,
+        ``CR`` → ``_CR``, ``PHOTON`` → ``_PHOTON``, ``dummy`` → ``_DUMMY``, ...),
+        and converts ``user_crflux``/``user_av`` aliases to canonical JAFF symbols.
+        An end-of-line ``!`` comment is dropped from the rate (the source line
+        keeps it).  Fortran exponent notation (``5.5d-29``) and ``dexp(`` are
+        converted to Python via :func:`~jaff.common.f90_convert`.
 
         Raises
         ------
@@ -94,17 +124,8 @@ class PrizmoReaction:
         tmax: str | None = local.group("tmax")
         rate: str = strip_comment(local.group("rate"))
 
-        reactants = (
-            reactants.replace("HE", "He").replace(" E", " e-").replace("E ", "e- ")
-        )
-        products = products.replace("HE", "He").replace(" E", " e-").replace("E ", "e- ")
-
-        rr: list[str] = [
-            self.SPECIAL_MAP.get(r.strip(), r.strip()) for r in reactants.split(" + ")
-        ]
-        pp: list[str] = [
-            self.SPECIAL_MAP.get(p.strip(), p.strip()) for p in products.split(" + ")
-        ]
+        rr: list[str] = [self._species(r) for r in reactants.split(" + ")]
+        pp: list[str] = [self._species(p) for p in products.split(" + ")]
 
         t_min: float | None = (
             float(tmin.strip().replace("d", "e")) if tmin and tmin.strip() else None
