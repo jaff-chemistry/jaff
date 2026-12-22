@@ -35,6 +35,27 @@ Reactant1 [+ Reactant2 ...] -> Product1 [+ Product2 ...]    [tmin, tmax]    rate
 - **Rates are Fortran**: Fortran double-precision literals (`5.5d-29`) and `dexp(` are
   converted, as in `VARIABLES{}` and the temperature bounds. An empty rate is an error.
 
+## Temperature ranges
+
+Outside its `[tmin, tmax]` range, a reaction's rate follows
+[`t_cutoff`](../../configuration/reference.md#networkreactions), as for every format.
+The default, `"clip"`, **holds the value at the nearest limit**; PRIZMO instead makes
+the rate **zero** outside the range. To match PRIZMO, set `"zero"` in the network's
+`jaff.toml`, for all reactions or for one (keyed by its serialised form, here
+`H + CH -> C + H2`):
+
+```toml
+[network.reactions]
+t_cutoff = "zero"
+
+[network.reactions.reaction."CH.H__C.H2"]
+t_cutoff = "zero"
+```
+
+Neither choice is right in general: a fit is unknown outside its range, so `"zero"`
+can switch off a reaction that does happen and `"clip"` can keep one running where it
+should not.
+
 ## Comments and line continuation
 
 A line starting with `#` is a comment. A `!` starts an **end-of-line comment** on a
@@ -162,6 +183,7 @@ Where JAFF reads a PRIZMO file differently from PRIZMO, on purpose:
 
 | Case | PRIZMO | JAFF |
 | ---- | ------ | ---- |
+| Rate outside `[tmin, tmax]` | 0 | value at the nearest limit (`t_cutoff = "clip"`); `"zero"` matches PRIZMO |
 | Reactions inside a `PROTOTYPE` block | temperature limits dropped | limits kept |
 | `FUNCTION{}` block | Fortran pasted into the rate module | skipped with a warning (error if `strict`) |
 | `COOLING{}` block | Fortran pasted into the cooling | skipped with a warning (error if `strict`) |
