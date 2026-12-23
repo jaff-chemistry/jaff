@@ -54,7 +54,14 @@ emissivity = [{ type = "free_free" }]
 absorption_coefficient = [{ type = "dust_extinction", d2g = 0.01 }]
 ```
 
-(The plugin names above are **illustrative**: JAFF ships no plugins of these kinds yet.)
+(The plugin names above are **illustrative**.) For `heating_cooling_rate` JAFF ships
+`ism_cooling`, the atomic cooling and heating of the ISM for a network of `H`, `H+` and
+`e-`; `molecules = true` adds H2 and CO:
+
+```toml
+[network.thermodynamics]
+heating_cooling_rate = [{ type = "ism_cooling", molecules = true }]
+```
 
 ## How plugins combine with the `.jfunc` file
 

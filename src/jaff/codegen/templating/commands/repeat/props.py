@@ -61,6 +61,7 @@ _THERMAL = {
         "ENERGY": Setting(
             "energy", parse_choice("volumetric", "specific", "per_particle", "molar")
         ),
+        "HEATING_COOLING": Setting("heating_cooling", parse_bool),
     },
     "RADIATION": {
         "ENABLED": Setting("radiation", parse_bool),

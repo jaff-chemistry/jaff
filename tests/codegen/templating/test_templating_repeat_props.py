@@ -79,7 +79,7 @@ def test_item_variable():
 
 def test_groups_are_the_union_over_properties():
     assert GROUPS == {
-        "THERMAL": {"MODE", "ENERGY"},
+        "THERMAL": {"MODE", "ENERGY", "HEATING_COOLING"},
         "RADIATION": {"ENABLED", "ORDER"},
         "SIGN": {"POS", "NEG"},
         "CSE": {"GROUP"},

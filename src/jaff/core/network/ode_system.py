@@ -99,6 +99,7 @@ class OdeSystem:
         radiation: bool = False,
         rad_order: int = 0,
         form: str = "expanded",
+        heating_cooling: bool = True,
     ) -> None:
         """Validate the choices of equations and lay out the state.
 
@@ -123,6 +124,11 @@ class OdeSystem:
             How the rate coefficients appear in the equations: written out
             (``"expanded"``, default) or as their ``krate[r]`` symbols
             (``"reduced"``, defined in :attr:`rate_coefficients`).
+        heating_cooling : bool, optional
+            Include the heating and cooling not tied to a reaction
+            (:attr:`~jaff.physics.Thermodynamics.dEdt_extra`) in the thermal row.
+            Default ``True``; without it, a solver adds that term, and its
+            derivatives, itself.
 
         Raises
         ------
@@ -153,6 +159,7 @@ class OdeSystem:
         self.radiation: bool = radiation
         self.rad_order: int = rad_order
         self.form: str = form
+        self.heating_cooling: bool = heating_cooling
         self.state: tuple[StateVariable, ...] = self._layout()
 
     def _layout(self) -> tuple[StateVariable, ...]:
@@ -182,7 +189,8 @@ class OdeSystem:
 
         Species rows are :meth:`~jaff.core.Kinetics.odes`; the thermal row is
         :meth:`~jaff.physics.Thermodynamics.dTdt_tot` or ``dEdt_tot`` in the
-        *energy* form; the radiation rows are :meth:`~jaff.physics.Radiation.odes`
+        *energy* form (``dTdt_chemical`` or ``dEdt_chemical`` without
+        *heating_cooling*); the radiation rows are :meth:`~jaff.physics.Radiation.odes`
         in *rad_order*; all in :attr:`form`, with powers of rates split
         (:func:`~jaff.common.optimizations.split_power`; same values) so the
         Jacobian holds no overflowing ``exp(+E/T)``.
@@ -193,9 +201,11 @@ class OdeSystem:
         thermo = net.thermodynamics
 
         if self.thermal == "dedt":
-            rows.append(thermo.dEdt_tot(form).normaliser(self.energy))
+            dEdt = thermo.dEdt_tot if self.heating_cooling else thermo.dEdt_chemical
+            rows.append(dEdt(form).normaliser(self.energy))
         elif self.thermal == "dtdt":
-            rows.append(thermo.dTdt_tot(form))
+            dTdt = thermo.dTdt_tot if self.heating_cooling else thermo.dTdt_chemical
+            rows.append(dTdt(form))
 
         if self.radiation:
             assert net.radiation is not None  # checked in __init__

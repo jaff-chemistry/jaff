@@ -11,7 +11,7 @@ merges the caller's config and overrides over it.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Union, cast
+from typing import Any, Dict, List, Literal, Mapping, Union, cast
 
 from ...config import resolve_network_path
 from ...config.loader import load_config, load_layer, resolve_paths
@@ -45,6 +45,12 @@ class NetworkConfig(ConfigModel):
         ``false`` loads none, a path names it.
     expand_nuclei : bool
         Expand ``n_<element>_nuc`` into the element-nucleus sum.
+    analytic_jacobian : bool
+        Generate the analytic Jacobian. Used by the ``quokka`` template.
+    cooling_jacobian : str
+        Derivatives of the heating and cooling not tied to a reaction:
+        ``"analytic"``, or ``"numerical"`` for finite differences in the generated
+        code. Used by the ``quokka`` template.
     reactions : ReactionsConfig
         Settings of the reactions.
     radiation : RadiationConfig or None
@@ -59,6 +65,8 @@ class NetworkConfig(ConfigModel):
     strict: bool = False
     funcfile: bool | PathLike = True
     expand_nuclei: bool = True
+    analytic_jacobian: bool = True
+    cooling_jacobian: Literal["analytic", "numerical"] = "analytic"
     reactions: ReactionsConfig = ReactionsConfig()
     radiation: RadiationConfig | None = None
     dust: DustConfig | None = None

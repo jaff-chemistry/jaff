@@ -268,6 +268,8 @@ class Network:
         label: str | None = None,
         funcfile: bool | str | Path | None = None,
         expand_nuclei: bool | None = None,
+        analytic_jacobian: bool | None = None,
+        cooling_jacobian: str | None = None,
         reactions: ReactionsConfig | Mapping[str, Any] | None = None,
         radiation: RadiationConfig | Mapping[str, Any] | None = None,
         dust: DustConfig | Mapping[str, Any] | None = None,
@@ -314,6 +316,13 @@ class Network:
             bearing that element.  Set to ``False`` to keep it as a free symbol
             ``n<element>_nuc`` (e.g. ``nh_nuc``).  (Plain ``n_X`` always resolves
             to species ``X``; only ``n_X_nuc`` is affected by this flag.)
+        analytic_jacobian : bool | None, optional
+            ``False`` generates no analytic Jacobian.  Default ``True``.  This and
+            ``cooling_jacobian`` are used by the ``quokka`` template.
+        cooling_jacobian : str | None, optional
+            ``"numerical"`` differentiates the heating and cooling not tied to a
+            reaction by finite differences in the generated code.  Default
+            ``"analytic"``.
         reactions : ReactionsConfig | dict | None, optional
             The ``[network.reactions]`` table: e.g. ``duplicate_policy``,
             ``t_cutoff``, ``photo`` (``pi_database``, ``use_proxy_photoreaction``,
@@ -363,6 +372,8 @@ class Network:
             label=label,
             funcfile=funcfile,
             expand_nuclei=expand_nuclei,
+            analytic_jacobian=analytic_jacobian,
+            cooling_jacobian=cooling_jacobian,
             reactions=reactions,
             radiation=radiation,
             dust=dust,
@@ -1121,6 +1132,7 @@ class Network:
         radiation: bool = False,
         rad_order: int = 0,
         form: str = "expanded",
+        heating_cooling: bool = True,
     ) -> OdeSystem:
         """The ODE system a generated solver integrates, for the chosen equations.
 
@@ -1141,6 +1153,9 @@ class Network:
             Rate coefficients written out (``"expanded"``, default) or as their
             ``krate[r]`` symbols (``"reduced"``, defined in
             :attr:`OdeSystem.rate_coefficients`).
+        heating_cooling : bool, optional
+            Include the heating and cooling not tied to a reaction in the thermal
+            row.  Default ``True``.
 
         Returns
         -------
@@ -1157,7 +1172,9 @@ class Network:
         >>> net.ode_system(thermal="dedt").rhs.shape
         (4, 1)
         """
-        return OdeSystem(self, thermal, energy, radiation, rad_order, form)
+        return OdeSystem(
+            self, thermal, energy, radiation, rad_order, form, heating_cooling
+        )
 
     def to_hdf5(
         self,

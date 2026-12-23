@@ -173,10 +173,20 @@
       "type": "object"
     },
     "HeatingCoolingRateConfig": {
-      "additionalProperties": true,
+      "additionalProperties": false,
       "properties": {
         "type": {
+          "const": "ism_cooling"
+        },
+        "name": {
+          "description": "The entry's name (default its type); unique in the list.",
           "type": "string"
+        },
+        "molecules": {
+          "default": false,
+          "description": "Add the cooling by H2 and CO, whose densities are local equilibrium estimates. The CO cooling calls a table function, `co_cooling_interp(T, N_eff, n_eff)`, which the user of the generated code supplies.",
+          "title": "Molecules",
+          "type": "boolean"
         }
       },
       "required": [
@@ -277,6 +287,22 @@
           "description": "Expand `n_<element>_nuc` into the element-nucleus sum.",
           "title": "Expand Nuclei",
           "type": "boolean"
+        },
+        "analytic_jacobian": {
+          "default": true,
+          "description": "Generate the analytic Jacobian. Used by the `quokka` template.",
+          "title": "Analytic Jacobian",
+          "type": "boolean"
+        },
+        "cooling_jacobian": {
+          "default": "analytic",
+          "description": "Derivatives of the heating and cooling not tied to a reaction: `\"analytic\"`, or `\"numerical\"` for finite differences in the generated code. Used by the `quokka` template.",
+          "enum": [
+            "analytic",
+            "numerical"
+          ],
+          "title": "Cooling Jacobian",
+          "type": "string"
         },
         "reactions": {
           "$ref": "#/$defs/ReactionsConfig",
@@ -775,6 +801,8 @@
         "strict": false,
         "funcfile": true,
         "expand_nuclei": true,
+        "analytic_jacobian": true,
+        "cooling_jacobian": "analytic",
         "reactions": {
           "duplicate_policy": "preserve-first",
           "photo": {

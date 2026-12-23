@@ -142,3 +142,15 @@ def test_python_value_is_unchanged(x, y):
     assert eval(code, {"math": math, "x": x, "y": y}) == pytest.approx(
         float(expr.subs({X: x, Y: y})), rel=1e-13
     )
+
+
+@pytest.mark.parametrize("name", ["Min", "Max"])
+def test_products_of_powers_inside_min_and_max(name):
+    a, b = sp.symbols("a b")
+    ratio = Y * sp.sqrt(a / X**2)
+    expr = getattr(sp, name)(ratio, a * X**2 + b, 3.0)
+    code = _cxx(optimize(expr))
+
+    assert "1.0/(x*x)" in code and "a*(x*x)" in code
+    values = {X: 2.0, Y: 5.0, a: 4.0, b: 1.0}
+    assert float(optimize(expr).doit().subs(values)) == float(expr.subs(values))
