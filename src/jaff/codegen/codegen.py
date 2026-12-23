@@ -1014,6 +1014,36 @@ class Codegen:
 
         return ode_code
 
+    def get_indexed_heating_cooling(
+        self, use_cse: bool = True, cse_var: str = "cse", cse_suffix: str = ""
+    ) -> IndexedReturn:
+        """The heating minus cooling not tied to a reaction [erg cm⁻³ s⁻¹].
+
+        Prints :attr:`Thermodynamics.dEdt_extra
+        <jaff.physics.Thermodynamics.dEdt_extra>`, the term
+        :meth:`get_indexed_rhs` leaves out with ``heating_cooling=False``, for code
+        that evaluates or differentiates it on its own.
+
+        Parameters
+        ----------
+        use_cse, cse_var, cse_suffix
+            As for :meth:`get_indexed_rhs`.
+
+        Returns
+        -------
+        IndexedReturn
+            CSE temporaries and the one expression, at index 0.
+
+        Examples
+        --------
+        >>> from jaff import Network
+        >>> from jaff.codegen import Codegen
+        >>> cooling = Codegen(Network("GOW"), lang="cxx").get_indexed_heating_cooling()
+        >>> len(cooling["expressions"])
+        1
+        """
+        return self._indexed("heating_cooling", {}, use_cse, cse_var, cse_suffix)
+
     def get_indexed_rhs(
         self,
         use_cse: bool = True,
@@ -1023,6 +1053,7 @@ class Codegen:
         radiation: bool = False,
         rad_order: int = 0,
         cse_suffix: str = "",
+        heating_cooling: bool = True,
     ) -> IndexedReturn:
         """Return the combined ODE + energy (+ radiation) RHS as an :class:`~jaff.codegen.IndexedReturn`.
 
@@ -1060,6 +1091,9 @@ class Codegen:
             Radiation layout order (``0``–``3``, see
             :meth:`get_indexed_radodes`).  Used only when *radiation* is
             ``True``.  Default ``0``.
+        heating_cooling : bool, optional
+            Include the heating and cooling not tied to a reaction in the thermal
+            row.  Default ``True``.
 
         Returns
         -------
@@ -1094,6 +1128,7 @@ class Codegen:
             "energy": energy,
             "radiation": radiation,
             "rad_order": rad_order,
+            "heating_cooling": heating_cooling,
         }
 
         return self._indexed("rhs", options, use_cse, cse_var, cse_suffix)
@@ -1414,6 +1449,7 @@ class Codegen:
         radiation: bool = False,
         rad_order: int = 0,
         cse_suffix: str = "",
+        heating_cooling: bool = True,
     ) -> IndexedReturn:
         """Return the analytical Jacobian ∂f_i/∂y_j as an :class:`~jaff.codegen.IndexedReturn`.
 
@@ -1460,6 +1496,9 @@ class Codegen:
             Radiation layout order (``0``–``3``, see
             :meth:`get_indexed_radodes`).  Used only when *radiation* is
             ``True``.  Default ``0``.
+        heating_cooling : bool, optional
+            Include the heating and cooling not tied to a reaction in the thermal
+            row.  Default ``True``.
 
         Returns
         -------
@@ -1499,18 +1538,25 @@ class Codegen:
             "energy": energy,
             "radiation": radiation,
             "rad_order": rad_order,
+            "heating_cooling": heating_cooling,
         }
 
         return self._indexed("jacobian", options, use_cse, cse_var, cse_suffix)
 
     def _split_options(
-        self, thermal: str, energy: str, radiation: bool, rad_order: int
+        self,
+        thermal: str,
+        energy: str,
+        radiation: bool,
+        rad_order: int,
+        heating_cooling: bool,
     ) -> dict[str, Any]:
         return {
             "thermal": thermal,
             "energy": energy,
             "radiation": radiation,
             "rad_order": rad_order,
+            "heating_cooling": heating_cooling,
         }
 
     def get_indexed_jacobian_fixed_t(
@@ -1522,6 +1568,7 @@ class Codegen:
         radiation: bool = False,
         rad_order: int = 0,
         cse_suffix: str = "",
+        heating_cooling: bool = True,
     ) -> IndexedReturn:
         """The fixed-temperature part A of the split ``dedt`` Jacobian ``J = A + a cᵀ``.
 
@@ -1541,7 +1588,7 @@ class Codegen:
             state.
         use_cse, cse_var, cse_suffix
             As for :meth:`get_indexed_jacobian`.
-        energy, radiation, rad_order
+        energy, radiation, rad_order, heating_cooling
             The ODE system, as for :meth:`get_indexed_jacobian`.
 
         Returns
@@ -1554,7 +1601,9 @@ class Codegen:
         ValueError
             If *thermal* is not ``"dedt"``.
         """
-        options = self._split_options(thermal, energy, radiation, rad_order)
+        options = self._split_options(
+            thermal, energy, radiation, rad_order, heating_cooling
+        )
 
         return self._indexed("jacobian_fixed_t", options, use_cse, cse_var, cse_suffix)
 
@@ -1567,6 +1616,7 @@ class Codegen:
         radiation: bool = False,
         rad_order: int = 0,
         cse_suffix: str = "",
+        heating_cooling: bool = True,
     ) -> IndexedReturn:
         """The column ``a = ∂rhs/∂T`` of the split ``dedt`` Jacobian ``J = A + a cᵀ``.
 
@@ -1580,7 +1630,7 @@ class Codegen:
             Must be ``"dedt"`` (the default).
         use_cse, cse_var, cse_suffix
             As for :meth:`get_indexed_jacobian`.
-        energy, radiation, rad_order
+        energy, radiation, rad_order, heating_cooling
             The ODE system, as for :meth:`get_indexed_jacobian`.
 
         Returns
@@ -1593,7 +1643,9 @@ class Codegen:
         ValueError
             If *thermal* is not ``"dedt"``.
         """
-        options = self._split_options(thermal, energy, radiation, rad_order)
+        options = self._split_options(
+            thermal, energy, radiation, rad_order, heating_cooling
+        )
 
         return self._indexed("rhs_dt", options, use_cse, cse_var, cse_suffix)
 
@@ -1606,6 +1658,7 @@ class Codegen:
         radiation: bool = False,
         rad_order: int = 0,
         cse_suffix: str = "",
+        heating_cooling: bool = True,
     ) -> IndexedReturn:
         """The row ``c = ∂T/∂state`` of the split ``dedt`` Jacobian ``J = A + a cᵀ``.
 
@@ -1620,7 +1673,7 @@ class Codegen:
             Must be ``"dedt"`` (the default).
         use_cse, cse_var, cse_suffix
             As for :meth:`get_indexed_jacobian`.
-        energy, radiation, rad_order
+        energy, radiation, rad_order, heating_cooling
             The ODE system, as for :meth:`get_indexed_jacobian`.
 
         Returns
@@ -1633,7 +1686,9 @@ class Codegen:
         ValueError
             If *thermal* is not ``"dedt"``.
         """
-        options = self._split_options(thermal, energy, radiation, rad_order)
+        options = self._split_options(
+            thermal, energy, radiation, rad_order, heating_cooling
+        )
 
         return self._indexed(
             "temperature_gradient", options, use_cse, cse_var, cse_suffix
@@ -1648,7 +1703,7 @@ class Codegen:
         """Several kinds of expressions printed with one shared set of CSE temporaries.
 
         Each member is ``(kind, options)``: *kind* one of ``"rates"``,
-        ``"odes"``, ``"radodes"``, ``"rhs"``, ``"jacobian"`` and the split
+        ``"odes"``, ``"radodes"``, ``"rhs"``, ``"heating_cooling"``, ``"jacobian"`` and the split
         Jacobian's ``"jacobian_fixed_t"``, ``"rhs_dt"`` and
         ``"temperature_gradient"``, *options* the
         keyword arguments of the matching ``get_indexed_*`` method other than the
@@ -1897,6 +1952,7 @@ class Codegen:
             "odes": self.__odes_part,
             "radodes": self.__radodes_part,
             "rhs": self.__rhs_part,
+            "heating_cooling": self.__heating_cooling_part,
             "jacobian": self.__jacobian_part,
             "jacobian_fixed_t": self.__jacobian_fixed_t_part,
             "rhs_dt": self.__rhs_dt_part,
@@ -1954,6 +2010,12 @@ class Codegen:
             rows = self._system(form, **choices).rhs.flat()
 
         return _Part(rows, [[i] for i in range(len(rows))], "RHS")
+
+    def __heating_cooling_part(self, form: str) -> _Part:
+        """The heating and cooling not tied to a reaction (volumetric)."""
+        return _Part(
+            [self.net.thermodynamics.dEdt_extra.volumetric], [[0]], "heating and cooling"
+        )
 
     def __jacobian_part(self, form: str, **choices: Any) -> _Part:
         """The non-zero Jacobian entries of the ODE system, by row then column."""

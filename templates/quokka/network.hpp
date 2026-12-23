@@ -18,6 +18,7 @@ $$JAFF END
 
 #include <cmath> // INFINITY, for an open top band edge; NAN, for a parameter not read yet
 
+$$JAFF CALL quokka_cooling_includes
 #include <AMReX_Array.H>
 #include <AMReX_Extension.H>
 #include <AMReX_GpuQualifiers.H>
@@ -58,6 +59,15 @@ $$JAFF IF NOT RADIATION
 $$JAFF DEFINE quokka_equations {
     THERMAL { MODE -> dedt  ENERGY -> volumetric }
 }
+$$JAFF END
+// With cooling_jacobian = "numerical" in [network] of jaffgen.toml, the analytic Jacobian leaves
+// out the heating and cooling not tied to a reaction (the .jfunc's heatingCoolingRate), and jac
+// adds its derivatives by forward differences.
+$$JAFF IF NUMERICAL_COOLING
+$$JAFF DEFINE quokka_jacobian { THERMAL { HEATING_COOLING -> False } }
+$$JAFF END
+$$JAFF IF NOT NUMERICAL_COOLING
+$$JAFF DEFINE quokka_jacobian { THERMAL { HEATING_COOLING -> True } }
 $$JAFF END
 
 $$JAFF SUB label
@@ -160,6 +170,9 @@ $$JAFF END
 		ydot[NumSpec] /= state.rho;
 	}
 
+	$$JAFF CALL quokka_cooling_jacobian { USE quokka_state }
+	$$JAFF CALL quokka_begin_jacobian
+	$$JAFF IF ANALYTIC_JACOBIAN
 	/// The Jacobian of rhs. The caller zeroes jac first, so only the nonzero entries are written.
 	template <typename BurnT, typename MatrixType>
 	AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE static void jac(const BurnT &state, [[maybe_unused]] const Params &p, MatrixType &jac)
@@ -168,9 +181,10 @@ $$JAFF END
 		$$JAFF REPEAT idx, cse IN cses { USE quokka_state  GROUP { NAME -> jacobian } }
 		const amrex::Real cse$idx$ = $cse$;
 		$$JAFF END
-		$$JAFF REPEAT idx, jac IN jacobian { USE quokka_state  USE quokka_equations  CSE { GROUP -> jacobian } }
+		$$JAFF REPEAT idx, jac IN jacobian { USE quokka_state  USE quokka_equations  USE quokka_jacobian  CSE { GROUP -> jacobian } }
 		jac($idx$, $idx$) = $jac$;
 		$$JAFF END
+		$$JAFF CALL quokka_add_cooling_jacobian
 		// jaff's energy row and column are those of E = rho e: the row is d(dE/dt) and the column
 		// d/dE. Change them to e, with rho fixed during the burn: the row divides by rho, the column
 		// multiplies by rho, and d(de/dt)/de = d(dE/dt)/dE is unchanged. The equations are the
@@ -184,6 +198,8 @@ $$JAFF END
 			}
 		}
 	}
+	$$JAFF END
+	$$JAFF CALL quokka_end_jacobian
 
 	// NOLINTEND
 };

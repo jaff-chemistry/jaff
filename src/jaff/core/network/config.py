@@ -11,7 +11,9 @@ merges the caller's config and overrides over it.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Union, cast
+from typing import Annotated, Any, Dict, List, Literal, Mapping, Union, cast
+
+from pydantic import Field
 
 from ...config import resolve_network_path
 from ...config.loader import load_config, load_layer, resolve_paths
@@ -40,11 +42,22 @@ class NetworkConfig(ConfigModel):
     strict : bool
         Treat validation problems (conservation, sinks/sources, ...) as fatal: the
         first one raises ``NetworkCheckError``.
-    funcfile : bool or Path
+    funcfile : bool, Path or list[Path]
         ``.jfunc`` auxiliary file: ``true`` looks next to the network file,
-        ``false`` loads none, a path names it.
+        ``false`` loads none, a path names it. A list of paths is read in order as
+        one set of globals and functions, so that networks can share a file.
     expand_nuclei : bool
         Expand ``n_<element>_nuc`` into the element-nucleus sum.
+    state_variables : list[str] or dict[str, str]
+        Free symbols of the network that the host code reads from its state in every
+        cell, not from its runtime parameters: names, or a table ``name = "member"``
+        of the member of the state each is read from. Used by the ``quokka`` template.
+    analytic_jacobian : bool
+        Generate the analytic Jacobian. Used by the ``quokka`` template.
+    cooling_jacobian : str
+        Derivatives of the heating and cooling not tied to a reaction:
+        ``"analytic"``, or ``"numerical"`` for finite differences in the generated
+        code. Used by the ``quokka`` template.
     reactions : ReactionsConfig
         Settings of the reactions.
     radiation : RadiationConfig or None
@@ -57,8 +70,11 @@ class NetworkConfig(ConfigModel):
 
     label: str | None = None
     strict: bool = False
-    funcfile: bool | PathLike = True
+    funcfile: bool | PathLike | Annotated[list[PathLike], Field(min_length=1)] = True
     expand_nuclei: bool = True
+    state_variables: list[str] | dict[str, str] = {}
+    analytic_jacobian: bool = True
+    cooling_jacobian: Literal["analytic", "numerical"] = "analytic"
     reactions: ReactionsConfig = ReactionsConfig()
     radiation: RadiationConfig | None = None
     dust: DustConfig | None = None

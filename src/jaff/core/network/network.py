@@ -25,7 +25,7 @@ import logging
 from dataclasses import dataclass
 from functools import cached_property, lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Dict, Mapping
+from typing import TYPE_CHECKING, Any, Callable, Dict, Mapping, Sequence
 
 import numpy as np
 from sympy import (
@@ -265,7 +265,7 @@ class Network:
         config: NetworkConfigSource | None = None,
         strict: bool | None = None,
         label: str | None = None,
-        funcfile: bool | str | Path | None = None,
+        funcfile: bool | str | Path | Sequence[str | Path] | None = None,
         expand_nuclei: bool | None = None,
         reactions: ReactionsConfig | Mapping[str, Any] | None = None,
         radiation: RadiationConfig | Mapping[str, Any] | None = None,
@@ -302,8 +302,9 @@ class Network:
             ``False`` (warnings only).
         label : str | None, optional
             Human-readable name for this network.  Defaults to the file stem.
-        funcfile : bool | str | Path | None, optional
-            Path to a ``.jfunc`` auxiliary function file.  ``True`` (the
+        funcfile : bool | str | Path | list[str | Path] | None, optional
+            Path to a ``.jfunc`` auxiliary function file, or a list of them, read
+            in order as one set of globals and functions.  ``True`` (the
             default) scans the network's directory for ``<network>.jfunc``;
             ``False`` skips auxiliary-function loading entirely.
         expand_nuclei : bool | None, optional
@@ -1080,6 +1081,7 @@ class Network:
         radiation: bool = False,
         rad_order: int = 0,
         form: str = "expanded",
+        heating_cooling: bool = True,
     ) -> OdeSystem:
         """The ODE system a generated solver integrates, for the chosen equations.
 
@@ -1100,6 +1102,9 @@ class Network:
             Rate coefficients written out (``"expanded"``, default) or as their
             ``krate[r]`` symbols (``"reduced"``, defined in
             :attr:`OdeSystem.rate_coefficients`).
+        heating_cooling : bool, optional
+            Include the heating and cooling not tied to a reaction in the thermal
+            row.  Default ``True``.
 
         Returns
         -------
@@ -1116,7 +1121,9 @@ class Network:
         >>> net.ode_system(thermal="dedt").rhs.shape
         (4, 1)
         """
-        return OdeSystem(self, thermal, energy, radiation, rad_order, form)
+        return OdeSystem(
+            self, thermal, energy, radiation, rad_order, form, heating_cooling
+        )
 
     def to_hdf5(
         self,
