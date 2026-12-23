@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 
-from sympy import Basic
+from sympy import Basic, Max, Min, UnevaluatedExpr
 
 from .powers import exp_power, integer_power
 from .split import split_log
@@ -23,6 +23,17 @@ RULES: tuple[Rule, ...] = (exp_power, integer_power)
 PRE_CSE_RULES: tuple[Rule, ...] = (split_log,)
 """The rules ``Codegen`` applies at each node before CSE (with :func:`bottom_up`), for
 rewrites that must see inside sub-expressions CSE would turn into temporaries."""
+
+
+class _Commuting(UnevaluatedExpr):
+    """An unevaluated argument of ``Min`` or ``Max`` that says it commutes.
+
+    SymPy does not know that the products of ``integer_power`` commute, and ``Min`` and
+    ``Max`` (also as its C++ printer rebuilds them) reject what does not as "not
+    comparable".
+    """
+
+    is_commutative = True
 
 
 def optimize(expr: Basic, rules: Sequence[Rule] = RULES) -> Basic:
@@ -72,6 +83,8 @@ def bottom_up(rules: Sequence[Rule]) -> Callable[[Basic], Basic]:
         if node.args:
             args = tuple(visit(a) for a in node.args)
             if args != node.args:
+                if isinstance(node, (Max, Min)):
+                    args = tuple(a if a.is_commutative else _Commuting(a) for a in args)
                 rewritten = node.func(*args)
         for rule in rules:
             rewritten = rule(rewritten)
