@@ -10,6 +10,7 @@ from sympy import parse_expr
 from ......common import f90_convert
 from ......errors import ParserError
 from ..._typing import prizmoFormatProps
+from .reaction import strip_comment
 
 
 class PrizmoVars:
@@ -43,7 +44,7 @@ class PrizmoVars:
 
         Toggles ``parse_vars`` on ``VARIABLES {`` and ``}`` tokens, and stores a
         parsed SymPy expression for any ``var = expr`` line encountered while
-        inside the block.
+        inside the block; an end-of-line ``!`` comment is dropped from ``expr``.
 
         Raises
         ------
@@ -67,7 +68,7 @@ class PrizmoVars:
         if local.group("var") and local.group("expr") and state["parse_vars"]:
             try:
                 globals[local.group("var").lower()] = parse_expr(
-                    f90_convert(local.group("expr").lower())
+                    f90_convert(strip_comment(local.group("expr")).lower())
                 )
 
             except (SyntaxError, NameError, TypeError):

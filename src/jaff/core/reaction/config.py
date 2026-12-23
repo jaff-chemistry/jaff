@@ -34,7 +34,7 @@ __all__ = [
 
 TCutoff = Annotated[Literal["clip", "extrapolate", "zero"], BeforeValidator(lower)]
 DuplicatePolicy = Annotated[
-    Literal["preserve-first", "preserve-last", "error"], BeforeValidator(lower)
+    Literal["preserve-first", "preserve-last", "sum", "error"], BeforeValidator(lower)
 ]
 PiDatabase = Annotated[Literal["norad", "verner", "leiden"], BeforeValidator(lower)]
 
@@ -91,7 +91,8 @@ class _ReactionSettings(ConfigModel):
     ----------
     duplicate_policy : str or None
         How two rate coefficients over the same temperature range are
-        resolved: ``"preserve-first"``, ``"preserve-last"`` or ``"error"``.
+        resolved: ``"preserve-first"`` keeps the first, ``"preserve-last"`` the
+        last, ``"sum"`` adds them (PRIZMO's behaviour) and ``"error"`` raises.
     t_cutoff : str or None
         Rate outside the temperature range: ``"clip"`` holds the value at the
         nearest limit, ``"extrapolate"`` extends the outermost formulas and
@@ -116,7 +117,8 @@ class ReactionConfig(_ReactionSettings):
     ----------
     duplicate_policy : str or None
         How two rate coefficients over the same temperature range are
-        resolved: ``"preserve-first"``, ``"preserve-last"`` or ``"error"``.
+        resolved: ``"preserve-first"`` keeps the first, ``"preserve-last"`` the
+        last, ``"sum"`` adds them (PRIZMO's behaviour) and ``"error"`` raises.
     t_cutoff : str or None
         Rate outside the temperature range: ``"clip"`` holds the value at the
         nearest limit, ``"extrapolate"`` extends the outermost formulas and

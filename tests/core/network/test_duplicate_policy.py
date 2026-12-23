@@ -137,3 +137,47 @@ class TestPerReactionPolicy:
         rea = _load(DUP, config=config).reactions[DUP_RXN]
 
         assert "9.99000000000000e-13" in str(rea.rate.coefficient)
+
+
+class TestSumPolicy:
+    """duplicate_policy = "sum" adds rates over the same range (PRIZMO's behaviour)."""
+
+    @staticmethod
+    def _coefficient(net, rxn="H.H__H2", tgas=300.0):
+        rea = net.reactions[rxn]
+
+        return float(rea.rate.coefficient.subs(net.symbols.tgas, tgas))
+
+    def test_same_range_rates_add_up(self, make_network):
+        net = make_network(
+            ["H + H -> H2 [] 1e-10", "H + H -> H2 [] 2e-10 * (Tgas / 3e2)"],
+            reactions={"duplicate_policy": "sum"},
+        )
+
+        assert net.reactions[0].rate_segments.count == 1
+        assert self._coefficient(net, tgas=600.0) == pytest.approx(5e-10)
+
+    def test_three_rates_add_up(self, make_network):
+        net = make_network(
+            ["H + H -> H2 [] 1e-10", "H + H -> H2 [] 2e-10", "H + H -> H2 [] 3e-10"],
+            reactions={"duplicate_policy": "sum"},
+        )
+
+        assert self._coefficient(net) == pytest.approx(6e-10)
+
+    def test_different_ranges_stay_separate(self, make_network):
+        net = make_network(
+            ["H + H -> H2 [10, 1000] 1e-10", "H + H -> H2 [2000, 5000] 2e-10"],
+            reactions={"duplicate_policy": "sum"},
+        )
+
+        assert net.reactions[0].rate_segments.count == 2
+        assert self._coefficient(net, tgas=3000.0) == pytest.approx(2e-10)
+
+    def test_per_reaction_sum(self, make_network):
+        net = make_network(
+            ["H + H -> H2 [] 1e-10", "H + H -> H2 [] 2e-10"],
+            reactions={"reaction": {"H.H__H2": {"duplicate_policy": "sum"}}},
+        )
+
+        assert self._coefficient(net) == pytest.approx(3e-10)
