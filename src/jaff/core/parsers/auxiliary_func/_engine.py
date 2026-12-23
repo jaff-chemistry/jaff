@@ -135,7 +135,7 @@ class AuxiliaryFunctionParser:
             On syntax errors in the file content, or a function defined in two
             of the files.
         """
-        paths = list(file) if isinstance(file, (list, tuple)) else [file]
+        paths = [file] if isinstance(file, (str, Path)) else list(file)
         if not paths:
             raise ValueError("No .jfunc file given")
         self.files: list[Path] = [self.__resolve_path(path) for path in paths]

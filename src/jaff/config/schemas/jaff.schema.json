@@ -266,10 +266,18 @@
             {
               "format": "path",
               "type": "string"
+            },
+            {
+              "items": {
+                "format": "path",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
             }
           ],
           "default": true,
-          "description": "`.jfunc` auxiliary file: `true` looks next to the network file, `false` loads none, a path names it.",
+          "description": "`.jfunc` auxiliary file: `true` looks next to the network file, `false` loads none, a path names it. A list of paths is read in order as one set of globals and functions, so that networks can share a file.",
           "title": "Funcfile"
         },
         "expand_nuclei": {
@@ -277,6 +285,41 @@
           "description": "Expand `n_<element>_nuc` into the element-nucleus sum.",
           "title": "Expand Nuclei",
           "type": "boolean"
+        },
+        "state_variables": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            }
+          ],
+          "default": {},
+          "description": "Free symbols of the network that the host code reads from its state in every cell, not from its runtime parameters: names, or a table `name = \"member\"` of the member of the state each is read from. Used by the `quokka` template.",
+          "title": "State Variables"
+        },
+        "analytic_jacobian": {
+          "default": true,
+          "description": "Generate the analytic Jacobian. Used by the `quokka` template.",
+          "title": "Analytic Jacobian",
+          "type": "boolean"
+        },
+        "cooling_jacobian": {
+          "default": "analytic",
+          "description": "Derivatives of the heating and cooling not tied to a reaction: `\"analytic\"`, or `\"numerical\"` for finite differences in the generated code. Used by the `quokka` template.",
+          "enum": [
+            "analytic",
+            "numerical"
+          ],
+          "title": "Cooling Jacobian",
+          "type": "string"
         },
         "reactions": {
           "$ref": "#/$defs/ReactionsConfig",
@@ -773,6 +816,9 @@
         "strict": false,
         "funcfile": true,
         "expand_nuclei": true,
+        "state_variables": {},
+        "analytic_jacobian": true,
+        "cooling_jacobian": "analytic",
         "reactions": {
           "duplicate_policy": "preserve-first",
           "photo": {

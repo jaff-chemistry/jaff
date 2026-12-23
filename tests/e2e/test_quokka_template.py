@@ -40,6 +40,10 @@ NETWORKS = {
     "h_photo": (H_PHOTO, RADIATION),
     "COthin": (REPO_ROOT / "networks" / "COthin" / "react_COthin.jet", ""),
     "GOW": (FIXTURES_DIR / "GOW_benchmark" / "GOW.jet", ""),
+    "GOW_numerical_cooling": (
+        FIXTURES_DIR / "GOW_benchmark" / "GOW.jet",
+        'cooling_jacobian = "numerical"\n',
+    ),
 }
 VALUES = {"crate": 1e-16, "d2g": 0.01, "gradv": 1e-14, "tdust": 20.0, "vdisp": 1e5}
 C_HAT = 3e9
@@ -260,6 +264,85 @@ def test_rhs_and_jacobian(generated):
     scale = np.abs(jac).max(axis=1, keepdims=True)
     assert np.isfinite(jac).all()
     assert (np.abs(jac - differences) <= 1e-6 * scale).all()
+
+
+def _cooling_network(tmp: Path, rate: str) -> Path:
+    """A one-reaction network whose .jfunc cools by *rate*."""
+    network = tmp / "net.jet"
+    network.write_text("H+ + E -> H [] 2.6e-13*boost\n", encoding="utf-8")
+    network.with_suffix(".jfunc").write_text(
+        f"@function heatingCoolingRate(tgas, n_H, G0)\n    @return {rate}\n",
+        encoding="utf-8",
+    )
+
+    return network
+
+
+def test_state_variables_are_read_from_the_burn_state(tmp_path):
+    network = _cooling_network(tmp_path, "-1e-27*G0*n_H*tgas")
+    header = _generate(
+        network, 'state_variables = { G0 = "fuv", boost = "boost" }\n', tmp_path
+    ).header
+
+    assert "const amrex::Real G0 = state.fuv;" in header
+    assert "const amrex::Real boost = state.boost;" in header
+    assert "NAN;" not in header
+
+
+def test_state_variables_as_a_list_keep_their_names(tmp_path):
+    network = _cooling_network(tmp_path, "-1e-27*G0*n_H*tgas")
+    header = _generate(network, 'state_variables = ["G0"]\n', tmp_path).header
+
+    assert "const amrex::Real G0 = state.G0;" in header
+    assert re.findall(r"amrex::Real (\w+) = NAN;", header) == ["boost"]
+
+
+def test_an_unknown_state_variable_is_an_error(tmp_path):
+    network = _cooling_network(tmp_path, "-1e-27*G0*n_H*tgas")
+
+    with pytest.raises(Exception, match="chi"):
+        _generate(network, 'state_variables = ["chi"]\n', tmp_path)
+
+
+def test_numerical_cooling_must_not_depend_on_the_radiation(tmp_path):
+    network = _cooling_network(tmp_path, "1e-27*G0*n_H*photden[0]")
+    config = 'cooling_jacobian = "numerical"\n' + RADIATION
+
+    with pytest.raises(Exception, match="photden"):
+        _generate(network, config, tmp_path)
+
+
+def test_numerical_cooling_without_a_cooling_term_changes_nothing(tmp_path):
+    header = _generate(H_PHOTO, 'cooling_jacobian = "numerical"\n', tmp_path).header
+
+    assert "heating_cooling_rate" not in header
+
+
+@needs_compiler
+def test_without_an_analytic_jacobian_there_is_no_jac(tmp_path):
+    network = _cooling_network(tmp_path, "-1e-27*G0*n_H*tgas")
+    config = 'analytic_jacobian = false\ncooling_jacobian = "numerical"\n'
+    folder = _generate(network, config, tmp_path).folder
+    (folder / "has_jac.cpp").write_text(
+        """#include "network.hpp"
+using Net = quokka::networks::TestNet;
+struct Burn { double xn[Net::NumSpec]; double T, rho; };
+struct Matrix { double &operator()(int, int); };
+template <class N>
+concept HasJac = requires(Burn b, Matrix m) { N::jac(b, N::Parameters(), m); };
+static_assert(!HasJac<Net>);
+void f(const Burn &b, double *y) { Net::rhs(b, Net::Parameters(), y); }
+""",
+        encoding="utf-8",
+    )
+    build = subprocess.run(
+        ["g++", "-std=c++20", "-fsyntax-only"]
+        + [f"-I{FIXTURES_DIR / 'quokka_amrex'}", str(folder / "has_jac.cpp")],
+        capture_output=True,
+        text=True,
+    )
+
+    assert build.returncode == 0, build.stderr[-3000:]
 
 
 @needs_compiler

@@ -18,7 +18,7 @@ CONDITIONS: dict[str, Callable[[Network, Codegen | None], bool]] = {
     "NUMERICAL_COOLING": lambda net, cg: (
         net.config.analytic_jacobian
         and net.config.cooling_jacobian == "numerical"
-        and net.thermodynamics.dEdt_extra.volumetric != 0
+        and not net.thermodynamics.dEdt_extra.volumetric.is_zero
     ),
 }
 """``$$JAFF IF`` conditions by name: ``RADIATION`` when the network has a

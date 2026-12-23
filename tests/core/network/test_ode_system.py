@@ -513,3 +513,26 @@ def test_rate_coefficient_derivatives_are_reported_first(make_network, monkeypat
     rates = descriptions.index("Differentiating the rate coefficients")
 
     assert rates < descriptions.index("Differentiating the rhs")
+
+
+@pytest.mark.parametrize("thermal", ["dedt", "dtdt"])
+def test_heating_cooling_can_be_left_out(tmp_path, thermal) -> None:
+    """The thermal row without it is short of exactly ``dEdt_extra`` (or its dT/dt)."""
+    network = tmp_path / "net.jet"
+    network.write_text("H+ + E -> H [] 2.6e-13*tgas\n")
+    network.with_suffix(".jfunc").write_text(
+        "@function deltaE0()\n    @return -1e-12\n"
+        "@function heatingCoolingRate(tgas, n_H)\n    @return -1e-27*n_H*tgas\n"
+    )
+    net = Network(network)
+    thermo = net.thermodynamics
+    extra = thermo.dEdt_extra.volumetric if thermal == "dedt" else thermo.dTdt_extra
+    full = net.ode_system(thermal=thermal).rhs
+    without = net.ode_system(thermal=thermal, heating_cooling=False)
+    row = net.species.count
+
+    assert extra != 0
+    assert sp.simplify(full[row] - without.rhs[row] - extra) == 0
+    assert full[:row] == without.rhs[:row]
+    # its Jacobian is that of its own rhs: nothing of the cooling is left
+    assert not without.jacobian.has(sp.Float("1e-27"))

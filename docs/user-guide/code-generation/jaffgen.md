@@ -312,3 +312,22 @@ jaffgen --config jaffgen.toml --network my_network.jet --template quokka \
   Quokka's inputs, and **a missing one stops the run**.
 - If the network calls [table functions](table-interpolation.md), the header
   includes `tables.hpp`, which you write next to it (in `quokka::networks`).
+
+Three `[network]` keys change the header:
+
+```toml
+[network]
+state_variables = { G0 = "G0", rho_gas = "rho" }
+cooling_jacobian = "numerical"
+analytic_jacobian = true
+```
+
+- **`state_variables`** are free symbols read from the burn state in every cell
+  (`rho_gas` from `state.rho` above), not from the inputs. A list, `["G0"]`, reads
+  each from the member of the same name.
+- **`cooling_jacobian = "numerical"`** leaves the heating and cooling not tied to a
+  reaction (`heatingCoolingRate`) out of the symbolic Jacobian; `jac` adds its
+  derivatives by forward differences. Use it when that term has table lookups,
+  `Max` or `Piecewise`. The term must not depend on the radiation field.
+- **`analytic_jacobian = false`** generates no `jac`: set
+  `Microphysics_Traits::analytic_jacobian = false` in the problem.

@@ -198,9 +198,7 @@ class NetworkPrescriptions(Prescriptions):
         return self.filepath.name if self.filepath is not None else None
 
     @staticmethod
-    def _find(
-        network_file: Path, funcfile: bool | Path | list[Path]
-    ) -> tuple[Path, ...]:
+    def _find(network_file: Path, funcfile: bool | Path | list[Path]) -> tuple[Path, ...]:
         """Return the ``.jfunc`` files *funcfile* selects, in order.
 
         Raises

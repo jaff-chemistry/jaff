@@ -267,6 +267,9 @@ class Network:
         label: str | None = None,
         funcfile: bool | str | Path | Sequence[str | Path] | None = None,
         expand_nuclei: bool | None = None,
+        state_variables: Sequence[str] | Mapping[str, str] | None = None,
+        analytic_jacobian: bool | None = None,
+        cooling_jacobian: str | None = None,
         reactions: ReactionsConfig | Mapping[str, Any] | None = None,
         radiation: RadiationConfig | Mapping[str, Any] | None = None,
         dust: DustConfig | Mapping[str, Any] | None = None,
@@ -314,6 +317,16 @@ class Network:
             bearing that element.  Set to ``False`` to keep it as a free symbol
             ``n<element>_nuc`` (e.g. ``nh_nuc``).  (Plain ``n_X`` always resolves
             to species ``X``; only ``n_X_nuc`` is affected by this flag.)
+        state_variables : list[str] | dict[str, str] | None, optional
+            Free symbols that the host code reads from its state in every cell:
+            names, or a dict ``{name: member of the state}``.  This and the two
+            settings below are used by the ``quokka`` template.
+        analytic_jacobian : bool | None, optional
+            ``False`` generates no analytic Jacobian.  Default ``True``.
+        cooling_jacobian : str | None, optional
+            ``"numerical"`` differentiates the heating and cooling not tied to a
+            reaction by finite differences in the generated code.  Default
+            ``"analytic"``.
         reactions : ReactionsConfig | dict | None, optional
             The ``[network.reactions]`` table: e.g. ``duplicate_policy``,
             ``t_cutoff``, ``photo`` (``pi_database``, ``use_proxy_photoreaction``,
@@ -363,6 +376,9 @@ class Network:
             label=label,
             funcfile=funcfile,
             expand_nuclei=expand_nuclei,
+            state_variables=state_variables,
+            analytic_jacobian=analytic_jacobian,
+            cooling_jacobian=cooling_jacobian,
             reactions=reactions,
             radiation=radiation,
             dust=dust,

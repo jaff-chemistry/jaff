@@ -40,6 +40,21 @@ def test_conditions_read_the_network_tables(plain, full, cond):
     assert CONDITIONS[cond](plain, None) is False
 
 
+def test_jacobian_conditions_read_the_settings():
+    def conditions(**settings) -> tuple[bool, bool]:
+        net = Network("GOW", **settings)
+        return tuple(
+            CONDITIONS[c](net, None) for c in ("ANALYTIC_JACOBIAN", "NUMERICAL_COOLING")
+        )
+
+    assert conditions() == (True, False)
+    assert conditions(cooling_jacobian="numerical") == (True, True)
+    assert conditions(cooling_jacobian="numerical", analytic_jacobian=False) == (
+        False,
+        False,
+    )
+
+
 @pytest.mark.parametrize("cond", ["RADIATION", "DUST", "NOT RADIATION", "NOT DUST"])
 def test_true_if_expands_its_body(plain, full, tmp_path, cond):
     net = plain if cond.startswith("NOT") else full
@@ -116,7 +131,7 @@ def test_unknown_condition_is_an_error_at_the_if_line(plain, tmp_path):
     with pytest.raises(ParserError, match="Unknown IF condition THERMAL") as err:
         render(plain, tmp_path, text)
     assert err.value.nline == 2
-    assert "DUST, RADIATION" in err.value.message
+    assert ", ".join(sorted(CONDITIONS)) in err.value.message
 
 
 def test_unknown_condition_is_an_error_even_without_a_true_branch(full, tmp_path):

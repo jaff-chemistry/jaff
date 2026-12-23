@@ -449,6 +449,7 @@ everywhere; see [Options](#options) for their general rules.
 | ----------- | --------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `THERMAL`   | `MODE`    | `none`, `dedt`, `dtdt`                       | Thermal ODE row: none, `dE/dt` or `dT/dt`. Default `none` (for `rhses`, `jacobian` and `parameters`).        |
 | `THERMAL`   | `ENERGY`  | `volumetric`, `specific`, `per_particle`, `molar` | Internal-energy form used when `MODE` is `dedt` (default `volumetric`).                      |
+| `THERMAL`   | `HEATING_COOLING` | `True`/`False`                       | Include the heating and cooling not tied to a reaction (`heatingCoolingRate` and plugins) in the thermal row. Default `True`. |
 | `RADIATION` | `ENABLED` | `True`/`False`                               | Include radiation ODE / Jacobian terms (`rhses`, `jacobian`).                                     |
 | `RADIATION` | `ORDER`   | `0`–`3`                                      | Layout of the per-band density and flux equations (`rhses`, `jacobian`, `radodes`); see [Codegen](../advanced-code-generation/codegen.md#radiation-odes-get_radode_str). |
 | `GROUP`     | `NAME`    | text                                         | The CSE group a `cses` block emits the temporaries of (required).                                 |
@@ -836,6 +837,8 @@ solver and still render for a network without radiation.
 | ----------- | ------------------------------------------------------------ |
 | `RADIATION` | the network has a [`[network.radiation]`](../configuration/reference.md) table |
 | `DUST`      | the network has a [`[network.dust]`](../configuration/reference.md) table |
+| `ANALYTIC_JACOBIAN` | `[network] analytic_jacobian` is `true` (the default) |
+| `NUMERICAL_COOLING` | `ANALYTIC_JACOBIAN` holds, `[network] cooling_jacobian` is `"numerical"` and the network has heating or cooling not tied to a reaction |
 
 `NOT` inverts the condition. An unknown condition is **an error**, so a misspelt one
 never drops code silently.

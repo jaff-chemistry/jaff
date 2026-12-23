@@ -3,6 +3,7 @@
 #pragma once
 namespace amrex {
 template <class T, unsigned int N> struct GpuArray {
+  constexpr T &operator[](int i) { return arr[i]; }
   constexpr const T &operator[](int i) const { return arr[i]; }
   T arr[N > 0 ? N : 1];
 };
