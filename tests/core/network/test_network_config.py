@@ -309,7 +309,6 @@ class TestNetworkKeywordSections:
             "label",
             "funcfile",
             "expand_nuclei",
-            "state_variables",
             "analytic_jacobian",
             "cooling_jacobian",
             "reactions",

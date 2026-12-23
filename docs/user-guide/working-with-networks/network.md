@@ -56,7 +56,6 @@ Network(
     label=None,
     funcfile=None,
     expand_nuclei=None,
-    state_variables=None,
     analytic_jacobian=None,
     cooling_jacobian=None,
     reactions=None,
@@ -84,7 +83,6 @@ replaces it whole). The validated result is `net.config`.
 | `label`                   | `str`                                | Human-readable network name (`network.label`; default the file stem)                                                               |
 | `funcfile`                | `bool or str or Path`                | `.jfunc` auxiliary file; `True` scans the network dir, `False` skips loading (`network.funcfile`; default `True`)                  |
 | `expand_nuclei`           | `bool`                               | Expand `n_<element>_nuc` into the element-nucleus sum (`network.expand_nuclei`; default `True`)                                    |
-| `state_variables`         | `list or dict`                       | Free symbols read from the host code's state in every cell, for the `quokka` template (`network.state_variables`)                  |
 | `analytic_jacobian`       | `bool`                               | Generate the analytic Jacobian in the `quokka` template (`network.analytic_jacobian`; default `True`)                              |
 | `cooling_jacobian`        | `str`                                | `"analytic"` or `"numerical"` derivatives of the cooling in the `quokka` template (`network.cooling_jacobian`; default `"analytic"`) |
 | `reactions`               | `ReactionsConfig` or `dict`          | [`[network.reactions]`](../configuration/reference.md#networkreactions): `duplicate_policy`, `t_cutoff`, `photo` (`pi_database`, `use_proxy_photoreaction`, ...), per-reaction `reaction` |

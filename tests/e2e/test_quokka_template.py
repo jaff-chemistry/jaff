@@ -278,30 +278,13 @@ def _cooling_network(tmp: Path, rate: str) -> Path:
     return network
 
 
-def test_state_variables_are_read_from_the_burn_state(tmp_path):
-    network = _cooling_network(tmp_path, "-1e-27*G0*n_H*tgas")
-    header = _generate(
-        network, 'state_variables = { G0 = "fuv", boost = "boost" }\n', tmp_path
-    ).header
+def test_cell_quantities_are_read_from_the_burn_state(tmp_path):
+    network = _cooling_network(tmp_path, "-1e-27*G0*n_H*tgas*rho_gas")
+    header = _generate(network, 'cooling_jacobian = "numerical"\n', tmp_path).header
 
-    assert "const amrex::Real G0 = state.fuv;" in header
-    assert "const amrex::Real boost = state.boost;" in header
-    assert "NAN;" not in header
-
-
-def test_state_variables_as_a_list_keep_their_names(tmp_path):
-    network = _cooling_network(tmp_path, "-1e-27*G0*n_H*tgas")
-    header = _generate(network, 'state_variables = ["G0"]\n', tmp_path).header
-
-    assert "const amrex::Real G0 = state.G0;" in header
+    assert "state.G0" in header and "*state.rho" in header
+    assert not re.search(r"(?<!state\.)\b(G0|rho_gas)\b(?=[*;])", header)
     assert re.findall(r"amrex::Real (\w+) = NAN;", header) == ["boost"]
-
-
-def test_an_unknown_state_variable_is_an_error(tmp_path):
-    network = _cooling_network(tmp_path, "-1e-27*G0*n_H*tgas")
-
-    with pytest.raises(Exception, match="chi"):
-        _generate(network, 'state_variables = ["chi"]\n', tmp_path)
 
 
 def test_numerical_cooling_must_not_depend_on_the_radiation(tmp_path):
@@ -326,7 +309,7 @@ def test_without_an_analytic_jacobian_there_is_no_jac(tmp_path):
     (folder / "has_jac.cpp").write_text(
         """#include "network.hpp"
 using Net = quokka::networks::TestNet;
-struct Burn { double xn[Net::NumSpec]; double T, rho; };
+struct Burn { double xn[Net::NumSpec]; double T, rho, G0; };
 struct Matrix { double &operator()(int, int); };
 template <class N>
 concept HasJac = requires(Burn b, Matrix m) { N::jac(b, N::Parameters(), m); };

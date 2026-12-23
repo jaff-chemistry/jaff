@@ -1,5 +1,5 @@
 # ABOUTME: $$JAFF CALL functions of the quokka template: the include of the hand-written
-# ABOUTME: tables.hpp, the runtime parameters and state variables, and the numerical cooling Jacobian
+# ABOUTME: tables.hpp, the runtime parameters, and the numerical cooling Jacobian
 
 from __future__ import annotations
 
@@ -8,37 +8,21 @@ import textwrap
 from jaff.codegen import Codegen, jaffgen_function
 from jaff.codegen.templating.conditions import CONDITIONS
 
+#: Symbols read from the burn state (REPLACE of quokka_state in network.hpp)
+BURN_STATE = {"c_hat", "G0", "rho_gas"}
 #: Names the generated struct already uses, so a parameter cannot take them
 RESERVED = {"small_x", "state", "p", "ydot", "jac"}
 
 
 def _parameters(net) -> list[str]:
     """Free parameters of the network, without those the burn state holds."""
-    names = _free_symbols(net)
-
-    return [n for n in names if n != "c_hat" and n not in _state_variables(net)]
-
-
-def _free_symbols(net) -> list[str]:
-    """Free symbols of the network's equations; an error if the template uses a name."""
     names = [str(s) for s in net.ode_system(thermal="dedt").parameters]
+    names = [name for name in names if name not in BURN_STATE]
     clashes = sorted(RESERVED.intersection(names))
     if clashes:
         raise ValueError(f"network parameters with a name the template uses: {clashes}")
 
     return names
-
-
-def _state_variables(net) -> dict[str, str]:
-    """``[network] state_variables``: each symbol and the burn state's member it is."""
-    members = net.config.state_variables
-    if not isinstance(members, dict):
-        members = {name: name for name in members}
-    unknown = sorted(set(members).difference(_free_symbols(net)))
-    if unknown:
-        raise ValueError(f"state_variables that are not in the network: {unknown}")
-
-    return members
 
 
 def _numerical_cooling(net) -> bool:
@@ -66,13 +50,10 @@ def quokka_read_parameters(net) -> str:
 
 @jaffgen_function
 def quokka_local_parameters(net) -> str:
-    """Local copies of the parameters and state variables, named as in the expressions."""
-    sources = {name: f"p.{name}" for name in _parameters(net)}
-    sources |= {name: f"state.{m}" for name, m in _state_variables(net).items()}
-
+    """Local copies of the parameters, under the names the expressions use."""
     return "\n".join(
-        f"[[maybe_unused]] const amrex::Real {name} = {source};"
-        for name, source in sources.items()
+        f"[[maybe_unused]] const amrex::Real {name} = p.{name};"
+        for name in _parameters(net)
     )
 
 

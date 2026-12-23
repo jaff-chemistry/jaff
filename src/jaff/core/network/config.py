@@ -45,10 +45,6 @@ class NetworkConfig(ConfigModel):
         ``false`` loads none, a path names it.
     expand_nuclei : bool
         Expand ``n_<element>_nuc`` into the element-nucleus sum.
-    state_variables : list[str] or dict[str, str]
-        Free symbols of the network that the host code reads from its state in every
-        cell, not from its runtime parameters: names, or a table ``name = "member"``
-        of the member of the state each is read from. Used by the ``quokka`` template.
     analytic_jacobian : bool
         Generate the analytic Jacobian. Used by the ``quokka`` template.
     cooling_jacobian : str
@@ -69,7 +65,6 @@ class NetworkConfig(ConfigModel):
     strict: bool = False
     funcfile: bool | PathLike = True
     expand_nuclei: bool = True
-    state_variables: list[str] | dict[str, str] = {}
     analytic_jacobian: bool = True
     cooling_jacobian: Literal["analytic", "numerical"] = "analytic"
     reactions: ReactionsConfig = ReactionsConfig()

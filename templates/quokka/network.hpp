@@ -34,7 +34,8 @@ namespace quokka::networks
 {
 
 // Network symbols mapped onto Quokka's burn state, shared by the right-hand side and the
-// Jacobian. jaff's energy row is the volumetric dE/dt; Quokka integrates the specific internal
+// Jacobian: G0 is the FUV field of the cell and rho_gas the gas density. Keep BURN_STATE in
+// jaffgen_template_functions.py in step. jaff's energy row is the volumetric dE/dt; Quokka integrates the specific internal
 // energy e = E / rho, so rhs and jac below change that row and column to e. A network with
 // radiation bands ([network.radiation] in jaffgen.toml) gets a density and a flux moment per band,
 // interleaved in state.rn, so it integrates the photon flux (integrate_rad_flux). A network without
@@ -47,6 +48,8 @@ $$JAFF DEFINE quokka_state {
         "nden\[\s*(\d+)\s*\]" -> "state.xn[\1]"
         "\btgas\b" -> "state.T"
         "\bc_hat\b" -> "state.c_hat"
+        "\bG0\b" -> "state.G0"
+        "\brho_gas\b" -> "state.rho"
     }
 }
 $$JAFF IF RADIATION

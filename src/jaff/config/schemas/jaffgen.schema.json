@@ -362,25 +362,6 @@
           "title": "Expand Nuclei",
           "type": "boolean"
         },
-        "state_variables": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "type": "object"
-            }
-          ],
-          "default": {},
-          "description": "Free symbols of the network that the host code reads from its state in every cell, not from its runtime parameters: names, or a table `name = \"member\"` of the member of the state each is read from. Used by the `quokka` template.",
-          "title": "State Variables"
-        },
         "analytic_jacobian": {
           "default": true,
           "description": "Generate the analytic Jacobian. Used by the `quokka` template.",
@@ -892,7 +873,6 @@
         "strict": false,
         "funcfile": true,
         "expand_nuclei": true,
-        "state_variables": {},
         "analytic_jacobian": true,
         "cooling_jacobian": "analytic",
         "reactions": {

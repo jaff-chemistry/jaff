@@ -308,23 +308,21 @@ jaffgen --config jaffgen.toml --network my_network.jet --template quokka \
   also integrates a photon density and a flux per band; set `mode = "nph"` and
   `c = "c_hat"`, the reduced speed of light in Quokka's burn state. Without one it
   is chemistry only.
+- **`G0` and `rho_gas`** are the FUV field and the gas density of the cell, read from
+  `state.G0` and `state.rho` of the burn state.
 - Every other free parameter of the network is read from `network.<name>` in
   Quokka's inputs, and **a missing one stops the run**.
 - If the network calls [table functions](table-interpolation.md), the header
   includes `tables.hpp`, which you write next to it (in `quokka::networks`).
 
-Three `[network]` keys change the header:
+Two `[network]` keys change the header:
 
 ```toml
 [network]
-state_variables = { G0 = "G0", rho_gas = "rho" }
 cooling_jacobian = "numerical"
 analytic_jacobian = true
 ```
 
-- **`state_variables`** are free symbols read from the burn state in every cell
-  (`rho_gas` from `state.rho` above), not from the inputs. A list, `["G0"]`, reads
-  each from the member of the same name.
 - **`cooling_jacobian = "numerical"`** leaves the heating and cooling not tied to a
   reaction (`heatingCoolingRate` and its plugins) out of the symbolic Jacobian; `jac` adds its
   derivatives by forward differences. Use it when that term has table lookups,
