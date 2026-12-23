@@ -10,6 +10,7 @@ Reactions can be looked up by verbatim string
 
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Sequence, SupportsIndex, cast, overload
 
@@ -284,7 +285,7 @@ class Reactions(Catalogue[Reaction]):
         rate segments.  A second rate over a range the reaction already has
         is resolved by the reaction's ``duplicate_policy``:
         ``"preserve-first"`` keeps the existing rate, ``"preserve-last"``
-        replaces it and ``"error"`` raises.
+        replaces it, ``"sum"`` adds the two and ``"error"`` raises.
 
         Parameters
         ----------
@@ -315,6 +316,12 @@ class Reactions(Catalogue[Reaction]):
                 "Same reaction, same mechanism and overlapping temperature range "
                 "cannot be resolved automatically. Deduplicate the source network."
             )
+
+        if policy == "sum":
+            reaction.rate_segments.add(
+                replace(existing, rate=existing.rate + segment.rate)
+            )
+            return
 
         kept, dropped = (
             (existing.rate, segment.rate)

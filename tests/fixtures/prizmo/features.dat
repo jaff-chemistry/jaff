@@ -1,0 +1,43 @@
+# A small PRIZMO-format network written for JAFF's tests: it uses every PRIZMO
+# feature JAFF reads (not a physical network; rates are illustrative)
+
+VARIABLES{
+    kform = 2.121d-17 * d2g / 1d-2   ! H2 formation on dust
+    krec  = 2.6d-13 * Tgas14**(-0.7)
+}
+
+DUMMY{CO, O}
+
+FUNCTION{
+real*8 function fdummy(x)
+  real*8,intent(in)::x
+  fdummy = x
+end function fdummy
+}
+
+COOLING{
+  cool = 0d0
+}
+
+# two-body chemistry with PRIZMO's temperature shortcuts
+H + H -> H2                []              kform
+H+ + E -> H                []              krec
+He+ + E -> He              []              1.0d-11 * invsqrTgas
+He+ + E -> He              []              2.0d-12 * invsqrTgas
+H2 + He+ -> He + H + H+    [10, 1d4]       3.7d-14 * &
+    exp(-35d0 * invTgas32)   ! continued on a second line
+
+PROTOTYPE[VAR1_01 * Tgas32**(VAR2_01)]{
+  H + He+ -> He + H+       [, 1d3]         4.85e-15 * Tgas32**(0.18)
+  H2 + H+ -> H + H + H+    [3d2, 2d3]      1.0e-10 * Tgas32**(0.5)
+}
+
+# radiation and cosmic rays
+H -> H+ + E                []              PHOTO, 13.60
+H2 -> H + H                []              PHOTO, 1e99
+He -> He+ + E              []              0.50e+00 * user_cr
+H2 -> H + H                []              1d-10 * exp(-3d0 * user_Av)
+
+# ices
+H2 -> H2_DUST              []
+H2_DUST -> H2              []              430.

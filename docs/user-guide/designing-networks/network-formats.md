@@ -20,7 +20,7 @@ JAFF can currently parse five file formats that are standard in the astrochemica
 | ----------- | ------------------------------------------ | ------------------------------------------------------------------- |
 | [**KIDA**](formats/kida.md) | Kinetic Database for Astrochemistry | [A&A 689, A63 (2024)](https://doi.org/10.1051/0004-6361/202450606)  |
 | **UDFA**    | UMIST Database for Astrochemistry (Rate22) | [A&A 682, A109 (2024)](https://doi.org/10.1051/0004-6361/202346908) |
-| **PRIZMO**  | Protoplanetary disk photochemistry code    | [MNRAS 494, 4471 (2020)](https://doi.org/10.1093/mnras/staa971)     |
+| [**PRIZMO**](formats/prizmo.md) | Protoplanetary disk photochemistry code | [MNRAS 494, 4471 (2020)](https://doi.org/10.1093/mnras/staa971)     |
 | **KROME**   | Astrophysical chemistry & microphysics lib | [MNRAS 439, 2386 (2014)](https://doi.org/10.1093/mnras/stu114)      |
 | **UCLCHEM** | Gas-grain astrochemical Python code        | [AJ 154, 38 (2017)](https://doi.org/10.3847/1538-3881/aa773f)       |
 
@@ -116,68 +116,12 @@ A comprehensive example of the UDFA format implementation can be found in `netwo
 
 ## PRIZMO Format
 
-**Source:** [jaff-chemistry.prizmo](https://github.com/jaff-chemistry/prizmo)
-
-PRIZMO networks are **Fortran-flavoured text files** with an optional `VARIABLES{}` block at the top. Inside the block, shorthand aliases are defined and then used in the rate expressions on subsequent reaction lines. Comment lines start with `#` or `!`.
-
-### `VARIABLES{}` block
-
-```text
-VARIABLES{
-    variable_name = expression
-    ...
-}
-```
-
-Variables can reference each other and the standard physical symbols (`tgas`, `av`, etc.). Inside the block, Fortran double-precision literals (`1d0`, `3d2`) and `**` are **converted to SymPy automatically**; an expression that still fails to parse is skipped with a warning. Assignments outside the block are an error.
-
-### Reaction line syntax
-
-```text
-Reactant1 [+ Reactant2 ...] -> Product1 [+ Product2 ...]    [tmin, tmax]    rate_expression
-```
-
-The square-bracketed temperature range is **mandatory**; leave it empty (`[]`) or leave
-either bound empty (`[, 300]`) for no limit. A `tmin` of zero or below and a `tmax` of
-`1e8` or above also mean no limit. Species are separated by ` + ` (spaces around
-the `+`).
-
-<!-- prettier-ignore -->
-!!! warning "No Fortran literals in reaction rates"
-    The `d` exponent conversion **only applies inside** `VARIABLES{}`. In a reaction's
-    rate expression write `1.2e-10`, not `1.2d-10` — the latter fails to parse. The
-    bracketed temperature bounds accept either form.
-
-### Photoreaction syntax
-
-Photo reactions are specified with the `PHOTO` keyword (case-insensitive) as the rate.
-It accepts an **optional photon-energy band** in eV, in any of these forms:
-
-```text
-H -> H+ + E    []    PHOTO, 13.60
-H -> H+ + E    []    PHOTO, 13.60, 100.0
-H -> H+ + E    []    photo(13.60, 100.0)
-H -> H+ + E    []    PHOTO
-```
-
-The first value is **the lower band edge** (the photon energy threshold) and the second the
-upper edge; a missing edge defaults to `1e99`. A `_PHOTON` pseudo-reactant is added to
-the reaction. See [Photochemistry](photochemistry.md) for how the band is used.
-
-### Example
-
-```text
-# custom variables can be defined this way
-VARIABLES{
-    invt  = 1d0 / Tgas
-    t32   = Tgas / 3d2
-    sqrtt = sqrt(Tgas)
-}
-
-H + O -> OH        [10, 1e4]    1.2e-10 * sqrtt
-CO -> C + O        []           1.0e-10 * exp(-3.53 * av)
-H -> H+ + E        []           PHOTO, 13.60
-```
+PRIZMO networks are **Fortran-flavoured text files**: `reactants -> products [tmin, tmax]
+rate` lines whose rates are Fortran expressions, an optional `VARIABLES{}` block, and
+blocks for PRIZMO's own code generator. They have their own page:
+[PRIZMO Format](formats/prizmo.md) (reaction lines, comments and `&` continuation,
+variables, photo and dust reactions, the blocks JAFF ignores, and where JAFF differs
+from PRIZMO).
 
 ---
 

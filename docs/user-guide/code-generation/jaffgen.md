@@ -107,7 +107,7 @@ jaffgen --network networks/GOW/GOW.jet --indir my_solver/ --outdir output/
 | `--funcfile`   | Path to a `.jfunc` auxiliary file; `true` scans the network dir; `false` skips     |
 | `--expand-nuclei` | `--expand-nuclei` / `--no-expand-nuclei` — expand `n_<element>_nuc` element-nucleus sums (default: on) |
 | `--strict`     | `--strict` / `--no-strict` — fail (exit status 1, naming what was found) instead of warning when network validation finds a problem: unconserved mass or charge, sink/source species, missing recombinations, or isomers |
-| `--duplicate-policy` | Resolve duplicate rate coefficients over the same temperature range: `preserve-first` (default), `preserve-last`, or `error` |
+| `--duplicate-policy` | Resolve duplicate rate coefficients over the same temperature range: `preserve-first` (default), `preserve-last`, `sum`, or `error` |
 
 When `--network` is a built-in network name (a sub-directory of `networks/`),
 it resolves to the single `.jet` file inside that directory — the directory
