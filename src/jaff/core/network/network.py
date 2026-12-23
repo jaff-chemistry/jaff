@@ -265,7 +265,7 @@ class Network:
         config: NetworkConfigSource | None = None,
         strict: bool | None = None,
         label: str | None = None,
-        funcfile: bool | str | Path | Sequence[str | Path] | None = None,
+        funcfile: bool | str | Path | None = None,
         expand_nuclei: bool | None = None,
         state_variables: Sequence[str] | Mapping[str, str] | None = None,
         analytic_jacobian: bool | None = None,
@@ -305,9 +305,8 @@ class Network:
             ``False`` (warnings only).
         label : str | None, optional
             Human-readable name for this network.  Defaults to the file stem.
-        funcfile : bool | str | Path | list[str | Path] | None, optional
-            Path to a ``.jfunc`` auxiliary function file, or a list of them, read
-            in order as one set of globals and functions.  ``True`` (the
+        funcfile : bool | str | Path | None, optional
+            Path to a ``.jfunc`` auxiliary function file.  ``True`` (the
             default) scans the network's directory for ``<network>.jfunc``;
             ``False`` skips auxiliary-function loading entirely.
         expand_nuclei : bool | None, optional

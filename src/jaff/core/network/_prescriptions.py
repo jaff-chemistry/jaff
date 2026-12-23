@@ -52,11 +52,11 @@ class NetworkPrescriptions(Prescriptions):
 
     Attributes
     ----------
-    filepaths : tuple[Path, ...]
-        The ``.jfunc`` files used, in order: those of the ``funcfile`` setting when
-        it is a path or a list, else the file found next to the network file
-        (``<file name>.jfunc``, then ``<stem>.jfunc``); empty when there is none or
-        ``funcfile`` is ``False``.
+    filepath : Path or None
+        The ``.jfunc`` file used: the ``funcfile`` setting when it is a path,
+        else the file found next to the network file (``<file name>.jfunc``,
+        then ``<stem>.jfunc``); ``None`` when there is none or ``funcfile`` is
+        ``False``.
 
     Examples
     --------
@@ -68,7 +68,7 @@ class NetworkPrescriptions(Prescriptions):
     (n_H_nuc, n_H, n_H2)
     """
 
-    def __init__(self, net: Network, funcfile: bool | Path | list[Path]):
+    def __init__(self, net: Network, funcfile: bool | Path):
         """Find the network's ``.jfunc`` file and hold its functions.
 
         Parameters
@@ -76,22 +76,22 @@ class NetworkPrescriptions(Prescriptions):
         net : Network
             The network whose symbols standardize the functions; a ``.jfunc``
             file is looked for next to its :attr:`~jaff.core.Network.filepath`.
-        funcfile : bool | Path | list[Path]
-            The ``network.funcfile`` setting: a ``.jfunc`` path or several, ``True``
-            to look next to the network file, or ``False`` for none.
+        funcfile : bool | Path
+            The ``network.funcfile`` setting: a ``.jfunc`` path, ``True`` to
+            look next to the network file, or ``False`` for none.
 
         Raises
         ------
         FileNotFoundError
             If *funcfile* is an explicit path that does not exist.
         ParserError
-            If a ``.jfunc`` file is malformed, or two define the same function.
+            If the ``.jfunc`` file is malformed.
         """
-        self.filepaths: tuple[Path, ...] = self._find(net.filepath, funcfile)
+        self.filepath: Path | None = self._find(net.filepath, funcfile)
         self._owners: list[Prescriptions] = []
         self._unclaimed: Prescriptions = Prescriptions()
         super().__init__()
-        for name, function in self._load(self.filepaths).items():
+        for name, function in self._load(self.filepath).items():
             kind = ROLE_FUNCTIONS.get(name)
             prescription = JfuncPrescription(net, name, function, kind=kind)
             (self._unclaimed if kind is not None else self).add(prescription)
@@ -188,18 +188,13 @@ class NetworkPrescriptions(Prescriptions):
         return Prescriptions.__len__(self) + sum(len(c) for c in self._others())
 
     @property
-    def filepath(self) -> Path | None:
-        """The first ``.jfunc`` file used (:attr:`filepaths`), or ``None``."""
-        return self.filepaths[0] if self.filepaths else None
-
-    @property
     def filename(self) -> str | None:
-        """Name of the first ``.jfunc`` file used (:attr:`filepath`), or ``None``."""
+        """Name of the ``.jfunc`` file used (:attr:`filepath`), or ``None``."""
         return self.filepath.name if self.filepath is not None else None
 
     @staticmethod
-    def _find(network_file: Path, funcfile: bool | Path | list[Path]) -> tuple[Path, ...]:
-        """Return the ``.jfunc`` files *funcfile* selects, in order.
+    def _find(network_file: Path, funcfile: bool | Path) -> Path | None:
+        """Return the ``.jfunc`` file *funcfile* selects, or ``None``.
 
         Raises
         ------
@@ -207,7 +202,7 @@ class NetworkPrescriptions(Prescriptions):
             If *funcfile* is an explicit path that does not exist.
         """
         if funcfile is False:
-            return ()
+            return None
 
         if funcfile is True:
             candidates = [
@@ -215,20 +210,18 @@ class NetworkPrescriptions(Prescriptions):
                 network_file.with_suffix(".jfunc"),
             ]
 
-            return tuple(c for c in candidates if c.exists())[:1]
+            return next((c for c in candidates if c.exists()), None)
 
-        files = tuple(funcfile) if isinstance(funcfile, list) else (funcfile,)
-        for file in files:
-            if not file.exists():
-                raise FileNotFoundError(file)
+        if not funcfile.exists():
+            raise FileNotFoundError(funcfile)
 
-        return files
+        return funcfile
 
     @staticmethod
-    def _load(files: tuple[Path, ...]) -> dict[str, AuxiliaryFunctionProps]:
-        """Parse *files* into one dict keyed by lower-cased name."""
-        if not files:
+    def _load(jfunc_path: Path | None) -> dict[str, AuxiliaryFunctionProps]:
+        """Parse *jfunc_path* into a dict keyed by lower-cased name."""
+        if jfunc_path is None:
             return {}
 
-        with AuxiliaryFunctionParser(files) as afp:
+        with AuxiliaryFunctionParser(jfunc_path) as afp:
             return afp.get_dict()

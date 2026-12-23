@@ -428,6 +428,7 @@ nav = [
         "reference/codegen/codegen/get_eos_dt.md",
         "reference/codegen/codegen/get_indexed_odes.md",
         "reference/codegen/codegen/get_ode_str.md",
+        "reference/codegen/codegen/get_indexed_heating_cooling.md",
         "reference/codegen/codegen/get_indexed_rhs.md",
         "reference/codegen/codegen/get_rhs_str.md",
         "reference/codegen/codegen/get_indexed_radodes.md",

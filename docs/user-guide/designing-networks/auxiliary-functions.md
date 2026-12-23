@@ -24,15 +24,6 @@ net = Network("networks/GOW/GOW.jet", funcfile="networks/GOW/GOW.jfunc")
 
 Although the example above passes the path to the auxiliary function file explicitly, JAFF automatically detects and parses a `.jfunc` file in the directory which contains the network file. The auxiliary function file **must have the same name as the network file** for this automatic detection to work. So if the network file name is `GOW.jet`, `GOW.jfunc` or `GOW.jet.jfunc` will be detected as an auxiliary functions file.
 
-`funcfile` can also be **a list of files**, read in order as one set, so that several networks can share a file:
-
-```toml
-[network]
-funcfile = ["common.jfunc", "my_network.jfunc"]
-```
-
-A later file can use the globals and functions of an earlier one. A function defined in two of the files is **an error**.
-
 ---
 
 ## File Format

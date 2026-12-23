@@ -173,10 +173,20 @@
       "type": "object"
     },
     "HeatingCoolingRateConfig": {
-      "additionalProperties": true,
+      "additionalProperties": false,
       "properties": {
         "type": {
+          "const": "ism_cooling"
+        },
+        "name": {
+          "description": "The entry's name (default its type); unique in the list.",
           "type": "string"
+        },
+        "molecules": {
+          "default": false,
+          "description": "Add the cooling by H2 and CO, whose densities are local equilibrium estimates. The CO cooling calls a table function, `co_cooling_interp(T, N_eff, n_eff)`, which the user of the generated code supplies.",
+          "title": "Molecules",
+          "type": "boolean"
         }
       },
       "required": [
@@ -266,18 +276,10 @@
             {
               "format": "path",
               "type": "string"
-            },
-            {
-              "items": {
-                "format": "path",
-                "type": "string"
-              },
-              "minItems": 1,
-              "type": "array"
             }
           ],
           "default": true,
-          "description": "`.jfunc` auxiliary file: `true` looks next to the network file, `false` loads none, a path names it. A list of paths is read in order as one set of globals and functions, so that networks can share a file.",
+          "description": "`.jfunc` auxiliary file: `true` looks next to the network file, `false` loads none, a path names it.",
           "title": "Funcfile"
         },
         "expand_nuclei": {

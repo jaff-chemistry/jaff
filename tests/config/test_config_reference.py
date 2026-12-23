@@ -174,5 +174,5 @@ def test_a_plugin_subsection_starts_with_the_plugin_summary(page):
 
 def test_a_list_without_plugins_says_so(page):
     assert "No plugins of this kind are registered." in _list_section(
-        page, "[network.thermodynamics.heating_cooling_rate]"
+        page, "[network.radiation.emissivity]"
     )

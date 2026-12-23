@@ -326,7 +326,7 @@ analytic_jacobian = true
   (`rho_gas` from `state.rho` above), not from the inputs. A list, `["G0"]`, reads
   each from the member of the same name.
 - **`cooling_jacobian = "numerical"`** leaves the heating and cooling not tied to a
-  reaction (`heatingCoolingRate`) out of the symbolic Jacobian; `jac` adds its
+  reaction (`heatingCoolingRate` and its plugins) out of the symbolic Jacobian; `jac` adds its
   derivatives by forward differences. Use it when that term has table lookups,
   `Max` or `Piecewise`. The term must not depend on the radiation field.
 - **`analytic_jacobian = false`** generates no `jac`: set

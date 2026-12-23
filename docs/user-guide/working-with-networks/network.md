@@ -82,7 +82,7 @@ replaces it whole). The validated result is `net.config`.
 | `config`                  | path, `dict` or `NetworkConfig`      | Merged over the network's `jaff.toml`: a TOML file (its `[network]` table), a `dict` of the `[network]` keys, or a `NetworkConfig` |
 | `strict`                  | `bool`                               | Treat validation problems (conservation, sinks/sources, ...) as fatal (`network.strict`; default `False`)                          |
 | `label`                   | `str`                                | Human-readable network name (`network.label`; default the file stem)                                                               |
-| `funcfile`                | `bool, str, Path or a list of paths` | `.jfunc` auxiliary file; `True` scans the network dir, `False` skips loading (`network.funcfile`; default `True`)                  |
+| `funcfile`                | `bool or str or Path`                | `.jfunc` auxiliary file; `True` scans the network dir, `False` skips loading (`network.funcfile`; default `True`)                  |
 | `expand_nuclei`           | `bool`                               | Expand `n_<element>_nuc` into the element-nucleus sum (`network.expand_nuclei`; default `True`)                                    |
 | `state_variables`         | `list or dict`                       | Free symbols read from the host code's state in every cell, for the `quokka` template (`network.state_variables`)                  |
 | `analytic_jacobian`       | `bool`                               | Generate the analytic Jacobian in the `quokka` template (`network.analytic_jacobian`; default `True`)                              |

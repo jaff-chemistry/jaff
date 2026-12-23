@@ -30,16 +30,12 @@ Calls to the unit conversions of :mod:`jaff.physics.units` (``nm_to_eV(x)``,
 (:data:`CONSTANTS`: ``kB``, ``c_light``, ``amu`` ...; exact case) are replaced by
 their value once the file is parsed. A ``@var``, ``@function``, function
 argument or local variable named like one of them is an error.
-
-Several files may be parsed as one set, in order: a later file uses the globals and
-functions of the earlier ones, so networks can share a file.  A function defined in
-two of the files is an error.
 """
 
 from functools import cached_property
 from pathlib import Path
 from tokenize import TokenError
-from typing import Any, Callable, Sequence
+from typing import Any, Callable
 
 import sympy as sp
 from sympy.core.function import AppliedUndef
@@ -93,10 +89,8 @@ class AuxiliaryFunctionParser:
 
     Attributes
     ----------
-    files : list[Path]
-        Absolute paths of the parsed ``.jfunc`` files, in order.
     file : Path
-        The file being parsed (the last one, once parsed).
+        Absolute path to the parsed ``.jfunc`` file.
     globals : dict[str, sp.Basic]
         Global symbolic constants defined with ``@var``, keyed by name.
     func_dict : dict[str, AuxiliaryFunctionProps]
@@ -116,31 +110,36 @@ class AuxiliaryFunctionParser:
     ['fhnoj', 'fselfh2']
     """
 
-    def __init__(self, file: Path | str | Sequence[Path | str]):
-        """Parse ``.jfunc`` files and resolve all symbolic dependencies.
+    def __init__(self, file: Path | str):
+        """Parse a ``.jfunc`` file and resolve all symbolic dependencies.
 
         Parameters
         ----------
-        file : Path | str | Sequence[Path | str]
-            Path to the ``.jfunc`` file, or several, parsed in order as one set of
-            globals and functions.
+        file : Path | str
+            Path to the ``.jfunc`` file.
 
         Raises
         ------
         ValueError
-            If a path is neither a ``Path`` nor a ``str``, or there is none.
+            If *file* is neither a ``Path`` nor a ``str``.
         FileNotFoundError
-            If a resolved path does not exist.
+            If the resolved path does not exist.
         ParserError
-            On syntax errors in the file content, or a function defined in two
-            of the files.
+            On syntax errors in the file content.
         """
-        paths = [file] if isinstance(file, (str, Path)) else list(file)
-        if not paths:
-            raise ValueError("No .jfunc file given")
-        self.files: list[Path] = [self.__resolve_path(path) for path in paths]
-        self.file: Path = self.files[0]
-        self._func_files: dict[str, Path] = {}  # the file defining each function
+        if not isinstance(file, (Path, str)):
+            raise ValueError(
+                f"Invalid file type detected: {file}\n"
+                f"file must be a pathlib.Path object or a str"
+            )
+        if isinstance(file, str):
+            file = Path(file)
+
+        file = file.resolve()
+        if not file.exists():
+            raise FileNotFoundError(file)
+
+        self.file: Path = file
         self.og_line: str = ""  # raw line from file (before continuation merge)
         self.line: str = ""  # processed line ready for parsing
         self.cline: str = ""  # accumulator for continuation lines
@@ -151,28 +150,9 @@ class AuxiliaryFunctionParser:
         self.scope: str = "global"  # "global" | "function"
         self.current_func: str = ""  # name of the function block being parsed
 
-        for self.file in self.files:
-            # A later file's globals are resolved, with the earlier ones, at its
-            # first function
-            self.globals_parsed = False
-            self.__parse_file()
+        self.__parse_file()
         self.__resolve_func_deps()
         self.__apply_builtins()
-
-    @staticmethod
-    def __resolve_path(file: Path | str) -> Path:
-        """*file* as an absolute path; an error if it is no path or does not exist."""
-        if not isinstance(file, (Path, str)):
-            raise ValueError(
-                f"Invalid file type detected: {file}\n"
-                f"file must be a pathlib.Path object or a str"
-            )
-
-        path = Path(file).resolve()
-        if not path.exists():
-            raise FileNotFoundError(path)
-
-        return path
 
     def __repr__(self):
         """Return canonical string representation of this parser instance.
@@ -441,14 +421,6 @@ class AuxiliaryFunctionParser:
 
         args = [sp.parse_expr(arg) for arg in names]
 
-        earlier = self._func_files.setdefault(name, self.file)
-        if earlier != self.file:
-            raise ParserError(
-                f"Function '{name}' is already defined in {earlier}",
-                self.og_line,
-                self.nline,
-                self.file,
-            )
         self.current_func = name
         self.func_dict[name] = AuxiliaryFunctionProps(expr=sp.Float(0.0), args=args)
 
@@ -591,8 +563,7 @@ class AuxiliaryFunctionParser:
 
             if name in visiting:
                 raise ParserError(
-                    f"Circular function dependency: {name}",
-                    fname=self._func_files[name],
+                    f"Circular function dependency: {name}", fname=self.file
                 )
 
             visiting.add(name)
@@ -622,7 +593,7 @@ class AuxiliaryFunctionParser:
                             f"Function '{func_name}' called with "
                             f"{len(func.args)} argument(s) but expects "
                             f"{len(nested_f_args)}",
-                            fname=self._func_files[name],
+                            fname=self.file,
                         )
 
                     arg_map = dict(zip(nested_f_args, func.args))
