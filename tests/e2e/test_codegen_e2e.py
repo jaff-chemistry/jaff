@@ -37,7 +37,13 @@ REPO = REPO_ROOT
 FIXTURE_CONFIG = FIXTURES_DIR / "jaffgen.toml"
 GOW = REPO / "networks" / "GOW" / "GOW.jet"
 # Built-in template collections; each file names its language ($$JAFF LANG or extension).
-ALL_TEMPLATES = ["python_solve_ivp", "microphysics", "fortran_dlsodes", "kokkos_ode"]
+ALL_TEMPLATES = [
+    "python_solve_ivp",
+    "microphysics",
+    "fortran_dlsodes",
+    "kokkos_ode",
+    "quokka",
+]
 
 
 # --------------------------------------------------------------------------- #

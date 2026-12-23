@@ -1,0 +1,11 @@
+# A network with photochemistry needs [network.radiation]: Quokka integrates photon number
+# densities ("nph") and passes the reduced speed of light as c_hat in its burn state.
+#
+# [network]
+# label = "PhotoionizationHCaseB"   # the network's type name in Quokka
+#
+# [network.radiation]
+# bands = [13.6, 26.0]
+# profile_index = 0
+# mode = "nph"
+# c = "c_hat"

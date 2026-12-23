@@ -290,3 +290,25 @@ Collections live under `templates/` at the repository root. List them with:
 ```bash
 ls templates/
 ```
+
+### The `quokka` template
+
+`quokka` writes one header, `network.hpp`, for the burner of
+[Quokka](https://github.com/quokka-astro/quokka): a struct in `quokka::networks`
+with the species, the radiation bands, the runtime parameters, `rhs` and `jac`.
+
+```bash
+jaffgen --config jaffgen.toml --network my_network.jet --template quokka \
+    --outdir src/networks/my_network --set jaffgen.output_subfolder=none
+```
+
+- **The network's `label` names the struct**, so it must be a C++ identifier, e.g.
+  `label = "PhotoionizationHCaseB"` in `[network]`.
+- With a [`[network.radiation]`](../configuration/reference.md) table the header
+  also integrates a photon density and a flux per band; set `mode = "nph"` and
+  `c = "c_hat"`, the reduced speed of light in Quokka's burn state. Without one it
+  is chemistry only.
+- Every other free parameter of the network is read from `network.<name>` in
+  Quokka's inputs, and **a missing one stops the run**.
+- If the network calls [table functions](table-interpolation.md), the header
+  includes `tables.hpp`, which you write next to it (in `quokka::networks`).

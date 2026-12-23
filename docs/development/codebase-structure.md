@@ -200,7 +200,7 @@ networks/<name>/                # Bundled reaction networks (Network("<name>"))
 templates/<name>/               # One folder per built-in template (jaffgen --template):
                                 #   $$JAFF templates plus static solver files (drivers,
                                 #   Makefiles); flash, fortran_dlsodes, kokkos_ode,
-                                #   microphysics, python_solve_ivp, rosenbrock_cpp
+                                #   microphysics, python_solve_ivp, quokka, rosenbrock_cpp
 ```
 
 Downloaded data files are **cached, compressed and hash-checked**, under
