@@ -42,11 +42,13 @@ SymPy.
 """
 
 import logging
+from collections.abc import Iterator
 from pathlib import Path
 
 from sympy import Basic
 
 from ....common import resolve_symbolic_dependencies
+from ....errors import ParserError
 from ....io import JaffLogger, jaff_progress
 from ._formats import ParsedRecord, Parser, Record, all_parsers
 
@@ -168,6 +170,19 @@ class NetworkParser:
         """
         return list(self.__used_parsers)
 
+    def get_species(self) -> list[str]:
+        """Return the species the file declares outside its reactions.
+
+        Collected from each parser that produced records (:meth:`Parser.species`),
+        in priority order.
+
+        Returns
+        -------
+        list[str]
+            Species names in declaration order, possibly repeated.
+        """
+        return [name for parser in self.__used_parsers for name in parser.species()]
+
     def get_parsed(self) -> tuple[list[ParsedRecord], dict[str, Basic]]:
         """Return the parsed reactions and the resolved global variable map.
 
@@ -186,19 +201,35 @@ class NetworkParser:
         )
 
     def __parse_file(self) -> None:
-        """Read the network file line-by-line and detect/bucket each line.
+        """Read the network file and detect/bucket each statement.
 
-        Iterates over every line of :attr:`__file`, advancing the line counter
-        and calling :meth:`__parse_line` for each.
+        Iterates over the lines of :attr:`__file`; a statement continued over
+        several lines (see :meth:`Parser.continuation`) consumes them all.
         """
         with open(self.__file, "r", encoding="utf-8") as f:
             lines = f.readlines()
-            for i, line in enumerate(
-                jaff_progress.track(lines, description=f"Parsing {self.__file.name}")
-            ):
-                self.__parse_line(line, i + 1)
 
-    def __parse_line(self, line: str, nline: int) -> None:
+        numbered = enumerate(
+            jaff_progress.track(lines, description=f"Parsing {self.__file.name}"),
+            start=1,
+        )
+        for nline, line in numbered:
+            self.__parse_line(line, nline, numbered)
+
+    def __detect(self, line: str, parser: Parser | None = None) -> tuple | None:
+        """The descriptor of the first handler whose global regex matches *line*.
+
+        Only *parser*'s handlers are tried when it is given.
+        """
+        for descriptor in self.__descriptors:
+            if parser is not None and descriptor[4] is not parser:
+                continue
+            if descriptor[1].match(line):
+                return descriptor
+
+        return None
+
+    def __parse_line(self, line: str, nline: int, numbered: Iterator) -> None:
         """Detect the owning parser for *line* and bucket a raw :class:`Record`.
 
         Iterates through the handler descriptors in priority order.  The first
@@ -206,31 +237,131 @@ class NetworkParser:
         appended to its parser's bucket, tagged with the matched handler name
         and — for a reaction handler — the next ``source_index``.  Directives
         get ``source_index = -1``.  If no handler matches the line is silently
-        skipped.
+        skipped, unless a parser says it continues (an error).
+
+        When the owning parser says the line opens a raw block
+        (:meth:`Parser.raw_block`), the lines up to the block's closing line are
+        taken from *numbered* and kept, line breaks included, in the record.
+        Otherwise, when the owning parser says the line continues, the following lines
+        are taken from *numbered* and joined into one statement (see
+        :meth:`__join`); its handler is detected again on the joined text,
+        among the same parser's handlers.
+
+        Raises
+        ------
+        ParserError
+            If a line no handler recognises ends with a continuation marker, or
+            the file ends inside a continued statement or a raw block.
         """
         if not line.strip():
             return
 
-        for _priority, global_re, is_reaction, name, parser in self.__descriptors:
-            if not global_re.match(line):
-                continue
+        descriptor = self.__detect(line)
+        if descriptor is None:
+            self.__check_unrecognised(line, nline)
+            return
 
-            if is_reaction:
-                source_index = self.__source_counter
-                self.__source_counter += 1
+        parser = descriptor[4]
+        closing = parser.raw_block(line)
+        if closing is not None:
+            line = self.__collect_block(line, closing, nline, numbered)
+        elif parser.continuation(line) is not None:
+            line = self.__join(parser, line, nline, numbered)
+            descriptor = self.__detect(line, parser) or descriptor
+
+        _priority, _global_re, is_reaction, name, parser = descriptor
+        if is_reaction:
+            source_index = self.__source_counter
+            self.__source_counter += 1
+        else:
+            source_index = -1
+
+        self.__buckets.setdefault(parser.name, []).append(
+            Record(source_index=source_index, line=line, nline=nline, format=name)
+        )
+
+    def __collect_block(
+        self, line: str, closing: str, nline: int, numbered: Iterator
+    ) -> str:
+        """The raw block opened by *line*, up to its *closing* line, as one text.
+
+        Lines are taken from *numbered* until one equals *closing* (blanks
+        around it ignored); the block keeps its line breaks.
+
+        Raises
+        ------
+        ParserError
+            If the file ends before the closing line.
+        """
+        lines = [line.rstrip("\n")]
+        for _n, nxt in numbered:
+            lines.append(nxt.rstrip())
+            if nxt.strip() == closing:
+                return "\n".join(lines)
+
+        raise ParserError(
+            f"Block is not closed by '{closing}' before the end of file",
+            line.strip(),
+            nline,
+            self.__file,
+        )
+
+    def __join(self, parser: Parser, line: str, nline: int, numbered: Iterator) -> str:
+        """Join a statement continued from *line* over the next lines, into one line.
+
+        Lines are taken from *numbered* while *parser* says they continue; the
+        line that does not ends the statement.  Blank lines are skipped and
+        comment lines (:meth:`Parser.comment`) are appended at the end.
+
+        Raises
+        ------
+        ParserError
+            If the file ends inside the statement.
+        """
+        parts: list[str] = []
+        comments: list[str] = []
+        body = parser.continuation(line)
+        while body is not None:
+            parts.append(body.strip())
+            for _n, nxt in numbered:
+                if not nxt.strip():
+                    continue
+
+                comment = parser.comment(nxt)
+                if comment is None:
+                    break
+
+                comments.append(comment)
             else:
-                source_index = -1
-
-            self.__buckets.setdefault(parser.name, []).append(
-                Record(
-                    source_index=source_index,
-                    line=line,
-                    nline=nline,
-                    format=name,
+                raise ParserError(
+                    "Continuation marker, but the statement reaches the end of file",
+                    line.strip(),
+                    nline,
+                    self.__file,
                 )
-            )
 
-            break
+            body = parser.continuation(nxt)
+            if body is None:
+                parts.append(nxt.strip())
+
+        return " ".join([*parts, *comments])
+
+    def __check_unrecognised(self, line: str, nline: int) -> None:
+        """Raise if *line*, recognised by no handler, ends with a continuation marker.
+
+        Its statement would otherwise be skipped and the next line parsed as a
+        statement of its own.
+        """
+        for parser in self.__parsers:
+            if parser.comment(line) is None and parser.continuation(line) is not None:
+                raise ParserError(
+                    f"Line ends with a {parser.name.upper()} continuation marker but "
+                    "its statement is not recognised: keep the start of the statement "
+                    "(e.g. 'reactants ->') on its first line",
+                    line.strip(),
+                    nline,
+                    self.__file,
+                )
 
     def __normalize_rates(self):
         """Lower-case all rate strings so SymPy ``parse_expr`` is case-insensitive."""

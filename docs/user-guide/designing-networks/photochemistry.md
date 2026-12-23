@@ -141,13 +141,13 @@ The generated code uses the **radiation density array** as the runtime variable 
 
 ## Marking a Reaction as Photochemical
 
-In the `PRIZMO` format, write `PHOTO` (case-insensitive) **instead of a rate expression**, optionally followed by the band edges in eV (`PHOTO, lo[, hi]` or `photo(lo, hi)`; see [Network Formats](network-formats.md#photoreaction-syntax)):
+In the `PRIZMO` format, write `PHOTO` (case-insensitive) **instead of a rate expression**, optionally followed by the band edges in eV (`PHOTO, lo[, hi]` or `photo(lo, hi)`; see [PRIZMO Format](formats/prizmo.md#photoreactions)):
 
 ```text
 H -> H+ + E    []    PHOTO, 13.60
 ```
 
-JAFF will **look up the matching cross section** in its bundled database and integrate it over the configured radiation bands.
+JAFF will **look up the matching cross section** in its bundled database and integrate it over the configured radiation bands; the band edges written after `PHOTO` are then not used (without a radiation field they are passed to `photorates(n, lo, hi)`).
 
 ---
 
